@@ -1,0 +1,119 @@
+import React, { useEffect, useState } from 'react';
+import { Clock } from 'lucide-react';
+import { formatCountdownParts } from '../shared/catalog';
+import { formatNumber } from '../shared/i18n';
+import type { LocaleCode } from '../shared/types';
+
+interface CountdownTimerProps {
+  endsAt: string;
+  locale: LocaleCode;
+  compact?: boolean;
+  variant?: 'light' | 'dark';
+}
+
+export const CountdownTimer: React.FC<CountdownTimerProps> = ({
+  endsAt,
+  locale,
+  compact = false,
+  variant = 'light',
+}) => {
+  const [parts, setParts] = useState(() => formatCountdownParts(endsAt));
+  const isEn = locale === 'en';
+
+  useEffect(() => {
+    setParts(formatCountdownParts(endsAt));
+    const timer = setInterval(() => {
+      setParts(formatCountdownParts(endsAt));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [endsAt]);
+
+  const pad = (val: number) => {
+    const str = String(val).padStart(2, '0');
+    if (isEn) return str;
+    return str.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+  };
+
+  if (parts.expired) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg ${
+          variant === 'dark' ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+        }`}
+      >
+        <Clock className="w-3.5 h-3.5" />
+        <span>{isEn ? 'Ended' : 'به پایان رسید'}</span>
+      </span>
+    );
+  }
+
+  if (compact) {
+    const text =
+      parts.days > 0
+        ? `${formatNumber(parts.days, locale)}${isEn ? 'd' : ' روز'} · ${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`
+        : `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
+    return (
+      <span
+        dir="ltr"
+        className={`inline-flex items-center gap-1.5 text-xs font-bold tabular-nums px-2.5 py-1 rounded-lg ${
+          variant === 'dark'
+            ? 'bg-red-500/20 text-red-100 border border-red-400/30'
+            : 'bg-red-50 text-red-700 border border-red-200'
+        }`}
+      >
+        <Clock className="w-3.5 h-3.5 shrink-0" />
+        <span>{text}</span>
+      </span>
+    );
+  }
+
+  const cells = [
+    ...(parts.days > 0
+      ? [{ val: pad(parts.days), label: isEn ? 'Days' : 'روز' }]
+      : []),
+    { val: pad(parts.hours), label: isEn ? 'Hrs' : 'ساعت' },
+    { val: pad(parts.minutes), label: isEn ? 'Min' : 'دقیقه' },
+    { val: pad(parts.seconds), label: isEn ? 'Sec' : 'ثانیه' },
+  ];
+
+  return (
+    <div
+      dir="ltr"
+      aria-label={isEn ? 'Countdown timer' : 'شمارش معکوس'}
+      className="inline-flex items-center gap-1.5"
+    >
+      {cells.map((cell, idx) => (
+        <React.Fragment key={cell.label}>
+          <div
+            className={`min-w-[44px] px-2 py-1.5 rounded-lg text-center border ${
+              variant === 'dark'
+                ? 'bg-slate-800/90 border-slate-700 text-white'
+                : 'bg-white border-red-200 text-slate-900 shadow-xs'
+            }`}
+          >
+            <div className="text-sm sm:text-base font-extrabold tabular-nums leading-none">
+              {cell.val}
+            </div>
+            <div
+              className={`text-[10px] font-medium mt-0.5 ${
+                variant === 'dark' ? 'text-slate-300' : 'text-red-600'
+              }`}
+            >
+              {cell.label}
+            </div>
+          </div>
+          {idx < cells.length - 1 && (
+            <span
+              aria-hidden="true"
+              className={`text-sm font-bold ${
+                variant === 'dark' ? 'text-slate-400' : 'text-red-400'
+              }`}
+            >
+              :
+            </span>
+          )}
+        </React.Fragment>
+      ))}
+    </div>
+  );
+};

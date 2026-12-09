@@ -1,0 +1,6 @@
+{
+  "name": "AvaTech Store",
+  "description": "فروشگاه تخصصی خرید و فروش لپ‌تاپ، موبایل و لوازم جانبی با پنل مدیریت جامع و پنل انبارداری",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

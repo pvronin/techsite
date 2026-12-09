@@ -1,0 +1,317 @@
+export type UserRole = 'customer' | 'warehouse_keeper' | 'admin';
+
+export type ProductCategory = string;
+
+export type OrderStatus =
+  | 'pending'
+  | 'processing'
+  | 'packed'
+  | 'shipped'
+  | 'delivered'
+  | 'cancelled';
+
+export type DeliveryMethod = 'delivery' | 'in_person';
+export type PaymentMethod = 'online' | 'cod' | 'in_person';
+
+export type LocaleCode = 'fa' | 'en' | 'ar';
+
+export interface UserProfile {
+  id: number;
+  username: string;
+  email: string;
+  fullName: string;
+  phone: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  role: UserRole;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface UserAddress {
+  id: number;
+  userId: number;
+  label: string;
+  recipientName: string;
+  phone: string;
+  city: string;
+  address: string;
+  postalCode: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface ProductFlashSaleInfo {
+  campaignId: number;
+  campaignTitle: string;
+  endsAt: string;
+  flashPrice: number;
+}
+
+export interface FlashCampaignItem {
+  campaignId: number;
+  productId: number;
+  flashPrice: number;
+  productTitle?: string;
+  productSlug?: string;
+  originalPrice?: number;
+}
+
+export interface FlashCampaign {
+  id: number;
+  title: string;
+  slug: string;
+  description: string;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  items: FlashCampaignItem[];
+  createdAt: string;
+}
+
+export interface StockAlert {
+  id: number;
+  userId: number;
+  productId: number;
+  productTitle: string;
+  productSlug: string;
+  productImage: string;
+  productPrice: number;
+  stock: number;
+  status: 'pending' | 'notified';
+  isRead: boolean;
+  createdAt: string;
+  notifiedAt: string | null;
+}
+
+export interface CategoryItem {
+  id: number;
+  slug: string;
+  name: string;
+  skuPrefix: string;
+  description: string;
+  isActive: boolean;
+}
+
+export interface BrandItem {
+  id: number;
+  slug: string;
+  name: string;
+  skuCode: string;
+  isActive: boolean;
+}
+
+export type SpecOptionType = 'processor' | 'ram' | 'storage' | 'display' | 'gpu';
+
+export interface SpecOption {
+  id: number;
+  specType: SpecOptionType;
+  value: string;
+  sortOrder: number;
+}
+
+export interface ProductSpecs {
+  processor?: string;
+  ram?: string;
+  storage?: string;
+  display?: string;
+  gpu?: string;
+  battery?: string;
+  camera?: string;
+  connectivity?: string;
+  weight?: string;
+  os?: string;
+  warranty?: string;
+  [key: string]: string | undefined;
+}
+
+export interface Product {
+  id: number;
+  sku: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  category: ProductCategory;
+  brand: string;
+  price: number;
+  discountPrice: number | null;
+  flashSale?: ProductFlashSaleInfo | null;
+  stock: number;
+  lowStockThreshold: number;
+  warehouseLocation: string;
+  imageUrl: string;
+  images: string[];
+  specs: ProductSpecs;
+  ratingAvg: number;
+  reviewCount: number;
+  isFeatured: boolean;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Review {
+  id: number;
+  productId: number;
+  productTitle?: string;
+  userId: number;
+  authorName: string;
+  authorUsername: string;
+  rating: number;
+  title: string;
+  comment: string;
+  pros: string[];
+  cons: string[];
+  isApproved: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
+export interface OrderItem {
+  id: number;
+  orderId: number;
+  productId: number;
+  productTitle: string;
+  productSku: string;
+  unitPrice: number;
+  quantity: number;
+}
+
+export interface Order {
+  id: number;
+  orderNumber: string;
+  userId: number;
+  customerName: string;
+  customerPhone: string;
+  shippingCity: string;
+  shippingAddress: string;
+  postalCode: string;
+  deliveryMethod: DeliveryMethod;
+  paymentMethod: PaymentMethod;
+  status: OrderStatus;
+  trackingCode: string | null;
+  couponCode: string | null;
+  discountAmount: number;
+  shippingCost: number;
+  totalAmount: number;
+  notes: string | null;
+  items: OrderItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Coupon {
+  id: number;
+  code: string;
+  discountType: 'percent' | 'fixed';
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number | null;
+  usageLimit: number | null;
+  usedCount: number;
+  expiresAt: string | null;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  subject: string;
+  message: string;
+  status: 'new' | 'read';
+  createdAt: string;
+}
+
+export interface InventoryLog {
+  id: number;
+  productId: number;
+  productTitle: string;
+  productSku: string;
+  actorId: number;
+  actorName: string;
+  actorRole: UserRole;
+  previousStock: number;
+  newStock: number;
+  delta: number;
+  reason: string;
+  createdAt: string;
+}
+
+export interface StoreSettings {
+  storeName: string;
+  announcementText: string;
+  freeShippingThreshold: number;
+  shippingFee: number;
+  defaultLocale: LocaleCode;
+  enabledLocales: LocaleCode[];
+  allowRegistration: boolean;
+}
+
+export type SortOption =
+  | 'featured'
+  | 'newest'
+  | 'price_asc'
+  | 'price_desc'
+  | 'rating_desc';
+
+export interface ProductFilters {
+  search: string;
+  category: ProductCategory | 'all';
+  brands: string[];
+  minPrice: number | null;
+  maxPrice: number | null;
+  inStockOnly: boolean;
+  discountedOnly: boolean;
+  minRating: number;
+  rams: string[];
+  storages: string[];
+  sort: SortOption;
+}
+
+export interface SalesAnalytics {
+  averageOrderValue: number;
+  deliveredOrders: number;
+  dailySales: Array<{ date: string; label: string; revenue: number; orders: number }>;
+  monthlySales: Array<{ month: string; label: string; revenue: number; orders: number }>;
+  topProducts: Array<{
+    productId: number;
+    title: string;
+    sku: string;
+    category: string;
+    unitsSold: number;
+    revenue: number;
+  }>;
+  categoryBreakdown: Array<{ category: string; unitsSold: number; revenue: number }>;
+  statusBreakdown: Array<{ status: OrderStatus; count: number }>;
+}
+
+export interface AdminOverviewStats {
+  totalRevenue: number;
+  totalOrders: number;
+  pendingOrders: number;
+  totalProducts: number;
+  lowStockProducts: number;
+  outOfStockProducts: number;
+  totalUsers: number;
+  totalReviews: number;
+  analytics?: SalesAnalytics;
+}
+
+export interface WarehouseOverviewStats {
+  totalSkus: number;
+  totalUnits: number;
+  lowStockCount: number;
+  outOfStockCount: number;
+  ordersToPack: number;
+  shippedOrders: number;
+}

@@ -1,0 +1,490 @@
+import type {
+  AdminOverviewStats,
+  BrandItem,
+  CategoryItem,
+  ContactMessage,
+  Coupon,
+  FlashCampaign,
+  InventoryLog,
+  Order,
+  OrderStatus,
+  Product,
+  ProductCategory,
+  ProductSpecs,
+  Review,
+  SpecOption,
+  SpecOptionType,
+  StockAlert,
+  StoreSettings,
+  UserAddress,
+  UserProfile,
+  UserRole,
+  WarehouseOverviewStats,
+} from '../shared/types';
+
+class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers(options.headers);
+  headers.set('X-Requested-With', 'XMLHttpRequest');
+  if (options.body && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
+  const res = await fetch(url, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new ApiError(data?.error || 'خطای غیرمنتظره در ارتباط با سرور', res.status);
+  }
+  return data as T;
+}
+
+export const api = {
+  // Auth & Profile
+  getMe: () => request<{ user: UserProfile | null }>('/api/auth/me'),
+  getBootstrapStatus: () =>
+    request<{ hasAdmin: boolean; allowRegistration: boolean }>('/api/auth/bootstrap-status'),
+  bootstrapAdmin: (payload: {
+    username: string;
+    email: string;
+    fullName: string;
+    password: string;
+  }) =>
+    request<{ user: UserProfile }>('/api/auth/bootstrap-admin', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  register: (payload: {
+    username: string;
+    email: string;
+    fullName: string;
+    password: string;
+  }) =>
+    request<{ user: UserProfile }>('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  login: (payload: { identifier: string; password: string }) =>
+    request<{ user: UserProfile }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  updateProfile: (payload: {
+    fullName: string;
+    phone: string;
+    city: string;
+    address: string;
+    postalCode: string;
+    currentPassword?: string;
+    newPassword?: string;
+  }) =>
+    request<{ user: UserProfile }>('/api/auth/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  // Multi-Address Book
+  getAddresses: () => request<{ addresses: UserAddress[] }>('/api/auth/addresses'),
+  createAddress: (payload: {
+    label: string;
+    recipientName: string;
+    phone: string;
+    city: string;
+    address: string;
+    postalCode: string;
+    isDefault?: boolean;
+  }) =>
+    request<{ address: UserAddress; addresses: UserAddress[] }>('/api/auth/addresses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAddress: (
+    id: number,
+    payload: {
+      label: string;
+      recipientName: string;
+      phone: string;
+      city: string;
+      address: string;
+      postalCode: string;
+      isDefault?: boolean;
+    }
+  ) =>
+    request<{ address: UserAddress; addresses: UserAddress[] }>(`/api/auth/addresses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  setDefaultAddress: (id: number) =>
+    request<{ address: UserAddress; addresses: UserAddress[] }>(`/api/auth/addresses/${id}/default`, {
+      method: 'PATCH',
+    }),
+  deleteAddress: (id: number) =>
+    request<{ ok: boolean; addresses: UserAddress[] }>(`/api/auth/addresses/${id}`, {
+      method: 'DELETE',
+    }),
+
+  // Back-in-Stock Alerts
+  getMyAlerts: () => request<{ alerts: StockAlert[] }>('/api/alerts'),
+  markAlertsRead: (alertId?: number) =>
+    request<{ alerts: StockAlert[] }>('/api/alerts/read', {
+      method: 'PATCH',
+      body: JSON.stringify(alertId ? { alertId } : {}),
+    }),
+  subscribeStockAlert: (productId: number) =>
+    request<{ subscribed: boolean; alerts: StockAlert[] }>(`/api/products/${productId}/notify`, {
+      method: 'POST',
+    }),
+  unsubscribeStockAlert: (productId: number) =>
+    request<{ subscribed: boolean; alerts: StockAlert[] }>(`/api/products/${productId}/notify`, {
+      method: 'DELETE',
+    }),
+
+  // Storefront Settings & Public Pages
+  getSettings: () => request<{ settings: StoreSettings }>('/api/settings'),
+  getCampaigns: () => request<{ campaigns: FlashCampaign[] }>('/api/campaigns'),
+  getTaxonomy: () =>
+    request<{
+      categories: CategoryItem[];
+      brands: BrandItem[];
+      specOptions: SpecOption[];
+    }>('/api/taxonomy'),
+  submitContact: (payload: {
+    name: string;
+    email: string;
+    phone: string;
+    subject: string;
+    message: string;
+  }) =>
+    request<{ message: ContactMessage }>('/api/contact', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Catalog
+  getProducts: () =>
+    request<{
+      products: Product[];
+      campaigns?: FlashCampaign[];
+      categories: CategoryItem[];
+      brandsList: BrandItem[];
+      specOptions: SpecOption[];
+      facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
+    }>('/api/products'),
+  getProductDetail: (slugOrId: string | number) =>
+    request<{
+      product: Product;
+      reviews: Review[];
+      isBookmarked: boolean;
+      myReview: Review | null;
+    }>(`/api/products/${encodeURIComponent(String(slugOrId))}`),
+
+  // Bookmarks
+  getBookmarks: () => request<{ productIds: number[]; products: Product[] }>('/api/bookmarks'),
+  addBookmark: (productId: number) =>
+    request<{ productIds: number[]; bookmarked: boolean }>(`/api/bookmarks/${productId}`, {
+      method: 'POST',
+    }),
+  removeBookmark: (productId: number) =>
+    request<{ productIds: number[]; bookmarked: boolean }>(`/api/bookmarks/${productId}`, {
+      method: 'DELETE',
+    }),
+
+  // Reviews
+  submitReview: (
+    productId: number,
+    payload: { rating: number; title: string; comment: string; pros: string[]; cons: string[] }
+  ) =>
+    request<{ review: Review; product: Product; reviews: Review[] }>(
+      `/api/products/${productId}/reviews`,
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+  updateReview: (
+    productId: number,
+    payload: { rating: number; title: string; comment: string; pros: string[]; cons: string[] }
+  ) =>
+    request<{ review: Review; product: Product; reviews: Review[] }>(
+      `/api/products/${productId}/reviews`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    ),
+  deleteMyReview: (productId: number) =>
+    request<{ ok: boolean; product: Product; reviews: Review[] }>(
+      `/api/products/${productId}/reviews`,
+      {
+        method: 'DELETE',
+      }
+    ),
+
+  // Orders & Coupons
+  getMyOrders: () => request<{ orders: Order[] }>('/api/orders/my'),
+  validateCoupon: (code: string, subtotal: number) =>
+    request<{
+      coupon: { code: string; discountType: 'percent' | 'fixed'; discountValue: number };
+      discountAmount: number;
+    }>('/api/orders/validate-coupon', {
+      method: 'POST',
+      body: JSON.stringify({ code, subtotal }),
+    }),
+  createOrder: (payload: {
+    customerName: string;
+    customerPhone: string;
+    shippingCity: string;
+    shippingAddress: string;
+    postalCode: string;
+    paymentMethod: 'online' | 'cod' | 'in_person';
+    deliveryMethod?: 'delivery' | 'in_person';
+    couponCode?: string;
+    notes?: string;
+    items: Array<{ productId: number; quantity: number }>;
+  }) =>
+    request<{ order: Order }>('/api/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  // Warehouse Keeper
+  getWarehouseOverview: () =>
+    request<{
+      stats: WarehouseOverviewStats;
+      products: Product[];
+      orders: Order[];
+      logs: InventoryLog[];
+    }>('/api/warehouse/overview'),
+  updateWarehouseInventory: (
+    productId: number,
+    payload: {
+      stock?: number;
+      delta?: number;
+      lowStockThreshold?: number;
+      warehouseLocation?: string;
+      reason?: string;
+    }
+  ) =>
+    request<{ product: Product }>(`/api/warehouse/inventory/${productId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  updateWarehouseOrder: (
+    orderId: number,
+    payload: { status: OrderStatus; trackingCode?: string }
+  ) =>
+    request<{ order: Order }>(`/api/warehouse/orders/${orderId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  // Admin
+  getAdminOverview: () => request<{ stats: AdminOverviewStats }>('/api/admin/overview'),
+  uploadProductImage: (dataUrl: string) =>
+    request<{ url: string }>('/api/admin/upload', {
+      method: 'POST',
+      body: JSON.stringify({ dataUrl }),
+    }),
+  getAdminProducts: () => request<{ products: Product[] }>('/api/admin/products'),
+  createAdminProduct: (payload: {
+    sku: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    category: ProductCategory;
+    brand: string;
+    price: number;
+    discountPrice: number | null;
+    stock: number;
+    lowStockThreshold: number;
+    warehouseLocation: string;
+    images: string[];
+    specs: ProductSpecs;
+    isFeatured: boolean;
+    isActive: boolean;
+  }) =>
+    request<{ product: Product }>('/api/admin/products', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminProduct: (
+    id: number,
+    payload: Partial<{
+      sku: string;
+      title: string;
+      subtitle: string;
+      description: string;
+      category: ProductCategory;
+      brand: string;
+      price: number;
+      discountPrice: number | null;
+      stock: number;
+      lowStockThreshold: number;
+      warehouseLocation: string;
+      images: string[];
+      specs: ProductSpecs;
+      isFeatured: boolean;
+      isActive: boolean;
+    }>
+  ) =>
+    request<{ product: Product }>(`/api/admin/products/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminProduct: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/products/${id}`, { method: 'DELETE' }),
+
+  // Admin Taxonomy
+  getAdminTaxonomy: () =>
+    request<{
+      categories: CategoryItem[];
+      brands: BrandItem[];
+      specOptions: SpecOption[];
+    }>('/api/admin/taxonomy'),
+  createAdminCategory: (payload: {
+    slug: string;
+    name: string;
+    skuPrefix: string;
+    description: string;
+  }) =>
+    request<{ category: CategoryItem }>('/api/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  toggleAdminCategory: (id: number, isActive: boolean) =>
+    request<{ ok: boolean }>(`/api/admin/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+  deleteAdminCategory: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/categories/${id}`, { method: 'DELETE' }),
+  createAdminBrand: (payload: { name: string; skuCode: string }) =>
+    request<{ brand: BrandItem }>('/api/admin/brands', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  toggleAdminBrand: (id: number, isActive: boolean) =>
+    request<{ ok: boolean }>(`/api/admin/brands/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+  deleteAdminBrand: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/brands/${id}`, { method: 'DELETE' }),
+  createAdminSpecOption: (payload: { specType: SpecOptionType; value: string }) =>
+    request<{ option: SpecOption }>('/api/admin/spec-options', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminSpecOption: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/spec-options/${id}`, { method: 'DELETE' }),
+
+  // Admin Coupons
+  getAdminCoupons: () => request<{ coupons: Coupon[] }>('/api/admin/coupons'),
+  createAdminCoupon: (payload: {
+    code: string;
+    discountType: 'percent' | 'fixed';
+    discountValue: number;
+    minOrderAmount: number;
+    maxDiscountAmount: number | null;
+    usageLimit: number | null;
+    expiresAt: string | null;
+  }) =>
+    request<{ coupon: Coupon }>('/api/admin/coupons', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  toggleAdminCoupon: (id: number, isActive: boolean) =>
+    request<{ ok: boolean }>(`/api/admin/coupons/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+  deleteAdminCoupon: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/coupons/${id}`, { method: 'DELETE' }),
+
+  // Admin Flash Campaigns
+  getAdminCampaigns: () => request<{ campaigns: FlashCampaign[] }>('/api/admin/campaigns'),
+  createAdminCampaign: (payload: {
+    title: string;
+    description: string;
+    startsAt: string;
+    endsAt: string;
+    isActive: boolean;
+    items: Array<{ productId: number; flashPrice: number }>;
+  }) =>
+    request<{ campaign: FlashCampaign }>('/api/admin/campaigns', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  toggleAdminCampaign: (id: number, isActive: boolean) =>
+    request<{ ok: boolean }>(`/api/admin/campaigns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+  deleteAdminCampaign: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/campaigns/${id}`, { method: 'DELETE' }),
+
+  // Admin Contact Messages
+  getAdminMessages: () => request<{ messages: ContactMessage[] }>('/api/admin/messages'),
+  markAdminMessageRead: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/messages/${id}`, { method: 'PATCH' }),
+
+  // Admin Users / Orders / Reviews / Logs / Settings
+  getAdminUsers: () => request<{ users: UserProfile[] }>('/api/admin/users'),
+  createAdminUser: (payload: {
+    username: string;
+    email: string;
+    fullName: string;
+    password: string;
+    role: UserRole;
+  }) =>
+    request<{ user: UserProfile }>('/api/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminUser: (
+    id: number,
+    payload: { role?: UserRole; isActive?: boolean; fullName?: string }
+  ) =>
+    request<{ user: UserProfile }>(`/api/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  adminResetUserPassword: (id: number, newPassword: string) =>
+    request<{ ok: boolean }>(`/api/admin/users/${id}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify({ newPassword }),
+    }),
+  getAdminOrders: () => request<{ orders: Order[] }>('/api/admin/orders'),
+  updateAdminOrder: (id: number, payload: { status?: OrderStatus; trackingCode?: string }) =>
+    request<{ order: Order }>(`/api/admin/orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  getAdminReviews: () => request<{ reviews: Review[] }>('/api/admin/reviews'),
+  moderateAdminReview: (id: number, isApproved: boolean) =>
+    request<{ review: Review }>(`/api/admin/reviews/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isApproved }),
+    }),
+  deleteAdminReview: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/reviews/${id}`, { method: 'DELETE' }),
+  getAdminLogs: () => request<{ logs: InventoryLog[] }>('/api/admin/logs'),
+  updateAdminSettings: (payload: Partial<StoreSettings>) =>
+    request<{ settings: StoreSettings }>('/api/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+};

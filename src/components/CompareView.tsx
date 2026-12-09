@@ -1,0 +1,288 @@
+import React, { useMemo } from 'react';
+import { ArrowLeftRight, ShoppingBag, Trash2 } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { getEffectivePrice, getStockState } from '../shared/catalog';
+import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
+import { routeToPath } from '../shared/routing';
+import type { LocaleCode, Product } from '../shared/types';
+import { SeoHead } from './SeoHead';
+import { StarRatingDisplay } from './StarRating';
+
+const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> = [
+  { key: 'processor', fa: 'پردازنده (CPU)', en: 'Processor (CPU)' },
+  { key: 'ram', fa: 'حافظه رم (RAM)', en: 'Memory (RAM)' },
+  { key: 'storage', fa: 'حافظه داخلی', en: 'Storage' },
+  { key: 'display', fa: 'نمایشگر', en: 'Display' },
+  { key: 'gpu', fa: 'گرافیک (GPU)', en: 'Graphics (GPU)' },
+  { key: 'camera', fa: 'دوربین', en: 'Camera' },
+  { key: 'battery', fa: 'باتری و شارژ', en: 'Battery' },
+  { key: 'connectivity', fa: 'اتصالات', en: 'Connectivity' },
+  { key: 'weight', fa: 'وزن', en: 'Weight' },
+  { key: 'os', fa: 'سیستم‌عامل', en: 'OS' },
+  { key: 'warranty', fa: 'گارانتی', en: 'Warranty' },
+];
+
+export const CompareView: React.FC = () => {
+  const {
+    products,
+    categories,
+    compareIds,
+    setCompareSlot,
+    clearCompare,
+    addToCart,
+    navigate,
+    settings,
+    locale,
+    t,
+  } = useStore();
+
+  const activeProducts = useMemo(() => products.filter((p) => p.isActive), [products]);
+
+  const leftProduct = useMemo(
+    () => activeProducts.find((p) => p.id === compareIds[0]) || activeProducts[0] || null,
+    [activeProducts, compareIds]
+  );
+
+  const rightProduct = useMemo(() => {
+    const picked = activeProducts.find((p) => p.id === compareIds[1]);
+    if (picked && picked.id !== leftProduct?.id) return picked;
+    if (compareIds.length < 2) {
+      return activeProducts.find((p) => p.id !== leftProduct?.id) || null;
+    }
+    return null;
+  }, [activeProducts, compareIds, leftProduct]);
+
+  const visibleSpecRows = useMemo(
+    () =>
+      SPEC_ROWS.filter(
+        (row) => Boolean(leftProduct?.specs?.[row.key]) || Boolean(rightProduct?.specs?.[row.key])
+      ),
+    [leftProduct, rightProduct]
+  );
+
+  const getLabel = (fa: string, en: string, _loc: LocaleCode) => (_loc === 'en' ? en : fa);
+
+  return (
+    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <SeoHead
+        title={`${t.compareTitle} | ${settings.storeName || t.brandName}`}
+        description={t.compareSubtitle}
+        canonicalPath="/compare"
+      />
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
+            <ArrowLeftRight className="w-6 h-6 text-blue-700" />
+            <span>{t.compareTitle}</span>
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">{t.compareSubtitle}</p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {compareIds.length > 0 && (
+            <button
+              type="button"
+              onClick={clearCompare}
+              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{t.clearCompare}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'store' })}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700"
+          >
+            {t.goStore}
+          </button>
+        </div>
+      </div>
+
+      {activeProducts.length < 2 ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
+          {t.noProductsFound}
+        </div>
+      ) : (
+        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm border-collapse min-w-[680px]">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50/70">
+                  <th className="w-48 p-5 text-start font-bold text-slate-700 align-top">
+                    {locale === 'en' ? 'Specification' : 'مشخصات محصول'}
+                  </th>
+                  {[leftProduct, rightProduct].map((prod, idx) => (
+                    <th key={idx} className="p-5 text-start align-top border-s border-slate-200 w-[calc((100%-12rem)/2)]">
+                      <div className="space-y-4">
+                        <select
+                          aria-label={idx === 0 ? t.selectFirstProduct : t.selectSecondProduct}
+                          value={prod?.id ?? ''}
+                          onChange={(e) =>
+                            setCompareSlot(idx as 0 | 1, e.target.value ? Number(e.target.value) : null)
+                          }
+                          className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-white text-slate-800"
+                        >
+                          {activeProducts.map((opt) => (
+                            <option key={opt.id} value={opt.id}>
+                              {opt.title} ({opt.brand})
+                            </option>
+                          ))}
+                        </select>
+
+                        {prod && (
+                          <div className="space-y-3 font-normal">
+                            <a
+                              href={routeToPath({ view: 'product', slugOrId: prod.slug })}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                navigate({ view: 'product', slugOrId: prod.slug });
+                              }}
+                              className="block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
+                            >
+                              <img
+                                src={prod.images[0] || prod.imageUrl}
+                                alt={prod.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                            </a>
+                            <div>
+                              <div className="text-xs text-slate-500">
+                                {getCategoryLabel(prod.category, categories, locale)} · {prod.brand}
+                              </div>
+                              <a
+                                href={routeToPath({ view: 'product', slugOrId: prod.slug })}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  navigate({ view: 'product', slugOrId: prod.slug });
+                                }}
+                                className="text-base font-extrabold text-slate-900 hover:text-blue-700 block mt-0.5"
+                              >
+                                {prod.title}
+                              </a>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                <tr>
+                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">{t.salePrice}</td>
+                  {[leftProduct, rightProduct].map((prod, idx) => (
+                    <td key={idx} className="p-4 border-s border-slate-100">
+                      {prod ? (
+                        <div className="space-y-0.5">
+                          {prod.discountPrice && prod.discountPrice < prod.price && (
+                            <div className="text-xs text-slate-400 line-through tabular-nums">
+                              {formatPrice(prod.price, locale)}
+                            </div>
+                          )}
+                          <div className="text-base font-extrabold text-slate-900 tabular-nums">
+                            {formatPrice(getEffectivePrice(prod), locale)}
+                          </div>
+                        </div>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  ))}
+                </tr>
+
+                <tr>
+                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
+                    {locale === 'en' ? 'User Rating' : 'امتیاز کاربران'}
+                  </td>
+                  {[leftProduct, rightProduct].map((prod, idx) => (
+                    <td key={idx} className="p-4 border-s border-slate-100">
+                      {prod ? (
+                        <StarRatingDisplay
+                          rating={prod.ratingAvg}
+                          count={prod.reviewCount}
+                          locale={locale}
+                          size="md"
+                        />
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  ))}
+                </tr>
+
+                <tr>
+                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
+                    {t.availabilityLabel}
+                  </td>
+                  {[leftProduct, rightProduct].map((prod, idx) => {
+                    if (!prod) return <td key={idx} className="p-4 border-s border-slate-100">—</td>;
+                    const st = getStockState(prod.stock, prod.lowStockThreshold);
+                    return (
+                      <td key={idx} className="p-4 border-s border-slate-100">
+                        <span
+                          className={`text-xs font-bold ${
+                            st === 'out_of_stock'
+                              ? 'text-red-600'
+                              : st === 'low_stock'
+                              ? 'text-amber-700'
+                              : 'text-emerald-700'
+                          }`}
+                        >
+                          {st === 'out_of_stock'
+                            ? t.outOfStock
+                            : `${t.inStock} (${formatNumber(prod.stock, locale)} ${t.unitsLabel})`}
+                        </span>
+                      </td>
+                    );
+                  })}
+                </tr>
+
+                {visibleSpecRows.map((row) => (
+                  <tr key={String(row.key)}>
+                    <td className="p-4 font-medium text-slate-600 bg-slate-50/40">
+                      {getLabel(row.fa, row.en, locale)}
+                    </td>
+                    {[leftProduct, rightProduct].map((prod, idx) => (
+                      <td key={idx} dir="auto" className="p-4 border-s border-slate-100 text-slate-900 font-medium">
+                        {prod?.specs?.[row.key] || '—'}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+
+                <tr className="bg-slate-50/60">
+                  <td className="p-4 font-semibold text-slate-600">
+                    {locale === 'en' ? 'Action' : 'خرید سریع'}
+                  </td>
+                  {[leftProduct, rightProduct].map((prod, idx) => (
+                    <td key={idx} className="p-4 border-s border-slate-100">
+                      {prod && (
+                        <button
+                          type="button"
+                          disabled={prod.stock <= 0}
+                          onClick={() => addToCart(prod, 1)}
+                          className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 ${
+                            prod.stock <= 0
+                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                              : 'bg-slate-900 text-white hover:bg-blue-700'
+                          }`}
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                          <span>{prod.stock <= 0 ? t.outOfStock : t.addToCart}</span>
+                        </button>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+};

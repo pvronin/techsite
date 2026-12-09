@@ -1,0 +1,600 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { api } from '../services/api';
+import { DEFAULT_STORE_SETTINGS } from '../shared/catalog';
+import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationDict } from '../shared/i18n';
+import { type AppRoute, parseUrlToRoute, routeToPath } from '../shared/routing';
+import type {
+  BrandItem,
+  CartItem,
+  CategoryItem,
+  FlashCampaign,
+  LocaleCode,
+  Product,
+  SpecOption,
+  StockAlert,
+  StoreSettings,
+  UserAddress,
+  UserProfile,
+} from '../shared/types';
+
+interface StoreContextValue {
+  user: UserProfile | null;
+  authLoading: boolean;
+  hasAdmin: boolean;
+  products: Product[];
+  campaigns: FlashCampaign[];
+  categories: CategoryItem[];
+  brandsList: BrandItem[];
+  specOptions: SpecOption[];
+  facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
+  productsLoading: boolean;
+  bookmarkIds: number[];
+  addresses: UserAddress[];
+  stockAlerts: StockAlert[];
+  compareIds: number[];
+  cart: CartItem[];
+  settings: StoreSettings;
+  locale: LocaleCode;
+  t: TranslationDict;
+  route: AppRoute;
+  authModalOpen: boolean;
+  authModalTab: 'login' | 'register' | 'bootstrap';
+  cartOpen: boolean;
+  toastMessage: { id: number; text: string; type: 'success' | 'error' | 'info' } | null;
+  setLocale: (loc: LocaleCode) => void;
+  navigate: (next: AppRoute) => void;
+  openAuthModal: (tab?: 'login' | 'register' | 'bootstrap') => void;
+  closeAuthModal: () => void;
+  setCartOpen: (open: boolean) => void;
+  showToast: (text: string, type?: 'success' | 'error' | 'info') => void;
+  refreshProducts: () => Promise<void>;
+  refreshAuth: () => Promise<void>;
+  refreshSettings: () => Promise<void>;
+  refreshAddresses: () => Promise<void>;
+  setAddressesLocal: (next: UserAddress[]) => void;
+  refreshAlerts: () => Promise<void>;
+  toggleStockAlert: (productId: number) => Promise<void>;
+  markAlertsRead: (alertId?: number) => Promise<void>;
+  setAuthenticatedUser: (user: UserProfile | null) => Promise<void>;
+  updateUserLocal: (user: UserProfile) => void;
+  logout: () => Promise<void>;
+  toggleBookmark: (productId: number) => Promise<void>;
+  toggleCompare: (productId: number) => void;
+  setCompareSlot: (slotIndex: 0 | 1, productId: number | null) => void;
+  clearCompare: () => void;
+  addToCart: (product: Product, qty?: number) => void;
+  updateCartQuantity: (productId: number, qty: number) => void;
+  removeFromCart: (productId: number) => void;
+  clearCart: () => void;
+}
+
+const StoreContext = createContext<StoreContextValue | null>(null);
+
+const CART_STORAGE_KEY = 'avatech_cart_v1';
+const LOCALE_STORAGE_KEY = 'avatech_locale_v1';
+const COMPARE_STORAGE_KEY = 'avatech_compare_v1';
+
+export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [hasAdmin, setHasAdmin] = useState(true);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [brandsList, setBrandsList] = useState<BrandItem[]>([]);
+  const [specOptions, setSpecOptions] = useState<SpecOption[]>([]);
+  const [facets, setFacets] = useState<{
+    brands: string[];
+    ramOptions: string[];
+    storageOptions: string[];
+  }>({ brands: [], ramOptions: [], storageOptions: [] });
+  const [productsLoading, setProductsLoading] = useState(true);
+  const [bookmarkIds, setBookmarkIds] = useState<number[]>([]);
+  const [addresses, setAddresses] = useState<UserAddress[]>([]);
+  const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
+  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+
+  const [locale, setLocaleState] = useState<LocaleCode>(() => {
+    try {
+      const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (saved === 'fa' || saved === 'en' || saved === 'ar') return saved;
+    } catch {
+      // ignore
+    }
+    return 'fa';
+  });
+
+  const [compareIds, setCompareIds] = useState<number[]>(() => {
+    try {
+      const saved = localStorage.getItem(COMPARE_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((x) => Number.isInteger(x)).slice(0, 2);
+        }
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window !== 'undefined' ? parseUrlToRoute(window.location.pathname) : { view: 'home' }
+  );
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'bootstrap'>('login');
+  const [cartOpen, setCartOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<{
+    id: number;
+    text: string;
+    type: 'success' | 'error' | 'info';
+  } | null>(null);
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    const onPopState = () => {
+      setRoute(parseUrlToRoute(window.location.pathname));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // ignore
+    }
+  }, [cart]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareIds));
+    } catch {
+      // ignore
+    }
+  }, [compareIds]);
+
+  useEffect(() => {
+    const meta = SUPPORTED_LOCALES[locale] || SUPPORTED_LOCALES.fa;
+    document.documentElement.lang = meta.code;
+    document.documentElement.dir = meta.dir;
+    try {
+      localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+    } catch {
+      // ignore
+    }
+  }, [locale]);
+
+  const showToast = useCallback(
+    (text: string, type: 'success' | 'error' | 'info' = 'info') => {
+      setToastMessage({ id: Date.now(), text, type });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!toastMessage) return;
+    const timer = setTimeout(() => setToastMessage(null), 3800);
+    return () => clearTimeout(timer);
+  }, [toastMessage]);
+
+  const refreshProducts = useCallback(async () => {
+    setProductsLoading(true);
+    try {
+      const data = await api.getProducts();
+      setProducts(data.products);
+      setCampaigns(data.campaigns || []);
+      setCategories(data.categories || []);
+      setBrandsList(data.brandsList || []);
+      setSpecOptions(data.specOptions || []);
+      setFacets(data.facets);
+    } catch {
+      showToast(TRANSLATIONS[locale]?.loading || 'خطا در بارگذاری لیست محصولات', 'error');
+    } finally {
+      setProductsLoading(false);
+    }
+  }, [showToast, locale]);
+
+  const refreshSettings = useCallback(async () => {
+    try {
+      const data = await api.getSettings();
+      setSettings(data.settings);
+      setLocaleState((curr) => {
+        if (data.settings.enabledLocales.includes(curr)) return curr;
+        return data.settings.defaultLocale || 'fa';
+      });
+    } catch {
+      // keep defaults
+    }
+  }, []);
+
+  const loadUserExtras = useCallback(
+    async (u: UserProfile | null) => {
+      if (!u) {
+        setBookmarkIds([]);
+        setAddresses([]);
+        setStockAlerts([]);
+        return;
+      }
+      try {
+        const [bmRes, addrRes, alertRes] = await Promise.all([
+          api.getBookmarks().catch(() => ({ productIds: [] })),
+          api.getAddresses().catch(() => ({ addresses: [] })),
+          api.getMyAlerts().catch(() => ({ alerts: [] })),
+        ]);
+        setBookmarkIds(bmRes.productIds);
+        setAddresses(addrRes.addresses);
+        setStockAlerts(alertRes.alerts);
+        const unreadRestocked = alertRes.alerts.filter(
+          (a) => a.status === 'notified' && !a.isRead
+        );
+        if (unreadRestocked.length > 0) {
+          showToast(
+            locale === 'en'
+              ? `${unreadRestocked.length} requested item(s) are back in stock!`
+              : `${unreadRestocked.length} کالای درخواستی شما دوباره موجود شد!`,
+            'success'
+          );
+        }
+      } catch {
+        setBookmarkIds([]);
+        setAddresses([]);
+        setStockAlerts([]);
+      }
+    },
+    [locale, showToast]
+  );
+
+  const refreshAddresses = useCallback(async () => {
+    if (!user) {
+      setAddresses([]);
+      return;
+    }
+    try {
+      const res = await api.getAddresses();
+      setAddresses(res.addresses);
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
+  const setAddressesLocal = useCallback((next: UserAddress[]) => {
+    setAddresses(next);
+  }, []);
+
+  const refreshAlerts = useCallback(async () => {
+    if (!user) {
+      setStockAlerts([]);
+      return;
+    }
+    try {
+      const res = await api.getMyAlerts();
+      setStockAlerts(res.alerts);
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
+  const refreshAuth = useCallback(async () => {
+    setAuthLoading(true);
+    try {
+      const [meRes, bootRes] = await Promise.all([api.getMe(), api.getBootstrapStatus()]);
+      setUser(meRes.user);
+      setHasAdmin(bootRes.hasAdmin);
+      await loadUserExtras(meRes.user);
+    } catch {
+      setUser(null);
+    } finally {
+      setAuthLoading(false);
+    }
+  }, [loadUserExtras]);
+
+  useEffect(() => {
+    void refreshAuth();
+    void refreshProducts();
+    void refreshSettings();
+  }, [refreshAuth, refreshProducts, refreshSettings]);
+
+  const setAuthenticatedUser = useCallback(
+    async (nextUser: UserProfile | null) => {
+      setUser(nextUser);
+      const bootRes = await api.getBootstrapStatus().catch(() => ({ hasAdmin: true }));
+      setHasAdmin(bootRes.hasAdmin);
+      await loadUserExtras(nextUser);
+    },
+    [loadUserExtras]
+  );
+
+  const updateUserLocal = useCallback((nextUser: UserProfile) => {
+    setUser(nextUser);
+  }, []);
+
+  const navigate = useCallback((next: AppRoute) => {
+    const nextPath = routeToPath(next);
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setRoute(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } finally {
+      setUser(null);
+      setBookmarkIds([]);
+      setAddresses([]);
+      setStockAlerts([]);
+      navigate({ view: 'home' });
+      showToast(locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید', 'info');
+    }
+  }, [navigate, showToast, locale]);
+
+  const toggleBookmark = useCallback(
+    async (productId: number) => {
+      if (!user) {
+        setAuthModalTab('login');
+        setAuthModalOpen(true);
+        showToast(
+          locale === 'en'
+            ? 'Please sign in to save bookmarks'
+            : 'برای افزودن به علاقه‌مندی‌ها ابتدا وارد حساب کاربری شوید',
+          'info'
+        );
+        return;
+      }
+      const exists = bookmarkIds.includes(productId);
+      try {
+        const res = exists
+          ? await api.removeBookmark(productId)
+          : await api.addBookmark(productId);
+        setBookmarkIds(res.productIds);
+        showToast(
+          res.bookmarked
+            ? locale === 'en'
+              ? 'Added to bookmarks'
+              : 'محصول به لیست علاقه‌مندی‌ها اضافه شد'
+            : locale === 'en'
+            ? 'Removed from bookmarks'
+            : 'محصول از علاقه‌مندی‌ها حذف شد',
+          'success'
+        );
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'خطا در ثبت علاقه‌مندی', 'error');
+      }
+    },
+    [user, bookmarkIds, showToast, locale]
+  );
+
+  const toggleStockAlert = useCallback(
+    async (productId: number) => {
+      if (!user) {
+        setAuthModalTab('login');
+        setAuthModalOpen(true);
+        showToast(
+          locale === 'en'
+            ? 'Sign in to enable back-in-stock notifications'
+            : 'برای ثبت اطلاع‌رسانی موجود شدن کالا ابتدا وارد حساب کاربری شوید',
+          'info'
+        );
+        return;
+      }
+      const isPending = stockAlerts.some(
+        (a) => a.productId === productId && a.status === 'pending'
+      );
+      try {
+        const res = isPending
+          ? await api.unsubscribeStockAlert(productId)
+          : await api.subscribeStockAlert(productId);
+        setStockAlerts(res.alerts);
+        showToast(
+          res.subscribed
+            ? locale === 'en'
+              ? 'Subscribed! We will alert you here as soon as stock arrives.'
+              : 'ثبت شد! به‌محض شارژ موجودی این کالا، در حساب کاربری به شما اطلاع می‌دهیم.'
+            : locale === 'en'
+            ? 'Back-in-stock alert removed'
+            : 'درخواست اطلاع‌رسانی موجودی لغو شد',
+          res.subscribed ? 'success' : 'info'
+        );
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'خطا در ثبت درخواست اطلاع‌رسانی', 'error');
+      }
+    },
+    [user, stockAlerts, locale, showToast]
+  );
+
+  const markAlertsRead = useCallback(async (alertId?: number) => {
+    try {
+      const res = await api.markAlertsRead(alertId);
+      setStockAlerts(res.alerts);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const toggleCompare = useCallback(
+    (productId: number) => {
+      setCompareIds((prev) => {
+        if (prev.includes(productId)) {
+          showToast(
+            locale === 'en' ? 'Removed from comparison' : 'محصول از لیست مقایسه حذف شد',
+            'info'
+          );
+          return prev.filter((id) => id !== productId);
+        }
+        if (prev.length >= 2) {
+          showToast(
+            locale === 'en'
+              ? 'Replaced second item in comparison (2 items ready)'
+              : 'محصول دوم مقایسه جایگزین شد (۲ کالا آماده مقایسه)',
+            'success'
+          );
+          return [prev[0], productId];
+        }
+        showToast(
+          locale === 'en'
+            ? `Added to comparison (${prev.length + 1}/2)`
+            : `به لیست مقایسه اضافه شد (${prev.length + 1} از ۲)`,
+          'success'
+        );
+        return [...prev, productId];
+      });
+    },
+    [showToast, locale]
+  );
+
+  const setCompareSlot = useCallback((slotIndex: 0 | 1, productId: number | null) => {
+    setCompareIds((prev) => {
+      const next: Array<number | null> = [prev[0] ?? null, prev[1] ?? null];
+      next[slotIndex] = productId;
+      return Array.from(new Set(next.filter((x): x is number => x !== null)));
+    });
+  }, []);
+
+  const clearCompare = useCallback(() => {
+    setCompareIds([]);
+  }, []);
+
+  const addToCart = useCallback(
+    (product: Product, qty = 1) => {
+      if (product.stock <= 0) {
+        showToast(
+          locale === 'en' ? 'This product is out of stock' : 'این محصول در حال حاضر ناموجود است',
+          'error'
+        );
+        return;
+      }
+      setCart((prev) => {
+        const existing = prev.find((item) => item.product.id === product.id);
+        if (existing) {
+          const nextQty = Math.min(product.stock, existing.quantity + qty);
+          return prev.map((item) =>
+            item.product.id === product.id ? { product, quantity: nextQty } : item
+          );
+        }
+        return [...prev, { product, quantity: Math.min(product.stock, Math.max(1, qty)) }];
+      });
+      showToast(
+        locale === 'en'
+          ? `"${product.title}" added to cart`
+          : `«${product.title}» به سبد خرید اضافه شد`,
+        'success'
+      );
+    },
+    [showToast, locale]
+  );
+
+  const updateCartQuantity = useCallback((productId: number, qty: number) => {
+    if (qty <= 0) {
+      setCart((prev) => prev.filter((item) => item.product.id !== productId));
+      return;
+    }
+    setCart((prev) =>
+      prev.map((item) =>
+        item.product.id === productId
+          ? { ...item, quantity: Math.min(item.product.stock, qty) }
+          : item
+      )
+    );
+  }, []);
+
+  const removeFromCart = useCallback((productId: number) => {
+    setCart((prev) => prev.filter((item) => item.product.id !== productId));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+  }, []);
+
+  const openAuthModal = useCallback((tab: 'login' | 'register' | 'bootstrap' = 'login') => {
+    setAuthModalTab(tab);
+    setAuthModalOpen(true);
+  }, []);
+
+  const closeAuthModal = useCallback(() => {
+    setAuthModalOpen(false);
+  }, []);
+
+  const setLocale = useCallback((loc: LocaleCode) => {
+    setLocaleState(loc);
+  }, []);
+
+  return (
+    <StoreContext.Provider
+      value={{
+        user,
+        authLoading,
+        hasAdmin,
+        products,
+        campaigns,
+        categories,
+        brandsList,
+        specOptions,
+        facets,
+        productsLoading,
+        bookmarkIds,
+        addresses,
+        stockAlerts,
+        compareIds,
+        cart,
+        settings,
+        locale,
+        t: TRANSLATIONS[locale] || TRANSLATIONS.fa,
+        route,
+        authModalOpen,
+        authModalTab,
+        cartOpen,
+        toastMessage,
+        setLocale,
+        navigate,
+        openAuthModal,
+        closeAuthModal,
+        setCartOpen,
+        showToast,
+        refreshProducts,
+        refreshAuth,
+        refreshSettings,
+        refreshAddresses,
+        setAddressesLocal,
+        refreshAlerts,
+        toggleStockAlert,
+        markAlertsRead,
+        setAuthenticatedUser,
+        updateUserLocal,
+        logout,
+        toggleBookmark,
+        toggleCompare,
+        setCompareSlot,
+        clearCompare,
+        addToCart,
+        updateCartQuantity,
+        removeFromCart,
+        clearCart,
+      }}
+    >
+      {children}
+    </StoreContext.Provider>
+  );
+};
+
+export function useStore(): StoreContextValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
+  return ctx;
+}

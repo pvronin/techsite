@@ -1,0 +1,234 @@
+import crypto from 'node:crypto';
+import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import { withTransaction } from '../db/sqlite';
+import { SqliteOrderRepository } from '../repositories/order.repository';
+import { SqliteProductRepository } from '../repositories/product.repository';
+import { SqliteInventoryRepository } from '../repositories/inventory.repository';
+import { SqliteSettingsRepository } from '../repositories/settings.repository';
+import { SqliteCouponRepository } from '../repositories/coupon.repository';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.middleware';
+import {
+  calculateCouponDiscount,
+  calculateShippingCost,
+  getEffectivePrice,
+} from '../../src/shared/catalog';
+import type { DeliveryMethod, PaymentMethod } from '../../src/shared/types';
+
+export function createOrdersRouter(
+  db: DatabaseSync,
+  orderRepo: SqliteOrderRepository,
+  productRepo: SqliteProductRepository,
+  inventoryRepo: SqliteInventoryRepository,
+  settingsRepo: SqliteSettingsRepository,
+  couponRepo: SqliteCouponRepository
+): Router {
+  const router = Router();
+  router.use(requireAuth);
+
+  router.get('/my', (req: AuthenticatedRequest, res) => {
+    const orders = orderRepo.listByUser(req.user!.id);
+    res.json({ orders });
+  });
+
+  router.post('/validate-coupon', (req, res) => {
+    const { code, subtotal } = req.body || {};
+    if (typeof code !== 'string' || !code.trim()) {
+      res.status(400).json({ error: 'کد تخفیف را وارد کنید' });
+      return;
+    }
+
+    const coupon = couponRepo.findByCode(code);
+    if (!coupon) {
+      res.status(404).json({ error: 'کد تخفیف معتبر نیست' });
+      return;
+    }
+
+    const result = calculateCouponDiscount(Number(subtotal) || 0, coupon);
+    if (!result.valid) {
+      res.status(400).json({ error: result.error });
+      return;
+    }
+
+    res.json({
+      coupon: {
+        code: coupon.code,
+        discountType: coupon.discountType,
+        discountValue: coupon.discountValue,
+      },
+      discountAmount: result.discountAmount,
+    });
+  });
+
+  router.post('/', (req: AuthenticatedRequest, res) => {
+    const {
+      customerName,
+      customerPhone,
+      shippingCity,
+      shippingAddress,
+      postalCode,
+      paymentMethod,
+      deliveryMethod,
+      couponCode,
+      notes,
+      items,
+    } = req.body || {};
+
+    if (!Array.isArray(items) || items.length === 0) {
+      res.status(400).json({ error: 'سبد خرید خالی است' });
+      return;
+    }
+
+    const resolvedDelivery: DeliveryMethod = deliveryMethod === 'in_person' ? 'in_person' : 'delivery';
+    const cleanName = typeof customerName === 'string' ? customerName.trim() : '';
+    const cleanPhone = typeof customerPhone === 'string' ? customerPhone.trim() : '';
+    const cleanCity =
+      resolvedDelivery === 'in_person'
+        ? (typeof shippingCity === 'string' && shippingCity.trim()) || 'مشهد (تحویل حضوری)'
+        : typeof shippingCity === 'string'
+        ? shippingCity.trim()
+        : '';
+    const cleanAddress =
+      resolvedDelivery === 'in_person'
+        ? (typeof shippingAddress === 'string' && shippingAddress.trim()) || 'تحویل حضوری در فروشگاه آواتک'
+        : typeof shippingAddress === 'string'
+        ? shippingAddress.trim()
+        : '';
+    const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
+
+    const method: PaymentMethod =
+      paymentMethod === 'cod'
+        ? 'cod'
+        : paymentMethod === 'in_person' || resolvedDelivery === 'in_person'
+        ? 'in_person'
+        : 'online';
+
+    if (cleanName.length < 2 || cleanPhone.length < 8) {
+      res.status(400).json({ error: 'لطفاً نام و شماره تماس معتبر وارد کنید' });
+      return;
+    }
+
+    if (resolvedDelivery === 'delivery' && (cleanCity.length < 2 || cleanAddress.length < 6)) {
+      res.status(400).json({ error: 'لطفاً شهر و نشانی کامل ارسال را وارد کنید' });
+      return;
+    }
+
+    try {
+      const createdOrder = withTransaction(db, () => {
+        let subtotal = 0;
+        const resolvedItems: Array<{
+          productId: number;
+          productTitle: string;
+          productSku: string;
+          unitPrice: number;
+          quantity: number;
+          previousStock: number;
+        }> = [];
+
+        for (const rawItem of items) {
+          const productId = Number(rawItem?.productId);
+          const quantity = Number(rawItem?.quantity);
+          if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
+            throw new Error('INVALID_ITEM');
+          }
+
+          const product = productRepo.findById(productId);
+          if (!product || !product.isActive) {
+            throw new Error(`PRODUCT_NOT_FOUND:${productId}`);
+          }
+          if (product.stock < quantity) {
+            throw new Error(`OUT_OF_STOCK:${product.title}`);
+          }
+
+          const unitPrice = getEffectivePrice(product);
+          subtotal += unitPrice * quantity;
+          resolvedItems.push({
+            productId: product.id,
+            productTitle: product.title,
+            productSku: product.sku,
+            unitPrice,
+            quantity,
+            previousStock: product.stock,
+          });
+        }
+
+        let appliedCouponCode: string | null = null;
+        let discountAmount = 0;
+        if (typeof couponCode === 'string' && couponCode.trim()) {
+          const coupon = couponRepo.findByCode(couponCode);
+          if (!coupon) {
+            throw new Error('COUPON_INVALID:کد تخفیف معتبر نیست');
+          }
+          const check = calculateCouponDiscount(subtotal, coupon);
+          if (!check.valid) {
+            throw new Error(`COUPON_INVALID:${check.error}`);
+          }
+          appliedCouponCode = coupon.code;
+          discountAmount = check.discountAmount;
+          couponRepo.incrementUsage(coupon.id);
+        }
+
+        const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+        const settings = settingsRepo.getSettings();
+        const shippingCost = calculateShippingCost(
+          discountedSubtotal,
+          settings.freeShippingThreshold,
+          settings.shippingFee,
+          cleanCity,
+          resolvedDelivery
+        );
+        const totalAmount = discountedSubtotal + shippingCost;
+        const orderNumber = `AVA-${Date.now().toString().slice(-6)}-${crypto.randomInt(100, 999)}`;
+
+        for (const item of resolvedItems) {
+          const nextStock = item.previousStock - item.quantity;
+          productRepo.updateInventoryFields(item.productId, nextStock);
+          inventoryRepo.recordLog({
+            productId: item.productId,
+            actorId: req.user!.id,
+            previousStock: item.previousStock,
+            newStock: nextStock,
+            reason: `کسر موجودی بابت ثبت سفارش ${orderNumber}`,
+          });
+        }
+
+        return orderRepo.createOrder({
+          orderNumber,
+          userId: req.user!.id,
+          customerName: cleanName,
+          customerPhone: cleanPhone,
+          shippingCity: cleanCity,
+          shippingAddress: cleanAddress,
+          postalCode: cleanPostal || '0000000000',
+          paymentMethod: method,
+          deliveryMethod: resolvedDelivery,
+          couponCode: appliedCouponCode,
+          discountAmount,
+          shippingCost,
+          totalAmount,
+          notes: typeof notes === 'string' && notes.trim() ? notes.trim().slice(0, 400) : null,
+          items: resolvedItems,
+        });
+      });
+
+      res.status(201).json({ order: createdOrder });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      if (message.startsWith('OUT_OF_STOCK:')) {
+        res.status(409).json({ error: `موجودی کالای «${message.split(':')[1]}» کافی نیست` });
+        return;
+      }
+      if (message.startsWith('COUPON_INVALID:')) {
+        res.status(400).json({ error: message.slice('COUPON_INVALID:'.length) });
+        return;
+      }
+      if (message === 'INVALID_ITEM' || message.startsWith('PRODUCT_NOT_FOUND:')) {
+        res.status(400).json({ error: 'یک یا چند کالای سبد خرید نامعتبر است' });
+        return;
+      }
+      res.status(500).json({ error: 'خطا در ثبت سفارش' });
+    }
+  });
+
+  return router;
+}

@@ -1,0 +1,593 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowUpDown, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { filterAndSortProducts } from '../shared/catalog';
+import { formatNumber, getCategoryLabel } from '../shared/i18n';
+import { routeToPath } from '../shared/routing';
+import type { ProductFilters, SortOption } from '../shared/types';
+import { ProductCard } from './ProductCard';
+import { SeoHead } from './SeoHead';
+
+const INITIAL_FILTERS: ProductFilters = {
+  search: '',
+  category: 'all',
+  brands: [],
+  minPrice: null,
+  maxPrice: null,
+  inStockOnly: false,
+  discountedOnly: false,
+  minRating: 0,
+  rams: [],
+  storages: [],
+  sort: 'featured',
+};
+
+export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySlug }) => {
+  const { products, categories, facets, productsLoading, settings, locale, t, navigate } =
+    useStore();
+  const activeCatSlug = categorySlug || 'all';
+  const isEn = locale === 'en';
+
+  const [filters, setFilters] = useState<ProductFilters>({
+    ...INITIAL_FILTERS,
+    category: activeCatSlug,
+  });
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    setFilters((prev) => ({ ...prev, category: activeCatSlug }));
+  }, [activeCatSlug]);
+
+  const activeCategoryObj = useMemo(
+    () => categories.find((c) => c.slug === activeCatSlug) || null,
+    [categories, activeCatSlug]
+  );
+
+  const filteredProducts = useMemo(
+    () => filterAndSortProducts(products, filters),
+    [products, filters]
+  );
+
+  const siteName = isEn ? t.brandName : settings.storeName || t.brandName;
+  const activeCatLabel = getCategoryLabel(activeCatSlug, categories, locale);
+
+  const pageTitle =
+    activeCatSlug === 'all'
+      ? isEn
+        ? `Shop & Hardware Catalog | ${siteName}`
+        : `فروشگاه و کاتالوگ محصولات | ${siteName}`
+      : isEn
+      ? `${activeCatLabel} | ${siteName}`
+      : `خرید ${activeCategoryObj?.name || activeCatLabel} با گارانتی رسمی | ${siteName}`;
+
+  const pageDesc =
+    activeCatSlug === 'all'
+      ? isEn
+        ? 'Filter and compare laptops, smartphones, and studio accessories by brand, RAM, storage, discount, rating, and price.'
+        : 'مشاهده، جستجو و فیلتر تخصصی لپ‌تاپ، موبایل و لوازم جانبی بر اساس برند، حافظه رم، فضای ذخیره‌سازی، تخفیف، امتیاز و قیمت.'
+      : activeCategoryObj?.description ||
+        (isEn
+          ? `Compare and buy ${activeCatLabel} with live warehouse stock and official warranty.`
+          : `مقایسه و خرید تخصصی ${activeCatLabel} با موجودی لحظه‌ای و گارانتی معتبر.`);
+
+  const seoJsonLd = useMemo(
+    () => ({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: pageTitle,
+      description: pageDesc,
+      url:
+        typeof window !== 'undefined'
+          ? `${window.location.origin}${
+              activeCatSlug === 'all'
+                ? '/shop'
+                : routeToPath({ view: 'category', categorySlug: activeCatSlug })
+            }`
+          : '',
+    }),
+    [pageTitle, pageDesc, activeCatSlug]
+  );
+
+  const toggleBrand = (brand: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      brands: prev.brands.includes(brand)
+        ? prev.brands.filter((b) => b !== brand)
+        : [...prev.brands, brand],
+    }));
+  };
+
+  const toggleRam = (ram: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      rams: prev.rams.includes(ram) ? prev.rams.filter((r) => r !== ram) : [...prev.rams, ram],
+    }));
+  };
+
+  const toggleStorage = (storage: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      storages: prev.storages.includes(storage)
+        ? prev.storages.filter((s) => s !== storage)
+        : [...prev.storages, storage],
+    }));
+  };
+
+  const resetFilters = () => {
+    setFilters({ ...INITIAL_FILTERS });
+    if (activeCatSlug !== 'all') {
+      navigate({ view: 'store' });
+    }
+  };
+
+  const handleCategoryPick = (slug: string) => {
+    if (slug === 'all') {
+      navigate({ view: 'store' });
+    } else {
+      navigate({ view: 'category', categorySlug: slug });
+    }
+  };
+
+  const hasActiveFilters =
+    filters.search.trim() !== '' ||
+    filters.category !== 'all' ||
+    filters.brands.length > 0 ||
+    filters.minPrice !== null ||
+    filters.maxPrice !== null ||
+    filters.inStockOnly ||
+    filters.discountedOnly ||
+    filters.minRating > 0 ||
+    filters.rams.length > 0 ||
+    filters.storages.length > 0;
+
+  const categoryOptions =
+    categories.length > 0
+      ? categories
+      : [
+          { slug: 'laptop', name: t.navLaptops },
+          { slug: 'mobile', name: t.navMobiles },
+          { slug: 'accessory', name: t.navAccessories },
+        ];
+
+  const renderFilterContent = () => (
+    <div className="space-y-6">
+      {/* Category Selector (updates URL for SEO) */}
+      <div>
+        <h3 className="text-xs font-bold text-slate-900 mb-3">
+          {isEn ? 'Categories' : 'دسته‌بندی محصولات'}
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={routeToPath({ view: 'store' })}
+            onClick={(e) => {
+              e.preventDefault();
+              handleCategoryPick('all');
+            }}
+            className={`px-3 py-2 rounded-lg text-xs font-medium text-start transition-colors border ${
+              filters.category === 'all'
+                ? 'bg-slate-900 text-white border-slate-900'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+            }`}
+          >
+            {t.allProducts}
+          </a>
+          {categoryOptions.map((cat) => (
+            <a
+              key={cat.slug}
+              href={routeToPath({ view: 'category', categorySlug: cat.slug })}
+              onClick={(e) => {
+                e.preventDefault();
+                handleCategoryPick(cat.slug);
+              }}
+              className={`px-3 py-2 rounded-lg text-xs font-medium text-start transition-colors border ${
+                filters.category === cat.slug
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              {getCategoryLabel(cat.slug, categories, locale)}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {/* Availability, Discount & Rating */}
+      <div className="pt-4 border-t border-slate-200 space-y-3">
+        <label className="flex items-center justify-between gap-2 cursor-pointer">
+          <span className="text-sm font-medium text-slate-800">{t.inStockFilter}</span>
+          <input
+            type="checkbox"
+            checked={filters.inStockOnly}
+            onChange={(e) => setFilters((prev) => ({ ...prev, inStockOnly: e.target.checked }))}
+            className="w-4 h-4 rounded accent-blue-700"
+          />
+        </label>
+
+        <label className="flex items-center justify-between gap-2 cursor-pointer">
+          <span className="text-sm font-medium text-slate-800">{t.discountFilter}</span>
+          <input
+            type="checkbox"
+            checked={filters.discountedOnly}
+            onChange={(e) => setFilters((prev) => ({ ...prev, discountedOnly: e.target.checked }))}
+            className="w-4 h-4 rounded accent-blue-700"
+          />
+        </label>
+
+        <div className="pt-1">
+          <label htmlFor="min-rating-select" className="block text-xs font-bold text-slate-900 mb-2">
+            {isEn ? 'Minimum User Rating' : 'حداقل امتیاز کاربران'}
+          </label>
+          <select
+            id="min-rating-select"
+            value={filters.minRating}
+            onChange={(e) => setFilters((prev) => ({ ...prev, minRating: Number(e.target.value) }))}
+            className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+          >
+            <option value={0}>{isEn ? 'All Ratings' : 'همه امتیازها'}</option>
+            <option value={3}>{isEn ? '3 Stars & Up' : '۳ ستاره و بالاتر'}</option>
+            <option value={4}>{isEn ? '4 Stars & Up' : '۴ ستاره و بالاتر'}</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Brands */}
+      <div className="pt-4 border-t border-slate-200">
+        <h3 className="text-xs font-bold text-slate-900 mb-3">
+          {isEn ? 'Brands' : 'برند سازنده'}
+        </h3>
+        <div className="space-y-2 max-h-48 overflow-y-auto">
+          {facets.brands.map((brand) => (
+            <label key={brand} className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={filters.brands.includes(brand)}
+                onChange={() => toggleBrand(brand)}
+                className="w-4 h-4 rounded accent-blue-700"
+              />
+              <span>{brand}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Hardware Specs Multi-Select Filters */}
+      <div className="pt-4 border-t border-slate-200 space-y-4">
+        <h3 className="text-xs font-bold text-slate-900">
+          {isEn ? 'Hardware Specs' : 'مشخصات سخت‌افزاری'}
+        </h3>
+
+        {facets.ramOptions.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-slate-600">
+                {isEn ? 'Memory (RAM)' : 'حافظه رم (RAM)'}
+              </span>
+              {filters.rams.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilters((prev) => ({ ...prev, rams: [] }))}
+                  className="text-[11px] text-blue-700 hover:underline"
+                >
+                  {isEn ? 'Clear' : 'پاک کردن'}
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {facets.ramOptions.map((ram) => (
+                <label
+                  key={ram}
+                  className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.rams.includes(ram)}
+                    onChange={() => toggleRam(ram)}
+                    className="w-3.5 h-3.5 rounded accent-blue-700"
+                  />
+                  <span dir="ltr" className="font-mono">
+                    {ram}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {facets.storageOptions.length > 0 && (
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-semibold text-slate-600">
+                {isEn ? 'Internal Storage' : 'حافظه داخلی'}
+              </span>
+              {filters.storages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setFilters((prev) => ({ ...prev, storages: [] }))}
+                  className="text-[11px] text-blue-700 hover:underline"
+                >
+                  {isEn ? 'Clear' : 'پاک کردن'}
+                </button>
+              )}
+            </div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto">
+              {facets.storageOptions.map((st) => (
+                <label
+                  key={st}
+                  className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={filters.storages.includes(st)}
+                    onChange={() => toggleStorage(st)}
+                    className="w-3.5 h-3.5 rounded accent-blue-700"
+                  />
+                  <span dir="ltr" className="font-mono">
+                    {st}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Price Range */}
+      <div className="pt-4 border-t border-slate-200 space-y-3">
+        <h3 className="text-xs font-bold text-slate-900">
+          {isEn ? 'Price Range (Toman)' : 'محدوده قیمت (تومان)'}
+        </h3>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label htmlFor="min-price-input" className="sr-only">
+              {isEn ? 'Minimum Price' : 'حداقل قیمت'}
+            </label>
+            <input
+              id="min-price-input"
+              type="number"
+              min={0}
+              step={1000000}
+              placeholder={isEn ? 'Min' : 'از قیمت'}
+              value={filters.minPrice ?? ''}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  minPrice: e.target.value ? Number(e.target.value) : null,
+                }))
+              }
+              className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg tabular-nums"
+            />
+          </div>
+          <div>
+            <label htmlFor="max-price-input" className="sr-only">
+              {isEn ? 'Maximum Price' : 'حداکثر قیمت'}
+            </label>
+            <input
+              id="max-price-input"
+              type="number"
+              min={0}
+              step={1000000}
+              placeholder={isEn ? 'Max' : 'تا قیمت'}
+              value={filters.maxPrice ?? ''}
+              onChange={(e) =>
+                setFilters((prev) => ({
+                  ...prev,
+                  maxPrice: e.target.value ? Number(e.target.value) : null,
+                }))
+              }
+              className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg tabular-nums"
+            />
+          </div>
+        </div>
+      </div>
+
+      {hasActiveFilters && (
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="w-full py-2 px-3 rounded-lg border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center gap-1.5"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>{isEn ? 'Reset All Filters' : 'حذف تمام فیلترها'}</span>
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+      <SeoHead
+        title={pageTitle}
+        description={pageDesc}
+        canonicalPath={
+          activeCatSlug === 'all'
+            ? '/shop'
+            : routeToPath({ view: 'category', categorySlug: activeCatSlug })
+        }
+        jsonLd={seoJsonLd}
+      />
+
+      {/* Semantic Breadcrumb & Category/Shop Header */}
+      <header className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+        <nav aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'} className="flex items-center gap-2 text-xs text-slate-500">
+          <a
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate({ view: 'home' });
+            }}
+            className="hover:text-slate-900"
+          >
+            {t.navHome}
+          </a>
+          <span>/</span>
+          <a
+            href="/shop"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate({ view: 'store' });
+            }}
+            className={activeCatSlug === 'all' ? 'text-slate-900 font-semibold' : 'hover:text-slate-900'}
+          >
+            {t.navStore}
+          </a>
+          {activeCatSlug !== 'all' && (
+            <>
+              <span>/</span>
+              <span className="text-slate-900 font-semibold">{activeCatLabel}</span>
+            </>
+          )}
+        </nav>
+
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              {activeCatSlug === 'all'
+                ? isEn
+                  ? 'Hardware Shop & Catalog'
+                  : 'فروشگاه و کاتالوگ محصولات'
+                : isEn
+                ? activeCatLabel
+                : `خرید ${activeCategoryObj?.name || activeCatLabel}`}
+            </h1>
+            <p className="text-sm text-slate-600 mt-1 max-w-2xl">{pageDesc}</p>
+          </div>
+          <span className="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
+            {formatNumber(filteredProducts.length, locale)} {isEn ? 'products shown' : 'کالا در این نمایش'}
+          </span>
+        </div>
+      </header>
+
+      {/* Catalog Section with Sidebar Filters */}
+      <section id="catalog-section" className="space-y-6">
+        {/* Top Search & Sort Toolbar */}
+        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          <div className="relative flex-1 max-w-xl">
+            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <label htmlFor="catalog-search" className="sr-only">
+              {isEn ? 'Search products' : 'جستجوی محصولات'}
+            </label>
+            <input
+              id="catalog-search"
+              type="search"
+              value={filters.search}
+              onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+              placeholder={t.searchPlaceholder}
+              className="w-full ps-10 pe-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-2 focus:outline-blue-600"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>{isEn ? 'Filters' : 'فیلترهای تخصصی'}</span>
+            </button>
+
+            <div className="flex items-center gap-2">
+              <ArrowUpDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              <label htmlFor="sort-select" className="sr-only">
+                {isEn ? 'Sort by' : 'مرتب‌سازی'}
+              </label>
+              <select
+                id="sort-select"
+                value={filters.sort}
+                onChange={(e) => setFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))}
+                className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              >
+                <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
+                <option value="newest">{isEn ? 'Newest Arrivals' : 'جدیدترین‌ها'}</option>
+                <option value="price_asc">{isEn ? 'Price: Low to High' : 'ارزان‌ترین'}</option>
+                <option value="price_desc">{isEn ? 'Price: High to Low' : 'گران‌ترین'}</option>
+                <option value="rating_desc">{isEn ? 'Highest Rated' : 'بیشترین امتیاز کاربران'}</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Desktop Filter Sidebar */}
+          <aside
+            aria-label={isEn ? 'Hardware Filters' : 'فیلترهای تخصصی سخت‌افزار'}
+            className="hidden lg:block lg:col-span-3 bg-white border border-slate-200 rounded-xl p-5 sticky top-24"
+          >
+            {renderFilterContent()}
+          </aside>
+
+          {/* Product Grid */}
+          <div className="lg:col-span-9">
+            {productsLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                {[1, 2, 3, 4, 5, 6].map((n) => (
+                  <div
+                    key={n}
+                    className="bg-white border border-slate-200 rounded-xl h-96 animate-pulse p-5 space-y-4"
+                  >
+                    <div className="h-44 bg-slate-100 rounded-lg" />
+                    <div className="h-4 bg-slate-100 rounded w-3/4" />
+                    <div className="h-4 bg-slate-100 rounded w-1/2" />
+                  </div>
+                ))}
+              </div>
+            ) : filteredProducts.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
+                <p className="text-base font-bold text-slate-900">
+                  {isEn ? 'No products match your filters' : 'محصولی با این فیلترها پیدا نشد'}
+                </p>
+                <p className="text-sm text-slate-500">
+                  {isEn
+                    ? 'Adjust your selected filters or clear search to view available items.'
+                    : 'فیلترهای انتخاب‌شده را تغییر دهید یا جستجو را پاک کنید تا همه کالاها نمایش داده شوند.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-blue-700"
+                >
+                  {isEn ? 'Clear Filters' : 'پاک کردن فیلترها'}
+                </button>
+              </div>
+            ) : (
+              <div
+                data-testid="product-grid"
+                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+              >
+                {filteredProducts.map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile Filter Drawer */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto p-5 z-10 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <h2 className="text-base font-bold text-slate-900">
+                {isEn ? 'Hardware Filters' : 'فیلترهای تخصصی'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="p-1.5 text-slate-500 hover:text-slate-900"
+                aria-label={isEn ? 'Close filters' : 'بستن فیلترها'}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {renderFilterContent()}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+};
