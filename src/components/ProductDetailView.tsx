@@ -254,13 +254,10 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
       setEditingMyReview(false);
       await refreshProducts();
       showToast(
-        editingMyReview
-          ? locale === 'en'
-            ? 'Review updated successfully'
-            : 'نظر شما با موفقیت ویرایش شد'
-          : locale === 'en'
-          ? 'Review submitted successfully'
-          : 'نظر و امتیاز شما ثبت شد',
+        res.message ||
+          (locale === 'en'
+            ? 'Review saved and awaiting admin approval'
+            : 'دیدگاه شما ثبت شد و پس از تایید مدیریت در سایت منتشر خواهد شد'),
         'success'
       );
     } catch (err) {
@@ -353,45 +350,50 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
       />
 
       {/* Semantic Breadcrumb */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-500">
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-x-1.5 gap-y-1 min-w-0 max-w-full text-[11px] sm:text-xs text-slate-500"
+        >
           <a
             href="/"
             onClick={(e) => {
               e.preventDefault();
               navigate({ view: 'home' });
             }}
-            className="hover:text-slate-900"
+            className="hover:text-slate-900 whitespace-nowrap"
           >
             {t.navHome}
           </a>
-          <span>/</span>
+          <span aria-hidden="true">/</span>
           <a
             href="/shop"
             onClick={(e) => {
               e.preventDefault();
               navigate({ view: 'store' });
             }}
-            className="hover:text-slate-900"
+            className="hover:text-slate-900 whitespace-nowrap"
           >
             {t.navStore}
           </a>
-          <span>/</span>
+          <span aria-hidden="true">/</span>
           <a
             href={routeToPath({ view: 'category', categorySlug: product.category })}
             onClick={(e) => {
               e.preventDefault();
               navigate({ view: 'category', categorySlug: product.category });
             }}
-            className="hover:text-slate-900"
+            className="hover:text-slate-900 whitespace-nowrap"
           >
             {categoryName}
           </a>
-          <span>/</span>
-          <span className="text-slate-900 font-semibold truncate max-w-[240px]">{product.title}</span>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-900 font-semibold truncate min-w-0 max-w-[165px] sm:max-w-[300px]">
+            {product.title}
+          </span>
         </nav>
 
-        <div className="text-xs text-slate-500 font-mono tabular-nums">
+        <div className="text-[11px] sm:text-xs text-slate-500 font-mono tabular-nums shrink-0">
           SKU: {product.sku}
         </div>
       </div>
@@ -457,12 +459,12 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                 return (
                   <div
                     key={key}
-                    className="py-3 grid grid-cols-3 gap-4 text-sm"
+                    className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 text-sm"
                   >
                     <span className="text-slate-500 font-medium">
                       {specLabelMap[key] || key}
                     </span>
-                    <span dir="auto" className="col-span-2 text-slate-900 font-medium">
+                    <span dir="auto" className="sm:col-span-2 text-slate-900 font-medium min-w-0 break-words">
                       {val}
                     </span>
                   </div>
@@ -699,13 +701,38 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
               </div>
             ) : myReview && !editingMyReview ? (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-emerald-700 text-sm font-bold">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{t.myReviewSubmitted}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div
+                    className={`flex items-center gap-2 text-sm font-bold ${
+                      myReview.moderationStatus === 'rejected'
+                        ? 'text-red-700'
+                        : myReview.moderationStatus === 'pending'
+                        ? 'text-amber-700'
+                        : 'text-emerald-700'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>
+                      {myReview.moderationStatus === 'rejected'
+                        ? t.myReviewRejected
+                        : myReview.moderationStatus === 'pending'
+                        ? t.myReviewPending
+                        : t.myReviewSubmitted}
+                    </span>
                   </div>
                   <StarRatingDisplay rating={myReview.rating} locale={locale} size="md" />
                 </div>
+
+                {myReview.moderationStatus === 'pending' && (
+                  <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                    {t.myReviewPendingNote}
+                  </p>
+                )}
+                {myReview.moderationStatus === 'rejected' && (
+                  <p className="text-xs text-red-800 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                    {t.myReviewRejectedNote}
+                  </p>
+                )}
 
                 <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-2 text-sm">
                   {myReview.title && <p className="font-bold text-slate-900">{myReview.title}</p>}
@@ -802,11 +829,11 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                 </div>
 
                 {/* Pros Input */}
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   <label htmlFor="pro-input" className="block text-xs font-semibold text-emerald-800">
                     {t.pros}
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2 min-w-0">
                     <input
                       id="pro-input"
                       type="text"
@@ -819,12 +846,12 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                         }
                       }}
                       placeholder={isEn ? 'e.g. Long battery life' : 'مثلاً: شارژدهی طولانی باتری'}
-                      className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      className="min-w-0 w-full flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
                     />
                     <button
                       type="button"
                       onClick={addProItem}
-                      className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-medium hover:bg-emerald-800 whitespace-nowrap"
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 whitespace-nowrap shrink-0"
                     >
                       {t.addPro}
                     </button>
@@ -834,16 +861,16 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                       {pros.map((item) => (
                         <li
                           key={item}
-                          className="flex items-center justify-between text-xs bg-emerald-50 text-emerald-900 px-2.5 py-1.5 rounded-md"
+                          className="flex items-center justify-between gap-2 text-xs bg-emerald-50 text-emerald-900 px-2.5 py-1.5 rounded-md min-w-0"
                         >
-                          <span className="flex items-center gap-1.5">
-                            <PlusCircle className="w-3.5 h-3.5 text-emerald-700" />
-                            {item}
+                          <span className="flex items-center gap-1.5 min-w-0 break-words">
+                            <PlusCircle className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                            <span className="break-words">{item}</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => setPros((prev) => prev.filter((x) => x !== item))}
-                            className="text-emerald-700 hover:text-red-600"
+                            className="text-emerald-700 hover:text-red-600 shrink-0"
                             aria-label={`${item}`}
                           >
                             ×
@@ -855,11 +882,11 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                 </div>
 
                 {/* Cons Input */}
-                <div className="space-y-2">
+                <div className="space-y-2 min-w-0">
                   <label htmlFor="con-input" className="block text-xs font-semibold text-red-800">
                     {t.cons}
                   </label>
-                  <div className="flex gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2 min-w-0">
                     <input
                       id="con-input"
                       type="text"
@@ -872,12 +899,12 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                         }
                       }}
                       placeholder={isEn ? 'e.g. Heavy chassis' : 'مثلاً: وزن نسبتاً زیاد'}
-                      className="flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
+                      className="min-w-0 w-full flex-1 px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg"
                     />
                     <button
                       type="button"
                       onClick={addConItem}
-                      className="px-3 py-2 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 whitespace-nowrap"
+                      className="w-full sm:w-auto px-4 py-2 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700 whitespace-nowrap shrink-0"
                     >
                       {t.addCon}
                     </button>

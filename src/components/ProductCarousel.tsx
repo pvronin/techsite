@@ -31,8 +31,17 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
 }) => {
   const { locale } = useStore();
   const trackRef = useRef<HTMLDivElement>(null);
-  const dragState = useRef({ active: false, startX: 0, startScrollLeft: 0, moved: false });
+  const dragState = useRef({
+    active: false,
+    startX: 0,
+    lastX: 0,
+    lastTime: 0,
+    velocityX: 0,
+    startScrollLeft: 0,
+    moved: false,
+  });
   const [isPaused, setIsPaused] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const isEn = locale === 'en';
   const MoreIcon = isEn ? ArrowRight : ArrowLeft;
@@ -82,44 +91,73 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     return () => clearInterval(timer);
   }, [autoPlayIntervalMs, products.length, isPaused, scrollTrack]);
 
-  // Smooth desktop mouse drag-to-scroll without breaking touch or normal clicks
+  // Smooth 1:1 mouse/pen drag-to-scroll (including over links/images) with gentle release glide
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       if (!dragState.current.active || !trackRef.current) return;
       const dx = e.clientX - dragState.current.startX;
-      if (Math.abs(dx) > 6) {
+      if (Math.abs(dx) > 3 && !dragState.current.moved) {
         dragState.current.moved = true;
+        setIsDragging(true);
       }
       if (dragState.current.moved) {
+        const now = performance.now();
+        const dt = Math.max(8, now - dragState.current.lastTime);
+        dragState.current.velocityX = (e.clientX - dragState.current.lastX) / dt;
+        dragState.current.lastX = e.clientX;
+        dragState.current.lastTime = now;
         trackRef.current.scrollLeft = dragState.current.startScrollLeft - dx;
       }
     };
 
-    const onMouseUp = () => {
+    const onPointerUp = () => {
       if (!dragState.current.active) return;
+      const wasMoved = dragState.current.moved;
+      const vel = dragState.current.velocityX;
       dragState.current.active = false;
+      setIsDragging(false);
       setIsPaused(false);
+
+      if (wasMoved && trackRef.current && Math.abs(vel) > 0.12) {
+        trackRef.current.scrollBy({
+          left: -Math.round(vel * 180),
+          behavior: 'smooth',
+        });
+      }
+
       // Reset moved flag after click event phase completes
       setTimeout(() => {
         dragState.current.moved = false;
-      }, 60);
+      }, 80);
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('blur', onPointerUp);
     };
   }, []);
 
   if (products.length === 0) return null;
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !trackRef.current) return;
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    // Let touch devices scroll natively; handle mouse/pen drag directly
+    if (e.pointerType === 'touch' || e.button !== 0 || !trackRef.current) return;
+    // Allow interactive buttons (Add to Cart, Bookmark, Compare) to handle normal presses cleanly
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, input, select, textarea')) return;
+
     dragState.current = {
       active: true,
       startX: e.clientX,
+      lastX: e.clientX,
+      lastTime: performance.now(),
+      velocityX: 0,
       startScrollLeft: trackRef.current.scrollLeft,
       moved: false,
     };
@@ -196,7 +234,9 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
 
       <div
         ref={trackRef}
-        onMouseDown={handleMouseDown}
+        data-testid="carousel-track"
+        onPointerDown={handlePointerDown}
+        onDragStart={(e) => e.preventDefault()}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
         onClickCapture={(e) => {
@@ -205,12 +245,14 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
             e.stopPropagation();
           }
         }}
-        className="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth snap-x snap-mandatory pb-2 cursor-grab active:cursor-grabbing select-none"
+        className={`flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar pb-2 select-none ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
       >
         {products.map((product) => (
           <div
             key={product.id}
-            className="shrink-0 flex w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(25%-15px)] snap-start"
+            className="shrink-0 flex w-[82%] sm:w-[calc(50%-10px)] lg:w-[calc(33.333%-14px)] xl:w-[calc(25%-15px)]"
           >
             <ProductCard product={product} />
           </div>

@@ -13,6 +13,7 @@ import type {
   SpecOption,
   StockAlert,
   StoreSettings,
+  SupportTicket,
   UserAddress,
   UserProfile,
 } from '../shared/types';
@@ -31,6 +32,8 @@ interface StoreContextValue {
   bookmarkIds: number[];
   addresses: UserAddress[];
   stockAlerts: StockAlert[];
+  supportTickets: SupportTicket[];
+  unreadSupportCount: number;
   compareIds: number[];
   cart: CartItem[];
   settings: StoreSettings;
@@ -53,6 +56,8 @@ interface StoreContextValue {
   refreshAddresses: () => Promise<void>;
   setAddressesLocal: (next: UserAddress[]) => void;
   refreshAlerts: () => Promise<void>;
+  refreshSupportTickets: () => Promise<void>;
+  markSupportRead: () => Promise<void>;
   toggleStockAlert: (productId: number) => Promise<void>;
   markAlertsRead: (alertId?: number) => Promise<void>;
   setAuthenticatedUser: (user: UserProfile | null) => Promise<void>;
@@ -92,6 +97,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [bookmarkIds, setBookmarkIds] = useState<number[]>([]);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
   const [locale, setLocaleState] = useState<LocaleCode>(() => {
@@ -228,17 +234,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setBookmarkIds([]);
         setAddresses([]);
         setStockAlerts([]);
+        setSupportTickets([]);
         return;
       }
       try {
-        const [bmRes, addrRes, alertRes] = await Promise.all([
+        const [bmRes, addrRes, alertRes, supportRes] = await Promise.all([
           api.getBookmarks().catch(() => ({ productIds: [] })),
           api.getAddresses().catch(() => ({ addresses: [] })),
           api.getMyAlerts().catch(() => ({ alerts: [] })),
+          api.getMySupportTickets().catch(() => ({ tickets: [] })),
         ]);
         setBookmarkIds(bmRes.productIds);
         setAddresses(addrRes.addresses);
         setStockAlerts(alertRes.alerts);
+        setSupportTickets(supportRes.tickets);
         const unreadRestocked = alertRes.alerts.filter(
           (a) => a.status === 'notified' && !a.isRead
         );
@@ -254,6 +263,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setBookmarkIds([]);
         setAddresses([]);
         setStockAlerts([]);
+        setSupportTickets([]);
       }
     },
     [locale, showToast]
@@ -284,6 +294,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const res = await api.getMyAlerts();
       setStockAlerts(res.alerts);
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
+  const refreshSupportTickets = useCallback(async () => {
+    if (!user) {
+      setSupportTickets([]);
+      return;
+    }
+    try {
+      const res = await api.getMySupportTickets();
+      setSupportTickets(res.tickets);
+    } catch {
+      // ignore
+    }
+  }, [user]);
+
+  const markSupportRead = useCallback(async () => {
+    if (!user) return;
+    try {
+      await api.markSupportRepliesRead();
+      setSupportTickets((prev) => prev.map((tk) => ({ ...tk, userHasUnreadReply: false })));
     } catch {
       // ignore
     }
@@ -340,6 +373,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setBookmarkIds([]);
       setAddresses([]);
       setStockAlerts([]);
+      setSupportTickets([]);
       navigate({ view: 'home' });
       showToast(locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید', 'info');
     }
@@ -535,6 +569,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setLocaleState(loc);
   }, []);
 
+  const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
+
   return (
     <StoreContext.Provider
       value={{
@@ -551,6 +587,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         bookmarkIds,
         addresses,
         stockAlerts,
+        supportTickets,
+        unreadSupportCount,
         compareIds,
         cart,
         settings,
@@ -573,6 +611,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         refreshAddresses,
         setAddressesLocal,
         refreshAlerts,
+        refreshSupportTickets,
+        markSupportRead,
         toggleStockAlert,
         markAlertsRead,
         setAuthenticatedUser,

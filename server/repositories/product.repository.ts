@@ -1,5 +1,8 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type {
+  AdminProductSortField,
+  AdminProductsQuery,
+  PaginatedResult,
   Product,
   ProductCategory,
   ProductFlashSaleInfo,
@@ -79,6 +82,16 @@ function mapProduct(row: RawProductRow, flashSale: ProductFlashSaleInfo | null =
   };
 }
 
+const PRODUCT_SORT_COLUMNS: Record<AdminProductSortField, string> = {
+  title: 'title',
+  sku: 'sku',
+  category: 'category',
+  price: 'COALESCE(discount_price, price)',
+  stock: 'stock',
+  rating: 'rating_avg',
+  createdAt: 'created_at',
+};
+
 export class SqliteProductRepository {
   constructor(private readonly db: DatabaseSync) {}
 
@@ -122,6 +135,83 @@ export class SqliteProductRepository {
     const rows = this.db.prepare(query).all() as unknown as RawProductRow[];
     const flashMap = this.getActiveFlashMap();
     return rows.map((row) => mapProduct(row, flashMap.get(row.id) || null));
+  }
+
+  getOverviewCounts(): {
+    totalProducts: number;
+    lowStockProducts: number;
+    outOfStockProducts: number;
+  } {
+    const row = this.db
+      .prepare(
+        `SELECT
+          COUNT(*) AS totalProducts,
+          COALESCE(SUM(CASE WHEN stock > 0 AND stock <= low_stock_threshold THEN 1 ELSE 0 END), 0) AS lowStockProducts,
+          COALESCE(SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END), 0) AS outOfStockProducts
+         FROM products`
+      )
+      .get() as {
+      totalProducts: number;
+      lowStockProducts: number;
+      outOfStockProducts: number;
+    };
+    return row;
+  }
+
+  listPaginatedForAdmin(query: AdminProductsQuery = {}): PaginatedResult<Product> {
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 12));
+    const whereClauses: string[] = [];
+    const params: SQLInputValue[] = [];
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+    if (search) {
+      const pattern = `%${search}%`;
+      whereClauses.push(
+        '(title LIKE ? OR sku LIKE ? OR brand LIKE ? OR category LIKE ? OR warehouse_location LIKE ?)'
+      );
+      params.push(pattern, pattern, pattern, pattern, pattern);
+    }
+
+    if (query.stockFilter === 'in_stock') {
+      whereClauses.push('stock > low_stock_threshold');
+    } else if (query.stockFilter === 'low') {
+      whereClauses.push('stock > 0 AND stock <= low_stock_threshold');
+    } else if (query.stockFilter === 'out') {
+      whereClauses.push('stock <= 0');
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+
+    const countRow = this.db
+      .prepare(`SELECT COUNT(*) AS cnt FROM products ${whereSql}`)
+      .get(...params) as { cnt: number };
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Number(query.page) || 1));
+    const offset = (page - 1) * pageSize;
+
+    const sortExpr =
+      query.sortBy && query.sortBy in PRODUCT_SORT_COLUMNS
+        ? PRODUCT_SORT_COLUMNS[query.sortBy]
+        : 'created_at';
+    const sortDir = query.sortDir === 'asc' ? 'ASC' : 'DESC';
+
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM products ${whereSql}
+         ORDER BY ${sortExpr} ${sortDir}, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset) as unknown as RawProductRow[];
+
+    const flashMap = this.getActiveFlashMap();
+    return {
+      items: rows.map((row) => mapProduct(row, flashMap.get(row.id) || null)),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   }
 
   findById(id: number): Product | null {
@@ -321,7 +411,7 @@ export class SqliteProductRepository {
       .prepare(
         `SELECT COUNT(*) as cnt, COALESCE(AVG(rating), 0) as avg_rating
          FROM reviews
-         WHERE product_id = ? AND is_approved = 1`
+         WHERE product_id = ? AND moderation_status = 'approved'`
       )
       .get(productId) as { cnt: number; avg_rating: number };
 

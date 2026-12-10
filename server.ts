@@ -18,6 +18,7 @@ import { SqliteContactRepository } from './server/repositories/contact.repositor
 import { SqliteAddressRepository } from './server/repositories/address.repository';
 import { SqliteAlertRepository } from './server/repositories/alert.repository';
 import { SqliteCampaignRepository } from './server/repositories/campaign.repository';
+import { SqliteSupportRepository } from './server/repositories/support.repository';
 import { createAuthMiddleware, csrfOriginGuard } from './server/middleware/auth.middleware';
 import { createAuthRouter } from './server/controllers/auth.controller';
 import { createProductsRouter } from './server/controllers/products.controller';
@@ -29,6 +30,7 @@ import { createAdminRouter } from './server/controllers/admin.controller';
 import { createSettingsRouter } from './server/controllers/settings.controller';
 import { createPublicRouter } from './server/controllers/public.controller';
 import { createAlertsRouter } from './server/controllers/alerts.controller';
+import { createSupportRouter } from './server/controllers/support.controller';
 import { parseUrlToRoute } from './src/shared/routing';
 import { getEffectivePrice } from './src/shared/catalog';
 
@@ -194,6 +196,7 @@ async function bootstrap() {
   const addressRepo = new SqliteAddressRepository(db);
   const alertRepo = new SqliteAlertRepository(db);
   const campaignRepo = new SqliteCampaignRepository(db);
+  const supportRepo = new SqliteSupportRepository(db);
 
   const uploadsDir = path.resolve(process.cwd(), 'data/uploads');
   if (!fs.existsSync(uploadsDir)) {
@@ -225,6 +228,7 @@ async function bootstrap() {
 
   app.use('/api', createPublicRouter(taxonomyRepo, contactRepo, campaignRepo));
   app.use('/api', createAlertsRouter(alertRepo, productRepo));
+  app.use('/api/support', createSupportRouter(supportRepo));
   app.use('/api/auth', createAuthRouter(userRepo, settingsRepo, addressRepo));
   app.use(
     '/api/products',
@@ -253,7 +257,8 @@ async function bootstrap() {
       couponRepo,
       contactRepo,
       alertRepo,
-      campaignRepo
+      campaignRepo,
+      supportRepo
     )
   );
   app.use('/api/settings', createSettingsRouter(settingsRepo));

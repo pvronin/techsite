@@ -1,9 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type {
+  AdminOrdersQuery,
   DeliveryMethod,
   Order,
   OrderItem,
   OrderStatus,
+  PaginatedResult,
   PaymentMethod,
   SalesAnalytics,
 } from '../../src/shared/types';
@@ -87,16 +89,74 @@ export class SqliteOrderRepository {
 
   listByUser(userId: number): Order[] {
     const rows = this.db
-      .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC')
+      .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC')
       .all(userId) as unknown as RawOrderRow[];
     return this.hydrateOrders(rows);
   }
 
   listAll(): Order[] {
     const rows = this.db
-      .prepare('SELECT * FROM orders ORDER BY created_at DESC')
+      .prepare('SELECT * FROM orders ORDER BY created_at DESC, id DESC')
       .all() as unknown as RawOrderRow[];
     return this.hydrateOrders(rows);
+  }
+
+  getOverviewCounts(): { totalRevenue: number; totalOrders: number; pendingOrders: number } {
+    const row = this.db
+      .prepare(
+        `SELECT
+          COALESCE(SUM(CASE WHEN status != 'cancelled' THEN total_amount ELSE 0 END), 0) AS totalRevenue,
+          COUNT(*) AS totalOrders,
+          COALESCE(SUM(CASE WHEN status IN ('pending', 'processing') THEN 1 ELSE 0 END), 0) AS pendingOrders
+         FROM orders`
+      )
+      .get() as { totalRevenue: number; totalOrders: number; pendingOrders: number };
+    return row;
+  }
+
+  listPaginatedForAdmin(query: AdminOrdersQuery = {}): PaginatedResult<Order> {
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 12));
+    const whereClauses: string[] = [];
+    const params: SQLInputValue[] = [];
+
+    if (query.status && query.status !== 'all') {
+      whereClauses.push('status = ?');
+      params.push(query.status);
+    }
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+    if (search) {
+      const pattern = `%${search}%`;
+      whereClauses.push(
+        "(order_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR shipping_city LIKE ? OR COALESCE(tracking_code, '') LIKE ?)"
+      );
+      params.push(pattern, pattern, pattern, pattern, pattern);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const countRow = this.db
+      .prepare(`SELECT COUNT(*) AS cnt FROM orders ${whereSql}`)
+      .get(...params) as { cnt: number };
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Number(query.page) || 1));
+    const offset = (page - 1) * pageSize;
+
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM orders ${whereSql}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset) as unknown as RawOrderRow[];
+
+    return {
+      items: this.hydrateOrders(rows),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   }
 
   findById(id: number): Order | null {

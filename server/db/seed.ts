@@ -492,6 +492,236 @@ const SEED_PRODUCTS = [
     },
     isFeatured: 0,
   },
+  {
+    sku: 'LAP-ASU-16G-512G',
+    slug: 'asus-zenbook-14-oled-ux3405',
+    title: 'لپ‌تاپ ایسوس Zenbook 14 OLED',
+    subtitle: 'Core Ultra 7 · رم ۱۶ گیگابایت · حافظه ۵۱۲ گیگابایت SSD · وزن ۱.۲ کیلوگرم',
+    description:
+      'الترابوک فوق باریک اداری و مهندسی با نمایشگر ۳K OLED، بدنه تمام فلزی و باتری ۷۵ وات‌ساعتی مناسب کار تمام‌روز.',
+    category: 'laptop',
+    brand: 'ASUS',
+    price: 68500000,
+    discountPrice: 64900000,
+    stock: 7,
+    lowStockThreshold: 4,
+    warehouseLocation: 'A-14',
+    images: [
+      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Intel Core Ultra 7 155U',
+      ram: '16GB',
+      storage: '512GB SSD',
+      display: '14" 2.8K OLED 120Hz Touch',
+      gpu: 'Intel Graphics',
+      battery: '75Wh',
+      weight: '1.20 کیلوگرم',
+      os: 'Windows 11 Home',
+      warranty: '۲۴ ماه گارانتی سازگار',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'LAP-LEN-32G-1TB',
+    slug: 'lenovo-legion-pro-5-rtx4070',
+    title: 'لپ‌تاپ گیمینگ لنوو Legion Pro 5',
+    subtitle: 'AMD Ryzen 7 · RTX 4070 8GB · رم ۳۲ گیگابایت · حافظه ۱ ترابایت SSD',
+    description:
+      'لپ‌تاپ گیمینگ و مهندسی قدرتمند لنوو با سیستم خنک‌کننده ColdFront و کارت گرافیک RTX 4070 برای تدوین، هوش مصنوعی و بازی.',
+    category: 'laptop',
+    brand: 'Lenovo',
+    price: 108000000,
+    discountPrice: 102500000,
+    stock: 2,
+    lowStockThreshold: 4,
+    warehouseLocation: 'A-15',
+    images: [
+      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'AMD Ryzen 7 7840HS',
+      ram: '32GB',
+      storage: '1TB SSD',
+      display: '16" 2.5K OLED 240Hz',
+      gpu: 'NVIDIA RTX 4070 8GB',
+      battery: '80Wh',
+      weight: '2.50 کیلوگرم',
+      os: 'Windows 11 Pro',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'LAP-DEL-16G-512G',
+    slug: 'dell-latitude-7450-business',
+    title: 'لپ‌تاپ اداری دل Latitude 7450',
+    subtitle: 'Core Ultra 7 · رم ۱۶ گیگابایت · حافظه ۵۱۲ گیگابایت SSD · امنیت سازمانی',
+    description:
+      'لپ‌تاپ تخصصی مدیران و سازمان‌ها با بدنه منیزیمی، خواننده اثر انگشت و دوام بالا در کارکردهای مداوم.',
+    category: 'laptop',
+    brand: 'Dell',
+    price: 74500000,
+    discountPrice: null,
+    stock: 0,
+    lowStockThreshold: 4,
+    warehouseLocation: 'A-16',
+    images: [
+      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
+    ],
+    specs: {
+      processor: 'Intel Core Ultra 7 155U',
+      ram: '16GB',
+      storage: '512GB SSD',
+      display: '14" WUXGA IPS Anti-Glare',
+      gpu: 'Intel Graphics',
+      battery: '57Wh',
+      weight: '1.33 کیلوگرم',
+      os: 'Windows 11 Pro',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'MOB-APL-8G-128G',
+    slug: 'iphone-16-128-ultramarine',
+    title: 'گوشی موبایل اپل iPhone 16',
+    subtitle: 'ظرفیت ۱۲۸ گیگابایت · رنگ اولترامارین · رجیستر شده با گارانتی',
+    description:
+      'نسل جدید آیفون استاندارد با دکمه Action و Camera Control، دوربین دوگانه ۴۸ مگاپیکسلی و تراشه بهینه با مصرف انرژی پایین.',
+    category: 'mobile',
+    brand: 'Apple',
+    price: 69500000,
+    discountPrice: 66900000,
+    stock: 10,
+    lowStockThreshold: 5,
+    warehouseLocation: 'B-06',
+    images: [
+      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Apple A18 Pro (3nm)',
+      ram: '8GB',
+      storage: '128GB',
+      display: '6.7" Dynamic AMOLED 2X 120Hz',
+      camera: '48MP Fusion + 12MP Ultrawide',
+      battery: '3561mAh شارژ بی‌سیم MagSafe',
+      connectivity: '5G · Wi-Fi 7 · USB-C',
+      warranty: '۱۸ ماه گارانتی شرکتی + رجیستری',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'MOB-XIA-12G-256G',
+    slug: 'xiaomi-14t-pro-256',
+    title: 'گوشی موبایل شیائومی 14T Pro',
+    subtitle: 'ظرفیت ۲۵۶ گیگابایت · رم ۱۲ گیگابایت · شارژر ۱۲۰ وات داخل جعبه',
+    description:
+      'قاتل پرچمدار شیائومی با دوربین مشترک لایکا، صفحه‌نمایش ۱۴۴ هرتزی AMOLED و شارژ فوق سریع ۱۲۰ واتی در ۱۹ دقیقه.',
+    category: 'mobile',
+    brand: 'Xiaomi',
+    price: 39200000,
+    discountPrice: 37400000,
+    stock: 16,
+    lowStockThreshold: 5,
+    warehouseLocation: 'B-08',
+    images: [
+      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Snapdragon 8 Elite',
+      ram: '12GB',
+      storage: '256GB',
+      display: '6.73" LTPO AMOLED 120Hz',
+      camera: '50MP Leica + 50MP Telephoto + 12MP',
+      battery: '5000mAh شارژ ۱۲۰ وات',
+      connectivity: '5G · Wi-Fi 7 · NFC',
+      warranty: '۱۸ ماه گارانتی رسمی',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'ACC-APL-AIRPODSPRO2',
+    slug: 'apple-airpods-pro-2-usbc',
+    title: 'هدفون بی‌سیم اپل AirPods Pro 2 USB-C',
+    subtitle: 'تراشه H2 · حذف نویز فعال نسل جدید · کیس شارژ MagSafe USB-C',
+    description:
+      'محبوب‌ترین ایرباد استودیویی و روزمره اپل با صدای فضایی، مقاومت IP54 در برابر گردوغبار و تعریق و کیفیت مکالمه بی‌نظیر.',
+    category: 'accessory',
+    brand: 'Apple',
+    price: 14900000,
+    discountPrice: 13800000,
+    stock: 3,
+    lowStockThreshold: 5,
+    warehouseLocation: 'C-12',
+    images: [
+      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      connectivity: 'Bluetooth 5.3 · چیپ U2 روی کیس',
+      battery: '۶ ساعت + ۳۰ ساعت با کیس',
+      weight: '50.8 گرم با کیس',
+      warranty: '۱۲ ماه گارانتی آواتک',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'ACC-ANK-HUB-11IN1',
+    slug: 'anker-565-usb-c-hub-11in1',
+    title: 'هاب تایپ‌سی حرفه‌ای انکر ۱۱ در ۱ مدل 565',
+    subtitle: 'خروجی 4K HDMI + DisplayPort + شبکه گیگابیتی + شارژ ۱۰۰ وات PD',
+    description:
+      'تبدیل کامل تک‌درگاه USB-C مک‌بوک و اولترابوک‌ها به ۱۱ درگاه پرکاربرد شامل کارت‌خوان SD/microSD، شبکه LAN و دو خروجی تصویر هم‌زمان.',
+    category: 'accessory',
+    brand: 'Anker',
+    price: 4950000,
+    discountPrice: 4490000,
+    stock: 25,
+    lowStockThreshold: 6,
+    warehouseLocation: 'C-14',
+    images: [
+      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      connectivity: 'USB-C 10Gbps · HDMI 4K60Hz · RJ45 Gigabit',
+      weight: '185 گرم',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'ACC-LOG-MXKEYS-S',
+    slug: 'logitech-mx-keys-s-graphite',
+    title: 'کیبورد بی‌سیم لاجیتک MX Keys S',
+    subtitle: 'نور پس‌زمینه هوشمند · اتصال هم‌زمان به ۳ سیستم · شارژ USB-C',
+    description:
+      'کیبورد کم‌ارتفاع بسیار دقیق برای برنامه‌نویسان و نویسندگان با کلیدهای مقعر متناسب با نوک انگشت و سنسور تشخیص نزدیک‌شدن دست.',
+    category: 'accessory',
+    brand: 'Logitech',
+    price: 8300000,
+    discountPrice: null,
+    stock: 0,
+    lowStockThreshold: 4,
+    warehouseLocation: 'C-16',
+    images: [
+      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
+    ],
+    specs: {
+      connectivity: 'Logi Bolt + Bluetooth Low Energy',
+      battery: 'تا ۱۰ روز با نور روشن / ۵ ماه بدون نور',
+      weight: '810 گرم',
+      warranty: '۲۴ ماه گارانتی اسپیرو',
+    },
+    isFeatured: 0,
+  },
 ];
 
 // Customer reviewer accounts ONLY (never seed admin so first-admin bootstrap keeps working)
@@ -500,25 +730,106 @@ const SEED_REVIEWERS = [
     username: 'amir_dev',
     email: 'amir.hosseini@example.com',
     fullName: 'امیرحسین حسینی',
+    phone: '09123456789',
     city: 'تهران',
   },
   {
     username: 'negin_design',
     email: 'negin.rad@example.com',
     fullName: 'نگین راد',
+    phone: '09153456789',
     city: 'مشهد',
   },
   {
     username: 'saeed_tech',
     email: 'saeed.m@example.com',
     fullName: 'سعید محمدی',
+    phone: '09157891234',
     city: 'نیشابور',
   },
   {
     username: 'mahsa_k',
     email: 'mahsa.karimi@example.com',
     fullName: 'مهسا کریمی',
+    phone: '09172223344',
     city: 'شیراز',
+  },
+  {
+    username: 'reza_arch',
+    email: 'reza.nazari@example.com',
+    fullName: 'رضا نظری',
+    phone: '09134445566',
+    city: 'اصفهان',
+  },
+  {
+    username: 'parisa_ui',
+    email: 'parisa.farhadi@example.com',
+    fullName: 'پریسا فرهادی',
+    phone: '09145556677',
+    city: 'تبریز',
+  },
+  {
+    username: 'kian_gamer',
+    email: 'kian.shafiei@example.com',
+    fullName: 'کیان شفیعی',
+    phone: '09128889900',
+    city: 'کرج',
+  },
+  {
+    username: 'tara_mobile',
+    email: 'tara.ahmadi@example.com',
+    fullName: 'تارا احمدی',
+    phone: '09151112233',
+    city: 'مشهد',
+  },
+  {
+    username: 'omid_cloud',
+    email: 'omid.rezvani@example.com',
+    fullName: 'امید رضوانی',
+    phone: '09126667788',
+    city: 'تهران',
+  },
+  {
+    username: 'elham_pm',
+    email: 'elham.sadeghi@example.com',
+    fullName: 'الهام صادقی',
+    phone: '09163334455',
+    city: 'اهواز',
+  },
+  {
+    username: 'pouya_video',
+    email: 'pouya.moradi@example.com',
+    fullName: 'پویا مرادی',
+    phone: '09117778899',
+    city: 'رشت',
+  },
+  {
+    username: 'shima_data',
+    email: 'shima.akbari@example.com',
+    fullName: 'شیما اکبری',
+    phone: '09129990011',
+    city: 'تهران',
+  },
+  {
+    username: 'milad_net',
+    email: 'milad.bahrami@example.com',
+    fullName: 'میلاد بهرامی',
+    phone: '09354441122',
+    city: 'یزد',
+  },
+  {
+    username: 'sara_qa',
+    email: 'sara.ghasemi@example.com',
+    fullName: 'سارا قاسمی',
+    phone: '09362228899',
+    city: 'قم',
+  },
+  {
+    username: 'navid_studio',
+    email: 'navid.tabatabaei@example.com',
+    fullName: 'نوید طباطبایی',
+    phone: '09158881122',
+    city: 'مشهد',
   },
 ];
 
@@ -531,8 +842,9 @@ const SEED_REVIEWS: Array<{
   pros: string[];
   cons: string[];
   daysAgo: number;
+  moderationStatus?: 'approved' | 'pending' | 'rejected';
 }> = [
-  // MacBook Pro 14 M4 Pro -> [5, 5, 4] => 4.7
+  // MacBook Pro 14 M4 Pro -> approved [5, 5, 4] => 4.7
   {
     productSlug: 'macbook-pro-14-m4-pro',
     username: 'amir_dev',
@@ -542,6 +854,7 @@ const SEED_REVIEWS: Array<{
     pros: ['تراشه فوق‌العاده سریع M4 Pro', 'صفحه‌نمایش XDR بی‌نقص', 'شارژدهی واقعی ۱۵ ساعته'],
     cons: ['قیمت اولیه بالا'],
     daysAgo: 12,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'macbook-pro-14-m4-pro',
@@ -552,6 +865,7 @@ const SEED_REVIEWS: Array<{
     pros: ['دقت رنگ P3 عالی', 'کیفیت بلندگوهای استودیویی'],
     cons: ['تنوع رنگ کم'],
     daysAgo: 7,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'macbook-pro-14-m4-pro',
@@ -562,8 +876,9 @@ const SEED_REVIEWS: Array<{
     pros: ['درگاه‌های کامل بدون نیاز به هاب', 'کیفیت بدنه آلومینیوم'],
     cons: ['کمی سنگین‌تر از اولترابوک‌های سبک'],
     daysAgo: 4,
+    moderationStatus: 'approved',
   },
-  // ASUS ROG Zephyrus G16 -> [4, 3] => 3.5 (great showcase of half star!)
+  // ASUS ROG Zephyrus G16 -> approved [4, 3] => 3.5
   {
     productSlug: 'asus-rog-zephyrus-g16',
     username: 'amir_dev',
@@ -573,6 +888,7 @@ const SEED_REVIEWS: Array<{
     pros: ['صفحه‌نمایش OLED ۲۴۰ هرتز', 'بدنه باریک و آلومینیومی', 'قدرت گرافیکی عالی'],
     cons: ['داغ شدن بخش بالایی کیبورد هنگام بازی سنگین'],
     daysAgo: 9,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'asus-rog-zephyrus-g16',
@@ -583,8 +899,9 @@ const SEED_REVIEWS: Array<{
     pros: ['سخت‌افزار قدرتمند', 'اسپیکرهای بسیار باکیفیت'],
     cons: ['صدای فن بالا در فشار کاری', 'مصرف باتری زیاد در بازی'],
     daysAgo: 3,
+    moderationStatus: 'approved',
   },
-  // Lenovo ThinkPad X1 Carbon -> [5, 4] => 4.5
+  // Lenovo ThinkPad X1 Carbon -> approved [5, 4] => 4.5
   {
     productSlug: 'lenovo-thinkpad-x1-carbon-g12',
     username: 'mahsa_k',
@@ -594,6 +911,7 @@ const SEED_REVIEWS: Array<{
     pros: ['وزن فوق‌العاده سبک', 'کیبورد نرم و دقیق', 'نمایشگر مات بدون بازتاب نور'],
     cons: ['برای رندرینگ سه‌بعدی سنگین ساخته نشده'],
     daysAgo: 10,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'lenovo-thinkpad-x1-carbon-g12',
@@ -604,8 +922,9 @@ const SEED_REVIEWS: Array<{
     pros: ['سازگاری عالی با لینوکس', 'بدنه فیبرکربن مقاوم'],
     cons: ['قیمت بالا نسبت به سری ایدیاپد'],
     daysAgo: 5,
+    moderationStatus: 'approved',
   },
-  // iPhone 16 Pro Max -> [5, 4, 4] => 4.3
+  // iPhone 16 Pro Max -> approved [5, 4, 4] => 4.3
   {
     productSlug: 'iphone-16-pro-max-256',
     username: 'negin_design',
@@ -615,6 +934,7 @@ const SEED_REVIEWS: Array<{
     pros: ['دوربین تله‌فوتو ۵ برابری شارپ', 'فریم تیتانیومی مقاوم', 'باتری بسیار بادوام'],
     cons: ['سرعت شارژ سیمی نسبت به رقبای چینی کندتر است'],
     daysAgo: 8,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'iphone-16-pro-max-256',
@@ -625,6 +945,7 @@ const SEED_REVIEWS: Array<{
     pros: ['حاشیه‌های بسیار باریک نمایشگر', 'سرعت بالای تراشه A18 Pro'],
     cons: ['ابعاد بزرگ برای استفاده یک‌دستی'],
     daysAgo: 2,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'iphone-16-pro-max-256',
@@ -635,8 +956,9 @@ const SEED_REVIEWS: Array<{
     pros: ['کیفیت ساخت بی‌نظیر', 'روشنایی نمایشگر زیر آفتاب'],
     cons: ['جای‌گیری دکمه دوربین کمی پایین است'],
     daysAgo: 1,
+    moderationStatus: 'approved',
   },
-  // Samsung Galaxy S25 Ultra -> [5, 5, 4] => 4.7
+  // Samsung Galaxy S25 Ultra -> approved [5, 5, 4] => 4.7
   {
     productSlug: 'samsung-galaxy-s25-ultra-512',
     username: 'saeed_tech',
@@ -646,6 +968,7 @@ const SEED_REVIEWS: Array<{
     pros: ['پوشش ضدبازتاب گوریلا گلس', 'قلم S-Pen کاربردی', 'عملکرد بسیار سریع'],
     cons: ['نداشتن آداپتور داخل جعبه'],
     daysAgo: 6,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'samsung-galaxy-s25-ultra-512',
@@ -656,6 +979,7 @@ const SEED_REVIEWS: Array<{
     pros: ['ارگونومی بهتر بدنه تیتانیومی', 'زوم اپتیکال بسیار باکیفیت'],
     cons: ['قیمت بالا'],
     daysAgo: 4,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'samsung-galaxy-s25-ultra-512',
@@ -666,8 +990,9 @@ const SEED_REVIEWS: Array<{
     pros: ['دقت بالای قلم', 'پایداری شارژ باتری ۵۰۰۰ میلی‌آمپری'],
     cons: ['حذف بلوتوث قلم در این نسل'],
     daysAgo: 1,
+    moderationStatus: 'approved',
   },
-  // Sony WH-1000XM5 -> [4, 3] => 3.5
+  // Sony WH-1000XM5 -> approved [4, 3] => 3.5
   {
     productSlug: 'sony-wh1000xm5-studio-anc',
     username: 'mahsa_k',
@@ -677,6 +1002,7 @@ const SEED_REVIEWS: Array<{
     pros: ['حذف نویز بی‌رقیب', 'اتصال هم‌زمان به گوشی و لپ‌تاپ', 'کیفیت عالی مکالمه'],
     cons: ['تاشو نبودن کاپ‌ها فضای بیشتری در کیف می‌گیرد'],
     daysAgo: 11,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'sony-wh1000xm5-studio-anc',
@@ -687,8 +1013,9 @@ const SEED_REVIEWS: Array<{
     pros: ['صدای گرم و شفاف', 'شارژدهی ۳۰ ساعته واقعی'],
     cons: ['عدم امکان تا کردن هدبند', 'گرم شدن گوش در استفاده طولانی'],
     daysAgo: 3,
+    moderationStatus: 'approved',
   },
-  // Logitech MX Master 3S -> [5, 4] => 4.5
+  // Logitech MX Master 3S -> approved [5, 4] => 4.5
   {
     productSlug: 'logitech-mx-master-3s-wireless',
     username: 'amir_dev',
@@ -698,6 +1025,7 @@ const SEED_REVIEWS: Array<{
     pros: ['طراحی ارگونومیک دست راست', 'اسکرول سریع MagSpeed', 'کلیدهای کاملاً بی‌صدا'],
     cons: ['فقط برای افراد راست‌دست مناسب است'],
     daysAgo: 5,
+    moderationStatus: 'approved',
   },
   {
     productSlug: 'logitech-mx-master-3s-wireless',
@@ -708,8 +1036,9 @@ const SEED_REVIEWS: Array<{
     pros: ['شارژدهی چندماهه', 'اسکرول شست بسیار کاربردی'],
     cons: ['وزن کمی بیشتر از ماوس‌های معمولی'],
     daysAgo: 2,
+    moderationStatus: 'approved',
   },
-  // MacBook Air M3 -> [4, 4] => 4.0
+  // MacBook Air M3 -> approved [4, 2] => 3.0 (gives approved 2-star sample too)
   {
     productSlug: 'macbook-air-13-m3-16gb',
     username: 'mahsa_k',
@@ -719,6 +1048,108 @@ const SEED_REVIEWS: Array<{
     pros: ['کاملاً بی‌صدا بدون فن', 'طراحی بسیار نازک و زیبا'],
     cons: ['فقط ۲ پورت تاندربولت دارد'],
     daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'anker-565-usb-c-hub-11in1',
+    username: 'reza_arch',
+    rating: 2,
+    title: 'هنگام انتقال فایل هم‌زمان کمی گرم می‌شود',
+    comment: 'کارایی پورت‌ها و خروجی 4K خوب است اما وقتی کارت حافظه و هارد اکسترنال هم‌زمان وصل باشد بدنه آلومینیومی خیلی داغ می‌شود.',
+    pros: ['تنوع کامل پورت‌ها'],
+    cons: ['گرم شدن بدنه در بار کامل'],
+    daysAgo: 6,
+    moderationStatus: 'approved',
+  },
+  // PENDING REVIEWS (waiting for admin moderation)
+  {
+    productSlug: 'macbook-pro-14-m4-pro',
+    username: 'omid_cloud',
+    rating: 5,
+    title: 'سرعت اجرای مدل‌های لوکال هوش مصنوعی بی‌نظیر است',
+    comment: 'با ۲۴ گیگ رم یکپارچه به‌راحتی مدل‌های کانتایزشده را بدون افت سرعت اجرا کردم و ارسال به تهران همان روز انجام شد.',
+    pros: ['پهنای باند حافظه بالا', 'ارسال سریع و پلمپ شرکتی'],
+    cons: [],
+    daysAgo: 0,
+    moderationStatus: 'pending',
+  },
+  {
+    productSlug: 'asus-zenbook-14-oled-ux3405',
+    username: 'parisa_ui',
+    rating: 4,
+    title: 'صفحه‌نمایش OLED بسیار شارپ برای طراحی Figma',
+    comment: 'وزن سبک و لولای ۱۸۰ درجه هنگام ارائه کار به مشتری فوق‌العاده کاربردی است. شارژدهی واقعی حدود ۹ ساعت است.',
+    pros: ['سبک و خوش‌ساخت', 'کیفیت عالی پنل OLED'],
+    cons: ['تک‌پورت USB-A'],
+    daysAgo: 1,
+    moderationStatus: 'pending',
+  },
+  {
+    productSlug: 'lenovo-legion-pro-5-rtx4070',
+    username: 'kian_gamer',
+    rating: 3,
+    title: 'کارایی گیمینگ عالی ولی آداپتور ۳۰۰ واتی سنگین است',
+    comment: 'توی سایبرپانک و الدن‌رینگ فریم عالی می‌گیرم اما جابه‌جایی آداپتور همراه لپ‌تاپ توی کوله کمی سنگین تمام می‌شود.',
+    pros: ['خنک‌کننده قوی', 'نمایشگر سریع و دقیق'],
+    cons: ['وزن آداپتور سنگین'],
+    daysAgo: 2,
+    moderationStatus: 'pending',
+  },
+  {
+    productSlug: 'xiaomi-14t-pro-256',
+    username: 'tara_mobile',
+    rating: 5,
+    title: 'شارژ ۱۲۰ وات زندگی را راحت کرده است',
+    comment: 'صبح قبل از خروج در کمتر از ۲۰ دقیقه گوشی کاملاً شارژ می‌شود و دوربین لایکا در نور شب عکس‌های فوق‌العاده تمیزی ثبت می‌کند.',
+    pros: ['شارژر ۱۲۰ وات داخل جعبه', 'عملکرد خوب دوربین در شب'],
+    cons: [],
+    daysAgo: 1,
+    moderationStatus: 'pending',
+  },
+  {
+    productSlug: 'apple-airpods-pro-2-usbc',
+    username: 'elham_pm',
+    rating: 2,
+    title: 'سرگوشی سایز متوسط برای گوش من کمی سفت بود',
+    comment: 'حذف نویز و کیفیت صدا خیلی خوب است ولی با سری‌های سیلیکونی بعد از یک ساعت گوشم کمی خسته می‌شود و سری فومی بهتر بود همراهش باشد.',
+    pros: ['کیفیت شفافیت صدای Transparency'],
+    cons: ['راحتی متوسط در استفاده بالای یک ساعت'],
+    daysAgo: 0,
+    moderationStatus: 'pending',
+  },
+  {
+    productSlug: 'keychron-k2-pro-mx-kit',
+    username: 'pouya_video',
+    rating: 1,
+    title: 'ارتفاع کیبورد بدون زیرمچی اذیت‌کننده است',
+    comment: 'اگر به کیبوردهای کم‌ارتفاع لپ‌تاپ عادت دارید، ارتفاع بدنه آلومینیومی این مدل بدون خرید استراحتگاه مچ جداً دست را خسته می‌کند.',
+    pros: ['کیفیت بالای کلیدهای PBT'],
+    cons: ['ارتفاع زیاد فریم جلو', 'نبود زیرمچی داخل جعبه'],
+    daysAgo: 3,
+    moderationStatus: 'pending',
+  },
+  // REJECTED REVIEWS (for testing rejected filter tab)
+  {
+    productSlug: 'samsung-galaxy-s24-fe-256',
+    username: 'milad_net',
+    rating: 1,
+    title: 'نظر تبلیغاتی نامرتبط با محصول',
+    comment: 'لطفاً شماره تماس فروشگاه دیگری را اینجا بگذارید یا تخفیف ۱۰۰ درصدی بدهید.',
+    pros: [],
+    cons: [],
+    daysAgo: 7,
+    moderationStatus: 'rejected',
+  },
+  {
+    productSlug: 'sony-wh1000xm5-studio-anc',
+    username: 'sara_qa',
+    rating: 2,
+    title: 'ارسال با پیک دیر رسید (تست بدون بررسی فنی محصول)',
+    comment: 'پیک محله ما یک ساعت دیرتر زنگ زد ولی هنوز خود هدفون را تست نکرده‌ام.',
+    pros: [],
+    cons: ['تاخیر پیک'],
+    daysAgo: 8,
+    moderationStatus: 'rejected',
   },
 ];
 
@@ -848,18 +1279,21 @@ export function seedInitialData(db: DatabaseSync): void {
     const reviewerPasswordHash = hashPassword('AvaCustomer2026!');
     const insertUserStmt = db.prepare(`
       INSERT OR IGNORE INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
-      VALUES (?, ?, ?, '', ?, '', '', ?, 'customer', 1, ?)
+      VALUES (?, ?, ?, ?, ?, '', '', ?, 'customer', 1, ?)
     `);
 
     for (const u of SEED_REVIEWERS) {
-      insertUserStmt.run(u.username, u.email, u.fullName, u.city, reviewerPasswordHash, now);
+      insertUserStmt.run(u.username, u.email, u.fullName, u.phone, u.city, reviewerPasswordHash, now);
     }
 
     const findUserStmt = db.prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
     const findProdStmt = db.prepare('SELECT id FROM products WHERE slug = ? LIMIT 1');
     const insertRevStmt = db.prepare(`
-      INSERT OR IGNORE INTO reviews (product_id, user_id, rating, title, comment, pros_json, cons_json, is_approved, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+      INSERT OR IGNORE INTO reviews (
+        product_id, user_id, rating, title, comment, pros_json, cons_json,
+        is_approved, moderation_status, created_at, updated_at
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const touchedProductIds = new Set<number>();
@@ -869,6 +1303,8 @@ export function seedInitialData(db: DatabaseSync): void {
       const prodRow = findProdStmt.get(rev.productSlug) as { id: number } | undefined;
       if (!userRow || !prodRow) continue;
 
+      const modStatus = rev.moderationStatus || 'approved';
+      const isApproved = modStatus === 'approved' ? 1 : 0;
       const createdAt = new Date(Date.now() - rev.daysAgo * 86400_000).toISOString();
       insertRevStmt.run(
         prodRow.id,
@@ -878,6 +1314,8 @@ export function seedInitialData(db: DatabaseSync): void {
         rev.comment,
         JSON.stringify(rev.pros),
         JSON.stringify(rev.cons),
+        isApproved,
+        modStatus,
         createdAt,
         createdAt
       );
@@ -885,14 +1323,14 @@ export function seedInitialData(db: DatabaseSync): void {
     }
 
     const statsStmt = db.prepare(
-      'SELECT COALESCE(AVG(rating), 0) as avg_rating, COUNT(*) as cnt FROM reviews WHERE product_id = ? AND is_approved = 1'
+      "SELECT COALESCE(AVG(rating), 0) as avg_rating, COUNT(*) as cnt FROM reviews WHERE product_id = ? AND moderation_status = 'approved'"
     );
     const updProdRatingStmt = db.prepare(
       'UPDATE products SET rating_avg = ?, review_count = ? WHERE id = ?'
     );
     for (const productId of touchedProductIds) {
       const row = statsStmt.get(productId) as { avg_rating: number; cnt: number };
-      const rounded = Math.round((row.avg_rating || 0) * 10) / 10;
+      const rounded = row.cnt > 0 ? Math.round((row.avg_rating || 0) * 10) / 10 : 0;
       updProdRatingStmt.run(rounded, row.cnt || 0, productId);
     }
   }
@@ -968,12 +1406,12 @@ export function seedInitialData(db: DatabaseSync): void {
     }
   }
 
-  // Seed historical customer orders for Sales Analytics charts if orders table is empty
+  // Seed historical customer orders across all statuses for analytics, filtering & pagination
   const ordersCount = db.prepare('SELECT COUNT(*) as cnt FROM orders').get() as { cnt: number };
   if (ordersCount.cnt === 0) {
     const sampleCustomerRows = db
-      .prepare("SELECT id, full_name, city FROM users WHERE role = 'customer' ORDER BY id ASC")
-      .all() as unknown as Array<{ id: number; full_name: string; city: string }>;
+      .prepare("SELECT id, full_name, phone, city FROM users WHERE role = 'customer' ORDER BY id ASC")
+      .all() as unknown as Array<{ id: number; full_name: string; phone: string; city: string }>;
     const sampleProducts = db
       .prepare('SELECT id, title, sku, COALESCE(discount_price, price) as eff_price FROM products WHERE stock > 0')
       .all() as unknown as Array<{ id: number; title: string; sku: string; eff_price: number }>;
@@ -993,32 +1431,41 @@ export function seedInitialData(db: DatabaseSync): void {
 
       const historicalSpecs: Array<{
         daysAgo: number;
-        status: 'delivered' | 'shipped' | 'packed' | 'processing';
+        status: 'pending' | 'processing' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
         prodIdx: number;
         qty: number;
         custIdx: number;
       }> = [
-        { daysAgo: 12, status: 'delivered', prodIdx: 0, qty: 1, custIdx: 0 },
-        { daysAgo: 10, status: 'delivered', prodIdx: 6, qty: 1, custIdx: 1 },
-        { daysAgo: 8, status: 'delivered', prodIdx: 9, qty: 2, custIdx: 2 },
-        { daysAgo: 6, status: 'delivered', prodIdx: 4, qty: 1, custIdx: 3 },
-        { daysAgo: 5, status: 'delivered', prodIdx: 7, qty: 1, custIdx: 0 },
-        { daysAgo: 3, status: 'shipped', prodIdx: 1, qty: 1, custIdx: 1 },
-        { daysAgo: 2, status: 'packed', prodIdx: 10, qty: 2, custIdx: 2 },
-        { daysAgo: 1, status: 'processing', prodIdx: 8, qty: 1, custIdx: 3 },
-        { daysAgo: 0, status: 'delivered', prodIdx: 5, qty: 1, custIdx: 0 },
+        { daysAgo: 14, status: 'delivered', prodIdx: 0, qty: 1, custIdx: 0 },
+        { daysAgo: 13, status: 'delivered', prodIdx: 6, qty: 1, custIdx: 1 },
+        { daysAgo: 12, status: 'cancelled', prodIdx: 3, qty: 1, custIdx: 4 },
+        { daysAgo: 11, status: 'delivered', prodIdx: 9, qty: 2, custIdx: 2 },
+        { daysAgo: 10, status: 'delivered', prodIdx: 4, qty: 1, custIdx: 3 },
+        { daysAgo: 9, status: 'delivered', prodIdx: 7, qty: 1, custIdx: 5 },
+        { daysAgo: 8, status: 'shipped', prodIdx: 2, qty: 1, custIdx: 6 },
+        { daysAgo: 7, status: 'delivered', prodIdx: 11, qty: 1, custIdx: 7 },
+        { daysAgo: 6, status: 'cancelled', prodIdx: 12, qty: 1, custIdx: 8 },
+        { daysAgo: 5, status: 'delivered', prodIdx: 13, qty: 1, custIdx: 9 },
+        { daysAgo: 4, status: 'shipped', prodIdx: 1, qty: 1, custIdx: 10 },
+        { daysAgo: 3, status: 'packed', prodIdx: 10, qty: 2, custIdx: 11 },
+        { daysAgo: 3, status: 'delivered', prodIdx: 14, qty: 1, custIdx: 12 },
+        { daysAgo: 2, status: 'processing', prodIdx: 8, qty: 1, custIdx: 13 },
+        { daysAgo: 2, status: 'packed', prodIdx: 15, qty: 1, custIdx: 14 },
+        { daysAgo: 1, status: 'pending', prodIdx: 16, qty: 1, custIdx: 0 },
+        { daysAgo: 0, status: 'pending', prodIdx: 5, qty: 1, custIdx: 1 },
+        { daysAgo: 0, status: 'processing', prodIdx: 9, qty: 1, custIdx: 2 },
       ];
 
       historicalSpecs.forEach((spec, idx) => {
         const cust = sampleCustomerRows[spec.custIdx % sampleCustomerRows.length];
         const prod = sampleProducts[spec.prodIdx % sampleProducts.length];
-        const ts = new Date(Date.now() - spec.daysAgo * 86400_000).toISOString();
+        const ts = new Date(Date.now() - spec.daysAgo * 86400_000 - idx * 120_000).toISOString();
         const total = prod.eff_price * spec.qty;
         const orderRes = insOrder.run(
           `AVA-HIST-${101 + idx}`,
           cust.id,
           cust.full_name,
-          '09123450000',
+          cust.phone || '09123450000',
           cust.city || 'تهران',
           'نشانی ثبت‌شده مشتری',
           '1431654321',
@@ -1038,6 +1485,125 @@ export function seedInitialData(db: DatabaseSync): void {
           prod.sku,
           prod.eff_price,
           spec.qty
+        );
+      });
+    }
+  }
+
+  // Seed initial support tickets (mix of open & answered) when empty
+  const supportCount = db.prepare('SELECT COUNT(*) as cnt FROM support_messages').get() as {
+    cnt: number;
+  };
+  if (supportCount.cnt === 0) {
+    const sampleCustomers = db
+      .prepare("SELECT id FROM users WHERE role = 'customer' ORDER BY id ASC LIMIT 4")
+      .all() as unknown as Array<{ id: number }>;
+
+    if (sampleCustomers.length >= 2) {
+      const insSupport = db.prepare(`
+        INSERT INTO support_messages (
+          user_id, subject, message, status, admin_reply, replied_by_name,
+          replied_at, user_has_unread_reply, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      const t1 = new Date(Date.now() - 2 * 3600_000).toISOString();
+      insSupport.run(
+        sampleCustomers[0].id,
+        'پیگیری زمان ارسال سفارش تهران',
+        'سلام، سفارش من امروز ثبت شده؛ امکان ارسال با پیک عصر امروز وجود دارد؟',
+        'open',
+        null,
+        null,
+        null,
+        0,
+        t1,
+        t1
+      );
+
+      const t2 = new Date(Date.now() - 6 * 3600_000).toISOString();
+      insSupport.run(
+        sampleCustomers[1].id,
+        'سوال درباره گارانتی مک‌بوک پرو M4',
+        'آیا گارانتی ۱۸ ماهه شامل باتری و آداپتور اورجینال هم می‌شود؟',
+        'open',
+        null,
+        null,
+        null,
+        0,
+        t2,
+        t2
+      );
+
+      const t3 = new Date(Date.now() - 3 * 86400_000).toISOString();
+      const r3 = new Date(Date.now() - 2 * 86400_000).toISOString();
+      insSupport.run(
+        sampleCustomers[2 % sampleCustomers.length].id,
+        'نحوه تحویل حضوری در مشهد',
+        'سلام، هنگام ثبت سفارش گزینه تحویل حضوری را زدم. ساعت مراجعه انبار چه ساعتی است؟',
+        'answered',
+        'سلام، همه‌روزه از ساعت ۱۰ تا ۱۸ با همراه داشتن کارت ملی و شماره سفارش می‌توانید مراجعه فرمایید.',
+        'پشتیبانی آواتک',
+        r3,
+        0,
+        t3,
+        r3
+      );
+
+      const t4 = new Date(Date.now() - 5 * 86400_000).toISOString();
+      const r4 = new Date(Date.now() - 4 * 86400_000).toISOString();
+      insSupport.run(
+        sampleCustomers[3 % sampleCustomers.length].id,
+        'کد رهگیری مرسوله تیپاکس',
+        'ممنون می‌شوم کد رهگیری بسته ارسال‌شده به شیراز را در پنل قرار دهید.',
+        'answered',
+        'کد رهگیری شما در جزئیات سفارش ثبت شد و پیامک شرکت حمل‌ونقل نیز برایتان ارسال گردید.',
+        'پشتیبانی آواتک',
+        r4,
+        0,
+        t4,
+        r4
+      );
+    }
+  }
+
+  // Seed multi-day inventory logs so inventory log filtering & pagination showcase cleanly
+  const logCount = db.prepare('SELECT COUNT(*) as cnt FROM inventory_logs').get() as { cnt: number };
+  if (logCount.cnt === 0) {
+    const actor = db
+      .prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1')
+      .get() as { id: number } | undefined;
+    const prodRows = db
+      .prepare('SELECT id, stock FROM products ORDER BY id ASC LIMIT 10')
+      .all() as unknown as Array<{ id: number; stock: number }>;
+
+    if (actor && prodRows.length > 0) {
+      const insLog = db.prepare(`
+        INSERT INTO inventory_logs (product_id, actor_id, previous_stock, new_stock, delta, reason, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      const reasons = [
+        'شارژ اولیه محموله وارداتی انبار مرکزی',
+        'کسر خودکار بابت ثبت سفارش مشتری',
+        'شمارش دوره‌ای انبار و تطبیق قفسه',
+        'بروزرسانی موجودی تامین‌کننده رسمی',
+        'رزرو ارسال مرسوله تیپاکس',
+      ];
+      const dayOffsets = [14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 4, 3, 2, 2, 1, 1, 1, 0, 0, 0];
+
+      dayOffsets.forEach((daysAgo, idx) => {
+        const p = prodRows[idx % prodRows.length];
+        const prev = Math.max(0, p.stock + (idx % 3 === 0 ? -2 : 2));
+        const next = Math.max(0, p.stock);
+        const ts = new Date(Date.now() - daysAgo * 86400_000 - idx * 600_000).toISOString();
+        insLog.run(
+          p.id,
+          actor.id,
+          prev,
+          next,
+          next - prev,
+          reasons[idx % reasons.length],
+          ts
         );
       });
     }

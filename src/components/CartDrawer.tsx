@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
@@ -63,7 +63,32 @@ export const CartDrawer: React.FC = () => {
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
+  const [phase, setPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>(
+    cartOpen ? 'open' : 'closed'
+  );
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
   const isEn = locale === 'en';
+
+  useEffect(() => {
+    if (cartOpen) {
+      setPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
+      return;
+    }
+    setPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'));
+  }, [cartOpen]);
+
+  useEffect(() => {
+    if (phase === 'entering') {
+      void panelRef.current?.offsetWidth;
+      const raf = requestAnimationFrame(() => setPhase('open'));
+      return () => cancelAnimationFrame(raf);
+    }
+    if (phase === 'closing') {
+      const timer = setTimeout(() => setPhase('closed'), 330);
+      return () => clearTimeout(timer);
+    }
+  }, [phase]);
 
   const resolvedCart = cart.map((item) => ({
     ...item,
@@ -91,7 +116,8 @@ export const CartDrawer: React.FC = () => {
       });
   }, [subtotal]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!cartOpen && !invoiceOrder) return null;
+  const isDrawerVisible = phase === 'open';
+  const isDrawerHidden = phase === 'closed';
 
   const discountAmount = appliedCoupon?.discountAmount || 0;
   const discountedSubtotal = Math.max(0, subtotal - discountAmount);
@@ -244,16 +270,32 @@ export const CartDrawer: React.FC = () => {
 
   return (
     <>
-      {cartOpen && (
+      <div
+        className={`no-print fixed inset-0 z-50 flex justify-end ${
+          isDrawerHidden
+            ? 'invisible pointer-events-none'
+            : isDrawerVisible
+            ? 'visible pointer-events-auto'
+            : 'visible pointer-events-none'
+        }`}
+        role="dialog"
+        aria-modal={!isDrawerHidden}
+        aria-hidden={isDrawerHidden}
+        aria-label={t.cart}
+      >
         <div
-          className="no-print fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.cart}
-        >
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" onClick={handleClose} />
+          className={`fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isDrawerVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={handleClose}
+        />
 
-          <div className="relative bg-white w-full max-w-md h-full z-10 flex flex-col shadow-2xl border-s border-slate-200">
+        <div
+          ref={panelRef}
+          className={`relative bg-white w-full max-w-md h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isDrawerVisible ? 'translate-x-0' : isEn ? 'translate-x-full' : '-translate-x-full'
+          }`}
+        >
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900">
                 {step === 'cart'
@@ -768,7 +810,6 @@ export const CartDrawer: React.FC = () => {
             )}
           </div>
         </div>
-      )}
 
       {invoiceOrder && (
         <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />

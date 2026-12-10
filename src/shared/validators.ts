@@ -61,6 +61,41 @@ export function validateEmail(email: string): { valid: boolean; error?: string }
   return { valid: true };
 }
 
+export function toAsciiDigits(input: string): string {
+  return (input || '')
+    .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+}
+
+export function normalizePhone(phone: string): string {
+  const ascii = toAsciiDigits(phone).replace(/[\s\-().]+/g, '');
+  if (ascii.startsWith('+98') && ascii.length === 13) {
+    return `0${ascii.slice(3)}`;
+  }
+  if (ascii.startsWith('0098') && ascii.length === 14) {
+    return `0${ascii.slice(4)}`;
+  }
+  if (ascii.startsWith('98') && ascii.length === 12) {
+    return `0${ascii.slice(2)}`;
+  }
+  if (/^9\d{9}$/.test(ascii)) {
+    return `0${ascii}`;
+  }
+  return ascii;
+}
+
+export function validatePhone(phone: string): { valid: boolean; normalized: string; error?: string } {
+  const normalized = normalizePhone(phone);
+  if (!/^09\d{9}$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: 'شماره موبایل معتبر وارد کنید (مثلاً 09123456789)',
+    };
+  }
+  return { valid: true, normalized };
+}
+
 export function sanitizeProsConsList(items: unknown): string[] {
   if (!Array.isArray(items)) return [];
   const seen = new Set<string>();

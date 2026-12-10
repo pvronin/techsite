@@ -1,5 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
-import type { UserProfile, UserRole } from '../../src/shared/types';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type {
+  AdminUsersQuery,
+  PaginatedResult,
+  UserProfile,
+  UserRole,
+} from '../../src/shared/types';
+import { normalizePhone } from '../../src/shared/validators';
 
 export interface UserRecord extends UserProfile {
   passwordHash: string;
@@ -65,9 +71,22 @@ export class SqliteUserRepository {
 
   findByIdentifier(identifier: string): UserRecord | null {
     const clean = identifier.trim();
+    const normalizedPhone = normalizePhone(clean);
+    const phoneLookup = /^09\d{9}$/.test(normalizedPhone) ? normalizedPhone : '__NO_PHONE__';
     const row = this.db
-      .prepare('SELECT * FROM users WHERE username = ? OR email = ? LIMIT 1')
-      .get(clean, clean.toLowerCase()) as RawUserRow | undefined;
+      .prepare(
+        "SELECT * FROM users WHERE username = ? OR email = ? OR (phone != '' AND phone = ?) LIMIT 1"
+      )
+      .get(clean, clean.toLowerCase(), phoneLookup) as RawUserRow | undefined;
+    return row ? mapRow(row) : null;
+  }
+
+  findByPhone(phone: string): UserRecord | null {
+    const normalized = normalizePhone(phone);
+    if (!normalized) return null;
+    const row = this.db
+      .prepare("SELECT * FROM users WHERE phone != '' AND phone = ? LIMIT 1")
+      .get(normalized) as RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -85,28 +104,83 @@ export class SqliteUserRepository {
 
   listAll(): UserProfile[] {
     const rows = this.db
-      .prepare('SELECT * FROM users ORDER BY created_at DESC')
+      .prepare('SELECT * FROM users ORDER BY created_at DESC, id DESC')
       .all() as unknown as RawUserRow[];
     return rows.map((r) => toPublicUser(mapRow(r)));
+  }
+
+  listPaginatedForAdmin(query: AdminUsersQuery = {}): PaginatedResult<UserProfile> {
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 12));
+    const whereClauses: string[] = [];
+    const params: SQLInputValue[] = [];
+
+    if (query.role && query.role !== 'all') {
+      whereClauses.push('role = ?');
+      params.push(query.role);
+    }
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+    if (search) {
+      const pattern = `%${search}%`;
+      const normPhone = normalizePhone(search);
+      if (normPhone && normPhone !== search) {
+        const normPattern = `%${normPhone}%`;
+        whereClauses.push(
+          '(username LIKE ? OR email LIKE ? OR phone LIKE ? OR phone LIKE ? OR full_name LIKE ?)'
+        );
+        params.push(pattern, pattern, pattern, normPattern, pattern);
+      } else {
+        whereClauses.push('(username LIKE ? OR email LIKE ? OR phone LIKE ? OR full_name LIKE ?)');
+        params.push(pattern, pattern, pattern, pattern);
+      }
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const countRow = this.db
+      .prepare(`SELECT COUNT(*) AS cnt FROM users ${whereSql}`)
+      .get(...params) as { cnt: number };
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Number(query.page) || 1));
+    const offset = (page - 1) * pageSize;
+
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM users ${whereSql}
+         ORDER BY created_at DESC, id DESC
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset) as unknown as RawUserRow[];
+
+    return {
+      items: rows.map((r) => toPublicUser(mapRow(r))),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   }
 
   create(input: {
     username: string;
     email: string;
     fullName: string;
+    phone?: string;
     passwordHash: string;
     role: UserRole;
   }): UserProfile {
     const now = new Date().toISOString();
+    const cleanPhone = input.phone ? normalizePhone(input.phone) : '';
     const result = this.db
       .prepare(
         `INSERT INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
-         VALUES (?, ?, ?, '', '', '', '', ?, ?, 1, ?)`
+         VALUES (?, ?, ?, ?, '', '', '', ?, ?, 1, ?)`
       )
       .run(
         input.username.trim(),
         input.email.trim().toLowerCase(),
         input.fullName.trim(),
+        cleanPhone,
         input.passwordHash,
         input.role,
         now

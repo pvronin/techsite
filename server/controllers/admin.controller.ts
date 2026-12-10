@@ -13,6 +13,7 @@ import { SqliteCouponRepository } from '../repositories/coupon.repository';
 import { SqliteContactRepository } from '../repositories/contact.repository';
 import { SqliteAlertRepository } from '../repositories/alert.repository';
 import { SqliteCampaignRepository } from '../repositories/campaign.repository';
+import { SqliteSupportRepository } from '../repositories/support.repository';
 import { requireRole, type AuthenticatedRequest } from '../middleware/auth.middleware';
 import { hashPassword } from '../utils/crypto';
 import {
@@ -23,7 +24,12 @@ import {
 } from '../../src/shared/validators';
 import type {
   AdminOverviewStats,
+  AdminProductSortField,
+  AdminReviewRatingBand,
+  AdminReviewSortOption,
+  AdminStockFilter,
   OrderStatus,
+  ReviewModerationStatus,
   SpecOptionType,
   UserRole,
 } from '../../src/shared/types';
@@ -52,27 +58,28 @@ export function createAdminRouter(
   couponRepo: SqliteCouponRepository,
   contactRepo: SqliteContactRepository,
   alertRepo: SqliteAlertRepository,
-  campaignRepo: SqliteCampaignRepository
+  campaignRepo: SqliteCampaignRepository,
+  supportRepo?: SqliteSupportRepository
 ): Router {
   const router = Router();
   router.use(requireRole(['admin']));
 
   router.get('/overview', (_req, res) => {
-    const products = productRepo.listAll(true);
-    const orders = orderRepo.listAll();
-    const totalRevenue = orders
-      .filter((o) => o.status !== 'cancelled')
-      .reduce((acc, o) => acc + o.totalAmount, 0);
+    const productCounts = productRepo.getOverviewCounts();
+    const orderCounts = orderRepo.getOverviewCounts();
 
     const stats: AdminOverviewStats = {
-      totalRevenue,
-      totalOrders: orders.length,
-      pendingOrders: orders.filter((o) => o.status === 'pending' || o.status === 'processing').length,
-      totalProducts: products.length,
-      lowStockProducts: products.filter((p) => p.stock > 0 && p.stock <= p.lowStockThreshold).length,
-      outOfStockProducts: products.filter((p) => p.stock <= 0).length,
+      totalRevenue: orderCounts.totalRevenue,
+      totalOrders: orderCounts.totalOrders,
+      pendingOrders: orderCounts.pendingOrders,
+      totalProducts: productCounts.totalProducts,
+      lowStockProducts: productCounts.lowStockProducts,
+      outOfStockProducts: productCounts.outOfStockProducts,
       totalUsers: userRepo.countAll(),
       totalReviews: reviewRepo.countAll(),
+      pendingReviews: reviewRepo.countPending(),
+      openSupportTickets: supportRepo ? supportRepo.countOpen() : 0,
+      unreadContactMessages: contactRepo.countUnread(),
       analytics: orderRepo.getSalesAnalytics(),
     };
 
@@ -117,8 +124,30 @@ export function createAdminRouter(
   });
 
   // Products CRUD
-  router.get('/products', (_req, res) => {
-    res.json({ products: productRepo.listAll(true) });
+  router.get('/products', (req, res) => {
+    const allowedSorts: AdminProductSortField[] = [
+      'title',
+      'sku',
+      'category',
+      'price',
+      'stock',
+      'rating',
+      'createdAt',
+    ];
+    const allowedStock: AdminStockFilter[] = ['all', 'in_stock', 'low', 'out'];
+    const rawSortBy = typeof req.query.sortBy === 'string' ? (req.query.sortBy as AdminProductSortField) : 'createdAt';
+    const rawStockFilter =
+      typeof req.query.stockFilter === 'string' ? (req.query.stockFilter as AdminStockFilter) : 'all';
+
+    const result = productRepo.listPaginatedForAdmin({
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      stockFilter: allowedStock.includes(rawStockFilter) ? rawStockFilter : 'all',
+      sortBy: allowedSorts.includes(rawSortBy) ? rawSortBy : 'createdAt',
+      sortDir: req.query.sortDir === 'asc' ? 'asc' : 'desc',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   router.post('/products', (req: AuthenticatedRequest, res) => {
@@ -414,8 +443,16 @@ export function createAdminRouter(
   });
 
   router.post('/coupons', (req, res) => {
-    const { code, discountType, discountValue, minOrderAmount, maxDiscountAmount, usageLimit, expiresAt } =
-      req.body || {};
+    const {
+      code,
+      discountType,
+      discountValue,
+      minOrderAmount,
+      maxDiscountAmount,
+      usageLimit,
+      perUserLimit,
+      expiresAt,
+    } = req.body || {};
 
     if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{3,24}$/.test(code.trim())) {
       res.status(400).json({ error: 'کد تخفیف باید ۳ تا ۲۴ کاراکتر انگلیسی/عدد باشد' });
@@ -441,6 +478,10 @@ export function createAdminRouter(
         usageLimit:
           usageLimit !== null && usageLimit !== '' && Number(usageLimit) > 0
             ? Number(usageLimit)
+            : null,
+        perUserLimit:
+          perUserLimit !== null && perUserLimit !== undefined && perUserLimit !== '' && Number(perUserLimit) > 0
+            ? Number(perUserLimit)
             : null,
         expiresAt: typeof expiresAt === 'string' && expiresAt.trim() ? expiresAt.trim() : null,
       });
@@ -537,7 +578,7 @@ export function createAdminRouter(
     res.json({ ok: true });
   });
 
-  // Contact Messages Inbox
+  // Contact & Registered Support Inbox
   router.get('/messages', (_req, res) => {
     res.json({ messages: contactRepo.listAll() });
   });
@@ -547,9 +588,61 @@ export function createAdminRouter(
     res.json({ ok: true });
   });
 
+  router.get('/support', (req, res) => {
+    if (!supportRepo) {
+      res.json({ items: [], total: 0, page: 1, pageSize: 12, totalPages: 1 });
+      return;
+    }
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status : 'open';
+    const status = rawStatus === 'answered' || rawStatus === 'all' ? rawStatus : 'open';
+    const result = supportRepo.listPaginatedForAdmin({
+      status,
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
+  });
+
+  router.post('/support/:id/reply', (req: AuthenticatedRequest, res) => {
+    if (!supportRepo) {
+      res.status(501).json({ error: 'بخش پیام‌های پشتیبانی فعال نیست' });
+      return;
+    }
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'شناسه پیام نامعتبر است' });
+      return;
+    }
+    const { adminReply } = req.body || {};
+    const cleanReply = typeof adminReply === 'string' ? adminReply.trim() : '';
+    if (cleanReply.length < 2 || cleanReply.length > 2500) {
+      res.status(400).json({ error: 'متن پاسخ پشتیبانی باید حداقل ۲ کاراکتر باشد' });
+      return;
+    }
+    const updated = supportRepo.reply(id, {
+      adminId: req.user!.id,
+      adminName: req.user!.fullName || req.user!.username,
+      adminReply: cleanReply,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'پیام پشتیبانی یافت نشد' });
+      return;
+    }
+    res.json({ ticket: updated });
+  });
+
   // Users & Roles Management
-  router.get('/users', (_req, res) => {
-    res.json({ users: userRepo.listAll() });
+  router.get('/users', (req, res) => {
+    const rawRole = typeof req.query.role === 'string' ? req.query.role : 'all';
+    const role = VALID_ROLES.includes(rawRole as UserRole) ? (rawRole as UserRole) : 'all';
+    const result = userRepo.listPaginatedForAdmin({
+      role,
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   router.post('/users', (req, res) => {
@@ -641,8 +734,18 @@ export function createAdminRouter(
   });
 
   // Orders Management
-  router.get('/orders', (_req, res) => {
-    res.json({ orders: orderRepo.listAll() });
+  router.get('/orders', (req, res) => {
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status : 'all';
+    const status = VALID_ORDER_STATUSES.includes(rawStatus as OrderStatus)
+      ? (rawStatus as OrderStatus)
+      : 'all';
+    const result = orderRepo.listPaginatedForAdmin({
+      status,
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   router.patch('/orders/:id', (req, res) => {
@@ -670,8 +773,35 @@ export function createAdminRouter(
   });
 
   // Reviews Moderation
-  router.get('/reviews', (_req, res) => {
-    res.json({ reviews: reviewRepo.listAllForAdmin() });
+  router.get('/reviews', (req, res) => {
+    const allowedStatuses: Array<ReviewModerationStatus | 'all'> = [
+      'pending',
+      'approved',
+      'rejected',
+      'all',
+    ];
+    const allowedBands: AdminReviewRatingBand[] = ['all', '1-2', '2-3', '3-4', '4-5'];
+    const allowedSorts: AdminReviewSortOption[] = ['newest', 'oldest', 'rating_desc', 'rating_asc'];
+
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status : 'pending';
+    const rawBand = typeof req.query.ratingBand === 'string' ? req.query.ratingBand : 'all';
+    const rawSort = typeof req.query.sort === 'string' ? req.query.sort : 'newest';
+
+    const result = reviewRepo.listPaginatedForAdmin({
+      status: allowedStatuses.includes(rawStatus as ReviewModerationStatus | 'all')
+        ? (rawStatus as ReviewModerationStatus | 'all')
+        : 'pending',
+      ratingBand: allowedBands.includes(rawBand as AdminReviewRatingBand)
+        ? (rawBand as AdminReviewRatingBand)
+        : 'all',
+      sort: allowedSorts.includes(rawSort as AdminReviewSortOption)
+        ? (rawSort as AdminReviewSortOption)
+        : 'newest',
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   router.patch('/reviews/:id', (req, res) => {
@@ -682,7 +812,22 @@ export function createAdminRouter(
       return;
     }
 
-    const updated = reviewRepo.setApproval(id, Boolean(req.body?.isApproved));
+    const body = req.body || {};
+    let nextStatus: ReviewModerationStatus;
+    if (
+      body.moderationStatus === 'pending' ||
+      body.moderationStatus === 'approved' ||
+      body.moderationStatus === 'rejected'
+    ) {
+      nextStatus = body.moderationStatus;
+    } else if (typeof body.isApproved === 'boolean') {
+      nextStatus = body.isApproved ? 'approved' : 'rejected';
+    } else {
+      res.status(400).json({ error: 'وضعیت تایید نظر نامعتبر است' });
+      return;
+    }
+
+    const updated = reviewRepo.setModerationStatus(id, nextStatus);
     productRepo.recalculateRating(existing.productId);
     res.json({ review: updated });
   });
@@ -701,8 +846,16 @@ export function createAdminRouter(
   });
 
   // Logs & Settings
-  router.get('/logs', (_req, res) => {
-    res.json({ logs: inventoryRepo.listLogs(100) });
+  router.get('/logs', (req, res) => {
+    const result = inventoryRepo.listLogsPaginated({
+      exactDate: typeof req.query.exactDate === 'string' ? req.query.exactDate : '',
+      fromDate: typeof req.query.fromDate === 'string' ? req.query.fromDate : '',
+      toDate: typeof req.query.toDate === 'string' ? req.query.toDate : '',
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   router.get('/settings', (_req, res) => {

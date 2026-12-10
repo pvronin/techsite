@@ -48,13 +48,9 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   }
 
   if (compact) {
-    const text =
-      parts.days > 0
-        ? `${formatNumber(parts.days, locale)}${isEn ? 'd' : ' روز'} · ${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`
-        : `${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
     return (
       <span
-        dir="ltr"
+        dir={isEn ? 'ltr' : 'rtl'}
         className={`inline-flex items-center gap-1.5 text-xs font-bold tabular-nums px-2.5 py-1 rounded-lg ${
           variant === 'dark'
             ? 'bg-red-500/20 text-red-100 border border-red-400/30'
@@ -62,7 +58,17 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
         }`}
       >
         <Clock className="w-3.5 h-3.5 shrink-0" />
-        <span>{text}</span>
+        {parts.days > 0 && (
+          <>
+            <span dir={isEn ? 'ltr' : 'rtl'} className="whitespace-nowrap">
+              {formatNumber(parts.days, locale)} {isEn ? 'd' : 'روز'}
+            </span>
+            <span aria-hidden="true">·</span>
+          </>
+        )}
+        <span dir="ltr" className="whitespace-nowrap">
+          {pad(parts.hours)}:{pad(parts.minutes)}:{pad(parts.seconds)}
+        </span>
       </span>
     );
   }

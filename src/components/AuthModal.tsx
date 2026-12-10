@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Eye, EyeOff, ShieldAlert, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { api } from '../services/api';
-import { validatePasswordStrength } from '../shared/validators';
+import { validatePasswordStrength, validatePhone } from '../shared/validators';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -14,24 +14,51 @@ export const AuthModal: React.FC = () => {
     showToast,
   } = useStore();
 
+  const [phase, setPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>(
+    authModalOpen ? 'open' : 'closed'
+  );
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
   const [tab, setTab] = useState<'login' | 'register' | 'bootstrap'>(authModalTab);
   const [identifier, setIdentifier] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    setTab(authModalTab);
-    setError(null);
-  }, [authModalTab, authModalOpen]);
+    if (authModalOpen) {
+      setTab(authModalTab);
+      setError(null);
+      setPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
+      return;
+    }
+    setPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'));
+  }, [authModalOpen, authModalTab]);
 
-  if (!authModalOpen) return null;
+  useEffect(() => {
+    if (phase === 'entering') {
+      void cardRef.current?.offsetWidth;
+      const raf = requestAnimationFrame(() => setPhase('open'));
+      return () => cancelAnimationFrame(raf);
+    }
+    if (phase === 'closing') {
+      const timer = setTimeout(() => setPhase('closed'), 240);
+      return () => clearTimeout(timer);
+    }
+  }, [phase]);
+
+  if (phase === 'closed') return null;
+  const visible = phase === 'open';
 
   const pwAnalysis = validatePasswordStrength(password);
+  const passwordsMatch = Boolean(confirmPassword) && password === confirmPassword;
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,13 +79,29 @@ export const AuthModal: React.FC = () => {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    const phoneCheck = validatePhone(phone);
+    if (!phoneCheck.valid) {
+      setError(phoneCheck.error || 'شماره موبایل معتبر نیست');
+      return;
+    }
     if (!pwAnalysis.valid) {
       setError(pwAnalysis.errors[0]);
       return;
     }
+    if (password !== confirmPassword) {
+      setError('رمز عبور و تکرار آن یکسان نیستند');
+      return;
+    }
     setSubmitting(true);
     try {
-      const res = await api.register({ username, email, fullName, password });
+      const res = await api.register({
+        username,
+        email,
+        fullName,
+        phone: phoneCheck.normalized,
+        password,
+        confirmPassword,
+      });
       await setAuthenticatedUser(res.user);
       showToast('حساب کاربری شما با موفقیت ساخته شد', 'success');
       closeAuthModal();
@@ -72,13 +115,33 @@ export const AuthModal: React.FC = () => {
   const handleBootstrapAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    let cleanPhone = '';
+    if (phone.trim()) {
+      const phoneCheck = validatePhone(phone);
+      if (!phoneCheck.valid) {
+        setError(phoneCheck.error || 'شماره موبایل معتبر نیست');
+        return;
+      }
+      cleanPhone = phoneCheck.normalized;
+    }
     if (!pwAnalysis.valid) {
       setError(pwAnalysis.errors[0]);
       return;
     }
+    if (password !== confirmPassword) {
+      setError('رمز عبور و تکرار آن یکسان نیستند');
+      return;
+    }
     setSubmitting(true);
     try {
-      const res = await api.bootstrapAdmin({ username, email, fullName, password });
+      const res = await api.bootstrapAdmin({
+        username,
+        email,
+        fullName,
+        ...(cleanPhone ? { phone: cleanPhone } : {}),
+        password,
+        confirmPassword,
+      });
       await setAuthenticatedUser(res.user);
       showToast('حساب مدیر اصلی سایت با موفقیت راه‌اندازی شد', 'success');
       closeAuthModal();
@@ -113,12 +176,25 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+      className={`fixed inset-0 z-50 flex items-center justify-center p-4 transition-opacity duration-200 ease-out ${
+        visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label="ورود و ثبت‌نام"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
+      <div
+        className={`fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity duration-200 ease-out ${
+          visible ? 'opacity-100' : 'opacity-0'
+        }`}
+        onClick={closeAuthModal}
+      />
+      <div
+        ref={cardRef}
+        className={`relative z-10 bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-3'
+        }`}
+      >
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h2 className="text-lg font-bold text-slate-900">
             {tab === 'login'
@@ -130,7 +206,7 @@ export const AuthModal: React.FC = () => {
           <button
             type="button"
             onClick={closeAuthModal}
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
             aria-label="بستن پنجره ورود"
           >
             <X className="w-5 h-5" />
@@ -196,15 +272,16 @@ export const AuthModal: React.FC = () => {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label htmlFor="login-identifier" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  نام کاربری یا ایمیل
+                  نام کاربری، ایمیل یا شماره موبایل
                 </label>
                 <input
                   id="login-identifier"
                   type="text"
                   required
+                  dir="ltr"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder="username یا name@example.com"
+                  placeholder="username / email / 09123456789"
                   className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
                 />
               </div>
@@ -218,6 +295,7 @@ export const AuthModal: React.FC = () => {
                     id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    dir="ltr"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full px-3.5 py-2.5 pl-10 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
@@ -253,19 +331,36 @@ export const AuthModal: React.FC = () => {
                 </p>
               )}
 
-              <div>
-                <label htmlFor="reg-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
-                  نام و نام خانوادگی
-                </label>
-                <input
-                  id="reg-fullname"
-                  type="text"
-                  required
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="مثلاً: آرمان کریمی"
-                  className="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="reg-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
+                    نام و نام خانوادگی
+                  </label>
+                  <input
+                    id="reg-fullname"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="مثلاً: آرمان کریمی"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-700 mb-1">
+                    {tab === 'bootstrap' ? 'شماره موبایل (اختیاری)' : 'شماره موبایل'}
+                  </label>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    required={tab === 'register'}
+                    dir="ltr"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="09123456789"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600 tabular-nums"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -301,30 +396,80 @@ export const AuthModal: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 mb-1">
-                  رمز عبور
-                </label>
-                <div className="relative">
-                  <input
-                    id="reg-password"
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    dir="ltr"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full px-3.5 py-2 pl-10 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                    aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 mb-1">
+                    رمز عبور
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reg-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-3 py-2 pl-9 text-sm border border-slate-200 rounded-lg focus:outline-2 focus:outline-blue-600"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reg-confirm-password"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
+                    تکرار رمز عبور
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="reg-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      required
+                      dir="ltr"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      className={`w-full px-3 py-2 pl-9 text-sm border rounded-lg focus:outline-2 focus:outline-blue-600 ${
+                        confirmPassword && !passwordsMatch
+                          ? 'border-red-300 bg-red-50/40'
+                          : 'border-slate-200'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                      aria-label={
+                        showConfirmPassword ? 'مخفی کردن تکرار رمز عبور' : 'نمایش تکرار رمز عبور'
+                      }
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {confirmPassword && (
+                <p
+                  className={`text-xs font-medium ${
+                    passwordsMatch ? 'text-emerald-700' : 'text-red-600'
+                  }`}
+                >
+                  {passwordsMatch ? 'تکرار رمز عبور با رمز اصلی یکسان است' : 'رمز عبور و تکرار آن مطابقت ندارند'}
+                </p>
+              )}
 
               {renderPasswordRules()}
 

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
   Boxes,
   ClipboardList,
   History,
@@ -29,7 +30,7 @@ import type {
 } from '../shared/types';
 
 export const WarehousePanel: React.FC = () => {
-  const { locale, categories, refreshProducts, showToast } = useStore();
+  const { locale, categories, navigate, refreshProducts, showToast } = useStore();
 
   const [tab, setTab] = useState<'inventory' | 'orders' | 'logs'>('inventory');
   const [loading, setLoading] = useState(true);
@@ -149,8 +150,8 @@ export const WarehousePanel: React.FC = () => {
   };
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <main className="w-full min-h-screen px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 rounded-2xl p-5">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
             <Warehouse className="w-6 h-6 text-blue-700" />
@@ -161,6 +162,17 @@ export const WarehousePanel: React.FC = () => {
           </p>
         </div>
 
+        <button
+          type="button"
+          onClick={() => navigate({ view: 'home' })}
+          className="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors self-start sm:self-auto"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>بازگشت به فروشگاه / صفحه اصلی</span>
+        </button>
+      </div>
+
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start">
           <button
             type="button"

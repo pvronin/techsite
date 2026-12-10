@@ -166,7 +166,7 @@ test('generateProductSku builds deterministic structured SKUs from category, bra
   );
 });
 
-test('calculateCouponDiscount validates percent/fixed coupons, min order, cap, and expiry', () => {
+test('calculateCouponDiscount validates percent/fixed coupons, min order, cap, perUserLimit, and expiry', () => {
   const percentCoupon: Coupon = {
     id: 1,
     code: 'AVA10',
@@ -175,6 +175,7 @@ test('calculateCouponDiscount validates percent/fixed coupons, min order, cap, a
     minOrderAmount: 5000000,
     maxDiscountAmount: 2000000,
     usageLimit: 50,
+    perUserLimit: 1,
     usedCount: 5,
     expiresAt: null,
     isActive: true,
@@ -182,10 +183,11 @@ test('calculateCouponDiscount validates percent/fixed coupons, min order, cap, a
   };
 
   assert.equal(calculateCouponDiscount(3000000, percentCoupon).valid, false);
-  assert.deepEqual(calculateCouponDiscount(10000000, percentCoupon), {
+  assert.deepEqual(calculateCouponDiscount(10000000, percentCoupon, Date.now(), 0), {
     valid: true,
     discountAmount: 1000000,
   });
+  assert.equal(calculateCouponDiscount(10000000, percentCoupon, Date.now(), 1).valid, false);
   assert.deepEqual(calculateCouponDiscount(50000000, percentCoupon), {
     valid: true,
     discountAmount: 2000000,

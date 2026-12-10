@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
+  ArrowRight,
   Bell,
   Bookmark,
   Check,
   ChevronDown,
   LogOut,
   Menu,
+  MessageSquare,
   Package,
   ShieldCheck,
   ShoppingBag,
+  Store,
   User,
   UserCog,
   Warehouse,
@@ -23,6 +27,7 @@ import {
 } from '../shared/i18n';
 import { type AppRoute, routeToPath } from '../shared/routing';
 import type { LocaleCode } from '../shared/types';
+import { BrandLogo } from './BrandLogo';
 
 export const Navbar: React.FC = () => {
   const {
@@ -31,6 +36,7 @@ export const Navbar: React.FC = () => {
     categories,
     bookmarkIds,
     stockAlerts,
+    unreadSupportCount,
     compareIds,
     cart,
     settings,
@@ -46,200 +52,258 @@ export const Navbar: React.FC = () => {
   } = useStore();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPhase, setMenuPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>('closed');
+  const menuPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
 
   const isEn = locale === 'en';
+  const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
   const unreadAlertsCount = stockAlerts.filter((a) => a.status === 'notified' && !a.isRead).length;
   const isWarehouseStaff = user?.role === 'warehouse_keeper' || user?.role === 'admin';
   const isAdmin = user?.role === 'admin';
 
-  const topCategories =
+  useEffect(() => {
+    if (menuOpen) {
+      setMenuPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
+      return;
+    }
+    setMenuPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'));
+  }, [menuOpen]);
+
+  useEffect(() => {
+    if (menuPhase === 'entering') {
+      void menuPanelRef.current?.offsetWidth;
+      const raf = requestAnimationFrame(() => setMenuPhase('open'));
+      return () => cancelAnimationFrame(raf);
+    }
+    if (menuPhase === 'closing') {
+      const timer = setTimeout(() => setMenuPhase('closed'), 330);
+      return () => clearTimeout(timer);
+    }
+  }, [menuPhase]);
+
+  const menuVisible = menuPhase === 'open';
+  const menuHidden = menuPhase === 'closed';
+
+  const activeCategories =
     categories.length > 0
-      ? categories.slice(0, 3)
+      ? categories
       : [
           { slug: 'laptop', name: t.navLaptops },
           { slug: 'mobile', name: t.navMobiles },
           { slug: 'accessory', name: t.navAccessories },
         ];
 
-  const compareLabel =
-    compareIds.length > 0
-      ? `${t.navCompare} (${formatNumber(compareIds.length, locale)})`
-      : t.navCompare;
+  const isStoreActive = route.view === 'store' || route.view === 'category';
 
-  const navItems: Array<{ label: string; target: AppRoute; active: boolean; accent?: boolean }> = [
-    {
-      label: t.navHome,
-      target: { view: 'home' },
-      active: route.view === 'home',
-    },
-    {
-      label: t.navStore,
-      target: { view: 'store' },
-      active: route.view === 'store',
-    },
-    ...topCategories.map((cat) => ({
+  const mobileLinks: Array<{ label: string; target: AppRoute; active: boolean; accent?: boolean }> = [
+    { label: t.navHome, target: { view: 'home' }, active: route.view === 'home' },
+    { label: t.viewAllProducts, target: { view: 'store' }, active: route.view === 'store' },
+    ...activeCategories.map((cat) => ({
       label: getCategoryLabel(cat.slug, categories, locale),
       target: { view: 'category', categorySlug: cat.slug } as AppRoute,
       active: route.view === 'category' && route.categorySlug === cat.slug,
     })),
+    { label: t.navDeals, target: { view: 'deals' }, active: route.view === 'deals', accent: true },
     {
-      label: t.navDeals,
-      target: { view: 'deals' },
-      active: route.view === 'deals',
-      accent: true,
-    },
-    {
-      label: compareLabel,
+      label:
+        compareIds.length > 0
+          ? `${t.navCompare} (${formatNumber(compareIds.length, locale)})`
+          : t.navCompare,
       target: { view: 'compare' },
       active: route.view === 'compare',
     },
-    {
-      label: t.navAbout,
-      target: { view: 'about' },
-      active: route.view === 'about',
-    },
-    {
-      label: t.navContact,
-      target: { view: 'contact' },
-      active: route.view === 'contact',
-    },
+    { label: t.navAbout, target: { view: 'about' }, active: route.view === 'about' },
+    { label: t.navContact, target: { view: 'contact' }, active: route.view === 'contact' },
   ];
 
-  if (isWarehouseStaff) {
-    navItems.push({
-      label: t.navWarehouse,
-      target: { view: 'warehouse' },
-      active: route.view === 'warehouse',
-    });
-  }
-
-  if (isAdmin) {
-    navItems.push({
-      label: t.navAdmin,
-      target: { view: 'admin' },
-      active: route.view === 'admin',
-      accent: true,
-    });
-  }
+  const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 
   return (
-    <div className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-      {bannerVisible && settings.announcementText && (
-        <div className="bg-slate-900 text-slate-100 text-xs py-1.5 px-4">
-          <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
-            <p className="truncate font-medium">
-              {isEn
-                ? 'Official 18-month warranty & factory-sealed hardware dispatch'
-                : settings.announcementText}
-            </p>
-            <button
-              type="button"
-              onClick={() => setBannerVisible(false)}
-              className="text-slate-400 hover:text-white p-0.5 shrink-0"
-              aria-label={isEn ? 'Close announcement' : 'بستن اعلان'}
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      <header className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        {/* Zone 1: Brand Wordmark */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 -ms-2 text-slate-700 hover:bg-slate-100 rounded-lg"
-            aria-label={isEn ? 'Main navigation menu' : 'منوی اصلی'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-          <a
-            href={routeToPath({ view: 'home' })}
-            onClick={(e) => {
-              e.preventDefault();
-              navigate({ view: 'home' });
-            }}
-            className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-600 rounded"
-          >
-            {isEn ? t.brandName : settings.storeName || t.brandName}
-          </a>
-        </div>
-
-        {/* Zone 2: Concise Semantic Nav Links */}
-        <nav
-          aria-label={isEn ? 'Main Navigation' : 'ناوبری اصلی'}
-          className="hidden lg:flex items-center gap-4 xl:gap-5 text-[13px] font-medium text-slate-600"
-        >
-          {navItems.map((item) => (
-            <a
-              key={routeToPath(item.target)}
-              href={routeToPath(item.target)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(item.target);
-              }}
-              className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 ${
-                item.active
-                  ? item.accent
-                    ? 'text-blue-700 border-blue-700 font-semibold'
-                    : 'text-slate-900 border-blue-700 font-semibold'
-                  : item.accent
-                  ? 'border-transparent text-blue-700/85 hover:text-blue-800 hover:border-blue-300'
-                  : 'border-transparent hover:text-slate-900 hover:border-slate-300'
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Zone 3: Primary Actions */}
-        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-          {settings.enabledLocales.length > 1 && (
-            <select
-              aria-label={isEn ? 'Language switcher' : 'انتخاب زبان'}
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as LocaleCode)}
-              className="hidden sm:block text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 font-medium"
-            >
-              {settings.enabledLocales.map((code) => (
-                <option key={code} value={code}>
-                  {SUPPORTED_LOCALES[code]?.label || code}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {user && (
-            <div className="relative">
+    <>
+      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+        {bannerVisible && settings.announcementText && (
+          <div className="bg-slate-900 text-slate-100 text-xs py-1.5 px-4">
+            <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
+              <p className="truncate font-medium">
+                {isEn
+                  ? 'Official 18-month warranty & factory-sealed hardware dispatch'
+                  : settings.announcementText}
+              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setAlertsMenuOpen((prev) => !prev);
-                  setAccountMenuOpen(false);
-                }}
-                className="relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
-                aria-label={t.restockNotifications}
-                aria-expanded={alertsMenuOpen}
+                onClick={() => setBannerVisible(false)}
+                className="text-slate-400 hover:text-white p-0.5 shrink-0 transition-colors"
+                aria-label={isEn ? 'Close announcement' : 'بستن اعلان'}
               >
-                <Bell className="w-4 h-4" />
-                {unreadAlertsCount > 0 && (
-                  <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-emerald-600 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
-                    {formatNumber(unreadAlertsCount, locale)}
-                  </span>
-                )}
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+
+        <header className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Zone 1: Mobile Hamburger + Brand Logo + Minimal Store Dropdown */}
+          <div className="flex items-center gap-4 lg:gap-7 shrink-0">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                className="lg:hidden p-2 -ms-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                aria-label={isEn ? 'Main navigation menu' : 'منوی اصلی'}
+                aria-expanded={menuOpen}
+              >
+                {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
 
-              {alertsMenuOpen && (
+              <a
+                href={routeToPath({ view: 'home' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate({ view: 'home' });
+                }}
+                aria-label={brandLabel}
+                className="focus-visible:outline-2 focus-visible:outline-blue-600 rounded-lg"
+              >
+                <BrandLogo label={brandLabel} compact />
+              </a>
+            </div>
+
+            {/* Minimal Desktop Nav: Hover/Focus Store Categories Box */}
+            <nav aria-label={isEn ? 'Main Navigation' : 'ناوبری اصلی'} className="hidden lg:flex items-center gap-5">
+              <div
+                className="relative"
+                onMouseEnter={() => setStoreMenuOpen(true)}
+                onMouseLeave={() => setStoreMenuOpen(false)}
+              >
+                <a
+                  href={routeToPath({ view: 'store' })}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    setStoreMenuOpen(false);
+                    navigate({ view: 'store' });
+                  }}
+                  onFocus={() => setStoreMenuOpen(true)}
+                  aria-expanded={storeMenuOpen}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+                    isStoreActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  <Store className="w-4 h-4 shrink-0" />
+                  <span>{t.navStore}</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      storeMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </a>
+
+                {/* Category Hover Box */}
                 <div
-                  className="absolute end-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50"
+                  className={`absolute start-0 top-full pt-2 w-64 z-50 transition-all duration-200 ease-out ${
+                    storeMenuOpen
+                      ? 'opacity-100 translate-y-0 visible pointer-events-auto'
+                      : 'opacity-0 -translate-y-1.5 invisible pointer-events-none'
+                  }`}
+                >
+                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl py-2 overflow-hidden">
+                    <a
+                      href={routeToPath({ view: 'store' })}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setStoreMenuOpen(false);
+                        navigate({ view: 'store' });
+                      }}
+                      className={`px-4 py-2.5 text-sm font-bold flex items-center justify-between transition-colors ${
+                        route.view === 'store'
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-slate-900 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>{t.viewAllProducts}</span>
+                      <ForwardIcon className="w-3.5 h-3.5 text-slate-400" />
+                    </a>
+
+                    <div className="my-1 border-t border-slate-100" />
+
+                    {activeCategories.map((cat) => {
+                      const active = route.view === 'category' && route.categorySlug === cat.slug;
+                      return (
+                        <a
+                          key={cat.slug}
+                          href={routeToPath({ view: 'category', categorySlug: cat.slug })}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setStoreMenuOpen(false);
+                            navigate({ view: 'category', categorySlug: cat.slug });
+                          }}
+                          className={`px-4 py-2.5 text-sm flex items-center justify-between transition-colors ${
+                            active
+                              ? 'bg-blue-50 text-blue-700 font-semibold'
+                              : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                          }`}
+                        >
+                          <span>{getCategoryLabel(cat.slug, categories, locale)}</span>
+                          <ForwardIcon className="w-3.5 h-3.5 text-slate-400" />
+                        </a>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </nav>
+          </div>
+
+          {/* Zone 2: Minimal Utility Actions (Language + Alerts + Cart + Account Username) */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {settings.enabledLocales.length > 1 && (
+              <select
+                aria-label={isEn ? 'Language switcher' : 'انتخاب زبان'}
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as LocaleCode)}
+                className="hidden sm:block text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 font-medium"
+              >
+                {settings.enabledLocales.map((code) => (
+                  <option key={code} value={code}>
+                    {SUPPORTED_LOCALES[code]?.label || code}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {user && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAlertsMenuOpen((prev) => !prev);
+                    setAccountMenuOpen(false);
+                  }}
+                  className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+                  aria-label={t.restockNotifications}
+                  aria-expanded={alertsMenuOpen}
+                >
+                  <Bell className="w-4 h-4" />
+                  {unreadAlertsCount > 0 && (
+                    <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-emerald-600 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
+                      {formatNumber(unreadAlertsCount, locale)}
+                    </span>
+                  )}
+                </button>
+
+                <div
+                  className={`absolute end-0 mt-2 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 transition-all duration-200 ease-out origin-top ${
+                    alertsMenuOpen
+                      ? 'opacity-100 translate-y-0 scale-100 visible pointer-events-auto'
+                      : 'opacity-0 -translate-y-1.5 scale-95 invisible pointer-events-none'
+                  }`}
                   onMouseLeave={() => setAlertsMenuOpen(false)}
                 >
                   <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
@@ -276,7 +340,7 @@ export const Navbar: React.FC = () => {
                             setAlertsMenuOpen(false);
                             navigate({ view: 'product', slugOrId: alert.productSlug });
                           }}
-                          className={`px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50 ${
+                          className={`px-4 py-2.5 flex items-center gap-3 hover:bg-slate-50 transition-colors ${
                             alert.status === 'notified' && !alert.isRead ? 'bg-emerald-50/60' : ''
                           }`}
                         >
@@ -311,70 +375,60 @@ export const Navbar: React.FC = () => {
                     </div>
                   )}
                 </div>
-              )}
-            </div>
-          )}
-
-          <a
-            href={routeToPath({ view: 'bookmarks' })}
-            onClick={(e) => {
-              e.preventDefault();
-              if (!user) {
-                openAuthModal('login');
-                return;
-              }
-              navigate({ view: 'bookmarks' });
-            }}
-            className="relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
-            aria-label={t.navBookmarks}
-          >
-            <Bookmark className="w-4 h-4" />
-            {bookmarkIds.length > 0 && (
-              <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-slate-900 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
-                {formatNumber(bookmarkIds.length, locale)}
-              </span>
+              </div>
             )}
-          </a>
 
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            className="relative inline-flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
-            aria-label={t.cart}
-          >
-            <ShoppingBag className="w-4 h-4" />
-            {cartCount > 0 && (
-              <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-blue-700 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
-                {formatNumber(cartCount, locale)}
-              </span>
-            )}
-          </button>
-
-          {!user ? (
             <button
               type="button"
-              onClick={() => openAuthModal(!hasAdmin ? 'bootstrap' : 'login')}
-              className="px-2.5 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              onClick={() => setCartOpen(true)}
+              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+              aria-label={t.cart}
             >
-              {!hasAdmin ? t.setupLogin : t.loginRegister}
+              <ShoppingBag className="w-4 h-4" />
+              {cartCount > 0 && (
+                <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-blue-700 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
+                  {formatNumber(cartCount, locale)}
+                </span>
+              )}
             </button>
-          ) : (
-            <div className="relative">
+
+            {!user ? (
               <button
                 type="button"
-                onClick={() => setAccountMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0"
-                aria-expanded={accountMenuOpen}
-                aria-label={isEn ? 'Account menu' : 'منوی حساب کاربری'}
+                onClick={() => openAuthModal(!hasAdmin ? 'bootstrap' : 'login')}
+                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
               >
-                <User className="w-4 h-4 text-slate-600" />
-                <span className="hidden sm:inline max-w-[110px] truncate">{user.fullName}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                {!hasAdmin ? t.setupLogin : t.loginRegister}
               </button>
+            ) : (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen((prev) => !prev);
+                    setAlertsMenuOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-slate-800 bg-slate-100 hover:bg-slate-200/80 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  aria-expanded={accountMenuOpen}
+                  aria-label={isEn ? 'Account menu' : 'منوی حساب کاربری'}
+                >
+                  <User className="w-4 h-4 text-slate-600" />
+                  <span className="hidden sm:inline max-w-[120px] truncate font-mono text-xs sm:text-sm">
+                    {user.username}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-              {accountMenuOpen && (
                 <div
-                  className="absolute end-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50"
+                  className={`absolute end-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50 transition-all duration-200 ease-out origin-top ${
+                    accountMenuOpen
+                      ? 'opacity-100 translate-y-0 scale-100 visible pointer-events-auto'
+                      : 'opacity-0 -translate-y-1.5 scale-95 invisible pointer-events-none'
+                  }`}
                   onMouseLeave={() => setAccountMenuOpen(false)}
                 >
                   <div className="px-4 py-2.5 border-b border-slate-100">
@@ -391,7 +445,7 @@ export const Navbar: React.FC = () => {
                       setAccountMenuOpen(false);
                       navigate({ view: 'profile' });
                     }}
-                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
+                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
                   >
                     <UserCog className="w-4 h-4 text-slate-500" />
                     <span>{t.navProfile}</span>
@@ -404,7 +458,7 @@ export const Navbar: React.FC = () => {
                       setAccountMenuOpen(false);
                       navigate({ view: 'orders' });
                     }}
-                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
+                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
                   >
                     <Package className="w-4 h-4 text-slate-500" />
                     <span>{t.navOrders}</span>
@@ -417,12 +471,32 @@ export const Navbar: React.FC = () => {
                       setAccountMenuOpen(false);
                       navigate({ view: 'bookmarks' });
                     }}
-                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
+                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
                   >
                     <Bookmark className="w-4 h-4 text-slate-500" />
                     <span>
                       {t.navBookmarks} ({formatNumber(bookmarkIds.length, locale)})
                     </span>
+                  </a>
+
+                  <a
+                    href={routeToPath({ view: 'contact' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setAccountMenuOpen(false);
+                      navigate({ view: 'contact' });
+                    }}
+                    className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <MessageSquare className="w-4 h-4 text-slate-500" />
+                      <span>{isEn ? 'Support & Messages' : 'پشتیبانی و پیام‌های من'}</span>
+                    </span>
+                    {unreadSupportCount > 0 && (
+                      <span className="min-w-5 h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                        {formatNumber(unreadSupportCount, locale)}
+                      </span>
+                    )}
                   </a>
 
                   {isWarehouseStaff && (
@@ -433,7 +507,7 @@ export const Navbar: React.FC = () => {
                         setAccountMenuOpen(false);
                         navigate({ view: 'warehouse' });
                       }}
-                      className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5"
+                      className="w-full px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
                     >
                       <Warehouse className="w-4 h-4 text-slate-500" />
                       <span>{t.navWarehouse}</span>
@@ -448,7 +522,7 @@ export const Navbar: React.FC = () => {
                         setAccountMenuOpen(false);
                         navigate({ view: 'admin' });
                       }}
-                      className="w-full px-4 py-2 text-sm text-blue-700 font-medium hover:bg-blue-50 flex items-center gap-2.5"
+                      className="w-full px-4 py-2 text-sm text-blue-700 font-medium hover:bg-blue-50 flex items-center gap-2.5 transition-colors"
                     >
                       <ShieldCheck className="w-4 h-4" />
                       <span>{t.navAdmin}</span>
@@ -463,63 +537,159 @@ export const Navbar: React.FC = () => {
                       setAccountMenuOpen(false);
                       void logout();
                     }}
-                    className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5"
+                    className="w-full px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{t.logout}</span>
                   </button>
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      </header>
+              </div>
+            )}
+          </div>
+        </header>
+      </div>
 
-      {/* Mobile / Tablet Navigation Drawer */}
-      {menuOpen && (
-        <div className="lg:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1">
-          {navItems.map((item) => (
-            <a
-              key={routeToPath(item.target)}
-              href={routeToPath(item.target)}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate(item.target);
-                setMenuOpen(false);
-              }}
-              className={`block w-full text-start px-3 py-2.5 rounded-lg text-sm font-medium ${
-                item.active
-                  ? 'bg-slate-100 text-slate-900'
-                  : item.accent
-                  ? 'text-blue-700 hover:bg-blue-50'
-                  : 'text-slate-700 hover:bg-slate-50'
-              }`}
-            >
-              {item.label}
-            </a>
-          ))}
+      {/* Smooth Slide-Over Mobile / Tablet Navigation Drawer */}
+      <div
+        className={`fixed inset-0 z-50 lg:hidden flex justify-start ${
+          menuHidden
+            ? 'invisible pointer-events-none'
+            : menuVisible
+            ? 'visible pointer-events-auto'
+            : 'visible pointer-events-none'
+        }`}
+        role="dialog"
+        aria-modal={!menuHidden}
+        aria-hidden={menuHidden}
+        aria-label={isEn ? 'Mobile navigation menu' : 'منوی ناوبری موبایل'}
+      >
+        <div
+          className={`fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            menuVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+          onClick={() => setMenuOpen(false)}
+        />
 
-          {settings.enabledLocales.length > 1 && (
-            <div className="pt-2 mt-2 border-t border-slate-100 flex items-center justify-between px-3 py-1.5">
-              <span className="text-xs font-medium text-slate-600">
-                {isEn ? 'Language' : 'زبان نمایش'}
-              </span>
-              <select
-                aria-label={isEn ? 'Mobile language switcher' : 'انتخاب زبان موبایل'}
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as LocaleCode)}
-                className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 font-medium"
+        <div
+          ref={menuPanelRef}
+          className={`relative z-10 w-72 max-w-[85vw] h-full bg-white shadow-2xl border-e border-slate-200 flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            menuVisible ? 'translate-x-0' : isEn ? '-translate-x-full' : 'translate-x-full'
+          }`}
+        >
+            <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between">
+              <BrandLogo label={brandLabel} compact />
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg"
+                aria-label={t.close}
               >
-                {settings.enabledLocales.map((code) => (
-                  <option key={code} value={code}>
-                    {SUPPORTED_LOCALES[code]?.label || code}
-                  </option>
-                ))}
-              </select>
+                <X className="w-5 h-5" />
+              </button>
             </div>
-          )}
+
+            <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+              {mobileLinks.map((item) => (
+                <a
+                  key={routeToPath(item.target)}
+                  href={routeToPath(item.target)}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(item.target);
+                    setMenuOpen(false);
+                  }}
+                  className={`block w-full text-start px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    item.active
+                      ? 'bg-slate-900 text-white'
+                      : item.accent
+                      ? 'text-red-600 hover:bg-red-50 font-semibold'
+                      : 'text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {item.label}
+                </a>
+              ))}
+
+              {user && (
+                <div className="pt-3 mt-3 border-t border-slate-100 space-y-1">
+                  <a
+                    href={routeToPath({ view: 'bookmarks' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate({ view: 'bookmarks' });
+                      setMenuOpen(false);
+                    }}
+                    className="block px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                  >
+                    {t.navBookmarks} ({formatNumber(bookmarkIds.length, locale)})
+                  </a>
+                  <a
+                    href={routeToPath({ view: 'contact' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate({ view: 'contact' });
+                      setMenuOpen(false);
+                    }}
+                    className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                  >
+                    <span>{isEn ? 'Support & Messages' : 'پشتیبانی و پیام‌های من'}</span>
+                    {unreadSupportCount > 0 && (
+                      <span className="min-w-5 h-5 px-1.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                        {formatNumber(unreadSupportCount, locale)}
+                      </span>
+                    )}
+                  </a>
+                  {isWarehouseStaff && (
+                    <a
+                      href={routeToPath({ view: 'warehouse' })}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ view: 'warehouse' });
+                        setMenuOpen(false);
+                      }}
+                      className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+                    >
+                      {t.navWarehouse}
+                    </a>
+                  )}
+                  {isAdmin && (
+                    <a
+                      href={routeToPath({ view: 'admin' })}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        navigate({ view: 'admin' });
+                        setMenuOpen(false);
+                      }}
+                      className="block px-3 py-2 rounded-lg text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                    >
+                      {t.navAdmin}
+                    </a>
+                  )}
+                </div>
+              )}
+            </nav>
+
+            {settings.enabledLocales.length > 1 && (
+              <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+                <span className="text-xs font-medium text-slate-600">
+                  {isEn ? 'Language' : 'زبان نمایش'}
+                </span>
+                <select
+                  aria-label={isEn ? 'Mobile language switcher' : 'انتخاب زبان موبایل'}
+                  value={locale}
+                  onChange={(e) => setLocale(e.target.value as LocaleCode)}
+                  className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-700 font-medium"
+                >
+                  {settings.enabledLocales.map((code) => (
+                    <option key={code} value={code}>
+                      {SUPPORTED_LOCALES[code]?.label || code}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
         </div>
-      )}
-    </div>
+      </div>
+    </>
   );
 };

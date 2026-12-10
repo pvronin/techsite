@@ -152,6 +152,8 @@ export interface Product {
   updatedAt: string;
 }
 
+export type ReviewModerationStatus = 'pending' | 'approved' | 'rejected';
+
 export interface Review {
   id: number;
   productId: number;
@@ -165,6 +167,7 @@ export interface Review {
   pros: string[];
   cons: string[];
   isApproved: boolean;
+  moderationStatus: ReviewModerationStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -215,6 +218,7 @@ export interface Coupon {
   minOrderAmount: number;
   maxDiscountAmount: number | null;
   usageLimit: number | null;
+  perUserLimit: number | null;
   usedCount: number;
   expiresAt: string | null;
   isActive: boolean;
@@ -230,6 +234,24 @@ export interface ContactMessage {
   message: string;
   status: 'new' | 'read';
   createdAt: string;
+}
+
+export interface SupportTicket {
+  id: number;
+  userId: number;
+  username: string;
+  userFullName: string;
+  userEmail: string;
+  userPhone: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'answered';
+  adminReply: string | null;
+  repliedByName: string | null;
+  repliedAt: string | null;
+  userHasUnreadReply: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface InventoryLog {
@@ -304,7 +326,80 @@ export interface AdminOverviewStats {
   outOfStockProducts: number;
   totalUsers: number;
   totalReviews: number;
+  pendingReviews?: number;
+  openSupportTickets?: number;
+  unreadContactMessages?: number;
   analytics?: SalesAnalytics;
+}
+
+export interface PaginatedResult<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
+
+export type AdminProductSortField =
+  | 'title'
+  | 'sku'
+  | 'category'
+  | 'price'
+  | 'stock'
+  | 'rating'
+  | 'createdAt';
+
+export type AdminStockFilter = 'all' | 'in_stock' | 'low' | 'out';
+
+export interface AdminProductsQuery {
+  search?: string;
+  stockFilter?: AdminStockFilter;
+  sortBy?: AdminProductSortField;
+  sortDir?: 'asc' | 'desc';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminOrdersQuery {
+  search?: string;
+  status?: OrderStatus | 'all';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminUsersQuery {
+  search?: string;
+  role?: UserRole | 'all';
+  page?: number;
+  pageSize?: number;
+}
+
+export type AdminReviewRatingBand = 'all' | '1-2' | '2-3' | '3-4' | '4-5';
+export type AdminReviewSortOption = 'newest' | 'oldest' | 'rating_desc' | 'rating_asc';
+
+export interface AdminReviewsQuery {
+  status?: ReviewModerationStatus | 'all';
+  ratingBand?: AdminReviewRatingBand;
+  sort?: AdminReviewSortOption;
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminSupportQuery {
+  status?: 'open' | 'answered' | 'all';
+  search?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface AdminLogsQuery {
+  exactDate?: string;
+  fromDate?: string;
+  toDate?: string;
+  search?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface WarehouseOverviewStats {

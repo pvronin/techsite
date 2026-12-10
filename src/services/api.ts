@@ -1,5 +1,11 @@
 import type {
+  AdminLogsQuery,
+  AdminOrdersQuery,
   AdminOverviewStats,
+  AdminProductsQuery,
+  AdminReviewsQuery,
+  AdminSupportQuery,
+  AdminUsersQuery,
   BrandItem,
   CategoryItem,
   ContactMessage,
@@ -8,19 +14,33 @@ import type {
   InventoryLog,
   Order,
   OrderStatus,
+  PaginatedResult,
   Product,
   ProductCategory,
   ProductSpecs,
   Review,
+  ReviewModerationStatus,
   SpecOption,
   SpecOptionType,
   StockAlert,
   StoreSettings,
+  SupportTicket,
   UserAddress,
   UserProfile,
   UserRole,
   WarehouseOverviewStats,
 } from '../shared/types';
+
+function toQueryString(params: Record<string, string | number | undefined>): string {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== '') {
+      qs.set(k, String(v));
+    }
+  }
+  const str = qs.toString();
+  return str ? `?${str}` : '';
+}
 
 class ApiError extends Error {
   constructor(
@@ -60,7 +80,9 @@ export const api = {
     username: string;
     email: string;
     fullName: string;
+    phone?: string;
     password: string;
+    confirmPassword?: string;
   }) =>
     request<{ user: UserProfile }>('/api/auth/bootstrap-admin', {
       method: 'POST',
@@ -70,7 +92,9 @@ export const api = {
     username: string;
     email: string;
     fullName: string;
+    phone: string;
     password: string;
+    confirmPassword: string;
   }) =>
     request<{ user: UserProfile }>('/api/auth/register', {
       method: 'POST',
@@ -173,6 +197,16 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  // Account-bound Support Messaging
+  getMySupportTickets: () => request<{ tickets: SupportTicket[] }>('/api/support/my'),
+  createSupportTicket: (payload: { subject: string; message: string }) =>
+    request<{ ticket: SupportTicket }>('/api/support', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  markSupportRepliesRead: () =>
+    request<{ ok: boolean }>('/api/support/mark-read', { method: 'POST' }),
+
   // Catalog
   getProducts: () =>
     request<{
@@ -207,7 +241,7 @@ export const api = {
     productId: number,
     payload: { rating: number; title: string; comment: string; pros: string[]; cons: string[] }
   ) =>
-    request<{ review: Review; product: Product; reviews: Review[] }>(
+    request<{ review: Review; product: Product; reviews: Review[]; message?: string }>(
       `/api/products/${productId}/reviews`,
       {
         method: 'POST',
@@ -218,7 +252,7 @@ export const api = {
     productId: number,
     payload: { rating: number; title: string; comment: string; pros: string[]; cons: string[] }
   ) =>
-    request<{ review: Review; product: Product; reviews: Review[] }>(
+    request<{ review: Review; product: Product; reviews: Review[]; message?: string }>(
       `/api/products/${productId}/reviews`,
       {
         method: 'PUT',
@@ -298,7 +332,17 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ dataUrl }),
     }),
-  getAdminProducts: () => request<{ products: Product[] }>('/api/admin/products'),
+  getAdminProducts: (query: AdminProductsQuery = {}) =>
+    request<PaginatedResult<Product>>(
+      `/api/admin/products${toQueryString({
+        search: query.search,
+        stockFilter: query.stockFilter,
+        sortBy: query.sortBy,
+        sortDir: query.sortDir,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   createAdminProduct: (payload: {
     sku: string;
     title: string;
@@ -400,6 +444,7 @@ export const api = {
     minOrderAmount: number;
     maxDiscountAmount: number | null;
     usageLimit: number | null;
+    perUserLimit?: number | null;
     expiresAt: string | null;
   }) =>
     request<{ coupon: Coupon }>('/api/admin/coupons', {
@@ -436,13 +481,35 @@ export const api = {
   deleteAdminCampaign: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/campaigns/${id}`, { method: 'DELETE' }),
 
-  // Admin Contact Messages
+  // Admin Contact Messages & Support Tickets
   getAdminMessages: () => request<{ messages: ContactMessage[] }>('/api/admin/messages'),
   markAdminMessageRead: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/messages/${id}`, { method: 'PATCH' }),
+  getAdminSupportTickets: (query: AdminSupportQuery = {}) =>
+    request<PaginatedResult<SupportTicket>>(
+      `/api/admin/support${toQueryString({
+        status: query.status,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
+  replyAdminSupportTicket: (id: number, adminReply: string) =>
+    request<{ ticket: SupportTicket }>(`/api/admin/support/${id}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ adminReply }),
+    }),
 
   // Admin Users / Orders / Reviews / Logs / Settings
-  getAdminUsers: () => request<{ users: UserProfile[] }>('/api/admin/users'),
+  getAdminUsers: (query: AdminUsersQuery = {}) =>
+    request<PaginatedResult<UserProfile>>(
+      `/api/admin/users${toQueryString({
+        role: query.role,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   createAdminUser: (payload: {
     username: string;
     email: string;
@@ -467,21 +534,49 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ newPassword }),
     }),
-  getAdminOrders: () => request<{ orders: Order[] }>('/api/admin/orders'),
+  getAdminOrders: (query: AdminOrdersQuery = {}) =>
+    request<PaginatedResult<Order>>(
+      `/api/admin/orders${toQueryString({
+        status: query.status,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   updateAdminOrder: (id: number, payload: { status?: OrderStatus; trackingCode?: string }) =>
     request<{ order: Order }>(`/api/admin/orders/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
-  getAdminReviews: () => request<{ reviews: Review[] }>('/api/admin/reviews'),
-  moderateAdminReview: (id: number, isApproved: boolean) =>
+  getAdminReviews: (query: AdminReviewsQuery = {}) =>
+    request<PaginatedResult<Review>>(
+      `/api/admin/reviews${toQueryString({
+        status: query.status,
+        ratingBand: query.ratingBand,
+        sort: query.sort,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
+  moderateAdminReview: (id: number, moderationStatus: ReviewModerationStatus) =>
     request<{ review: Review }>(`/api/admin/reviews/${id}`, {
       method: 'PATCH',
-      body: JSON.stringify({ isApproved }),
+      body: JSON.stringify({ moderationStatus }),
     }),
   deleteAdminReview: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/reviews/${id}`, { method: 'DELETE' }),
-  getAdminLogs: () => request<{ logs: InventoryLog[] }>('/api/admin/logs'),
+  getAdminLogs: (query: AdminLogsQuery = {}) =>
+    request<PaginatedResult<InventoryLog>>(
+      `/api/admin/logs${toQueryString({
+        exactDate: query.exactDate,
+        fromDate: query.fromDate,
+        toDate: query.toDate,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   updateAdminSettings: (payload: Partial<StoreSettings>) =>
     request<{ settings: StoreSettings }>('/api/admin/settings', {
       method: 'PUT',

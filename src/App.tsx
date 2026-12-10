@@ -1,23 +1,58 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
-import { StorefrontView } from './components/StorefrontView';
-import { ProductDetailView } from './components/ProductDetailView';
-import { CompareView } from './components/CompareView';
 import { CompareDock } from './components/CompareDock';
-import { DealsView } from './components/DealsView';
-import { NotFoundView } from './components/NotFoundView';
-import { AboutView } from './components/AboutView';
-import { ContactView } from './components/ContactView';
-import { ProfileView } from './components/ProfileView';
-import { BookmarksView } from './components/BookmarksView';
-import { OrdersView } from './components/OrdersView';
-import { WarehousePanel } from './components/WarehousePanel';
-import { AdminPanel } from './components/AdminPanel';
-import { AuthModal } from './components/AuthModal';
-import { CartDrawer } from './components/CartDrawer';
+
+const StorefrontView = lazy(() =>
+  import('./components/StorefrontView').then((m) => ({ default: m.StorefrontView }))
+);
+const ProductDetailView = lazy(() =>
+  import('./components/ProductDetailView').then((m) => ({ default: m.ProductDetailView }))
+);
+const CompareView = lazy(() =>
+  import('./components/CompareView').then((m) => ({ default: m.CompareView }))
+);
+const DealsView = lazy(() =>
+  import('./components/DealsView').then((m) => ({ default: m.DealsView }))
+);
+const NotFoundView = lazy(() =>
+  import('./components/NotFoundView').then((m) => ({ default: m.NotFoundView }))
+);
+const AboutView = lazy(() =>
+  import('./components/AboutView').then((m) => ({ default: m.AboutView }))
+);
+const ContactView = lazy(() =>
+  import('./components/ContactView').then((m) => ({ default: m.ContactView }))
+);
+const ProfileView = lazy(() =>
+  import('./components/ProfileView').then((m) => ({ default: m.ProfileView }))
+);
+const BookmarksView = lazy(() =>
+  import('./components/BookmarksView').then((m) => ({ default: m.BookmarksView }))
+);
+const OrdersView = lazy(() =>
+  import('./components/OrdersView').then((m) => ({ default: m.OrdersView }))
+);
+const WarehousePanel = lazy(() =>
+  import('./components/WarehousePanel').then((m) => ({ default: m.WarehousePanel }))
+);
+const AdminPanel = lazy(() =>
+  import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const CartDrawer = lazy(() =>
+  import('./components/CartDrawer').then((m) => ({ default: m.CartDrawer }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10">
+    <div className="bg-white border border-slate-200 rounded-2xl h-72 animate-pulse" />
+  </main>
+);
 
 const CenterTopToast: React.FC<{
   toast: { id: number; text: string; type: 'success' | 'error' | 'info' } | null;
@@ -60,6 +95,10 @@ const CenterTopToast: React.FC<{
 const AppShell: React.FC = () => {
   const { user, route, locale, t, toastMessage, navigate, openAuthModal } = useStore();
   const isEn = locale === 'en';
+
+  const isFullscreenPanel =
+    (route.view === 'admin' && user?.role === 'admin') ||
+    (route.view === 'warehouse' && (user?.role === 'warehouse_keeper' || user?.role === 'admin'));
 
   const renderAuthRequired = (message: string) => (
     <main className="max-w-lg mx-auto my-16 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
@@ -168,16 +207,20 @@ const AppShell: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <Navbar />
+      {!isFullscreenPanel && <Navbar />}
 
-      <div className="flex-1">{renderMain()}</div>
+      <div className="flex-1">
+        <Suspense fallback={<RouteLoadingFallback />}>{renderMain()}</Suspense>
+      </div>
 
-      <CompareDock />
+      {!isFullscreenPanel && <CompareDock />}
 
-      <Footer />
+      {!isFullscreenPanel && <Footer />}
 
-      <AuthModal />
-      <CartDrawer />
+      <Suspense fallback={null}>
+        <AuthModal />
+        <CartDrawer />
+      </Suspense>
 
       <CenterTopToast toast={toastMessage} />
     </div>

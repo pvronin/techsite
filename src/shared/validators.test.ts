@@ -4,6 +4,7 @@ import {
   validatePasswordStrength,
   validateUsername,
   validateEmail,
+  validatePhone,
   validateReviewInput,
   isSafeAssetUrl,
 } from './validators';
@@ -28,6 +29,13 @@ test('validateUsername accepts valid handles and rejects invalid characters', ()
 test('validateEmail validates standard emails', () => {
   assert.equal(validateEmail('not-an-email').valid, false);
   assert.equal(validateEmail('buyer@avatech.ir').valid, true);
+});
+
+test('validatePhone normalizes Iranian mobile numbers and rejects invalid formats', () => {
+  assert.equal(validatePhone('12345').valid, false);
+  assert.equal(validatePhone('02188904510').valid, false);
+  assert.deepEqual(validatePhone('۰۹۱۲۳۴۵۶۷۸۹'), { valid: true, normalized: '09123456789' });
+  assert.deepEqual(validatePhone('+989151112233'), { valid: true, normalized: '09151112233' });
 });
 
 test('validateReviewInput validates 0-5 range and sanitizes pros/cons', () => {

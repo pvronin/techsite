@@ -116,7 +116,8 @@ export function initializeSchema(db: DatabaseSync): void {
       comment TEXT NOT NULL,
       pros_json TEXT NOT NULL DEFAULT '[]',
       cons_json TEXT NOT NULL DEFAULT '[]',
-      is_approved INTEGER NOT NULL DEFAULT 1,
+      is_approved INTEGER NOT NULL DEFAULT 0,
+      moderation_status TEXT NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected')),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       UNIQUE (product_id, user_id),
@@ -132,10 +133,22 @@ export function initializeSchema(db: DatabaseSync): void {
       min_order_amount INTEGER NOT NULL DEFAULT 0,
       max_discount_amount INTEGER,
       usage_limit INTEGER,
+      per_user_limit INTEGER,
       used_count INTEGER NOT NULL DEFAULT 0,
       expires_at TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS coupon_redemptions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      coupon_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      order_id INTEGER NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS orders (
@@ -197,6 +210,23 @@ export function initializeSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      subject TEXT NOT NULL,
+      message TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'answered')),
+      admin_reply TEXT,
+      replied_by_id INTEGER,
+      replied_by_name TEXT,
+      replied_at TEXT,
+      user_has_unread_reply INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (replied_by_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
     CREATE TABLE IF NOT EXISTS store_settings (
       key TEXT PRIMARY KEY,
       value_json TEXT NOT NULL,
@@ -254,11 +284,18 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
     CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug);
     CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
+    CREATE INDEX IF NOT EXISTS idx_reviews_moderation_rating ON reviews(moderation_status, rating, created_at);
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);
     CREATE INDEX IF NOT EXISTS idx_inventory_logs_product ON inventory_logs(product_id);
+    CREATE INDEX IF NOT EXISTS idx_inventory_logs_created ON inventory_logs(created_at);
     CREATE INDEX IF NOT EXISTS idx_user_addresses_user ON user_addresses(user_id);
     CREATE INDEX IF NOT EXISTS idx_stock_alerts_product ON stock_alerts(product_id, status);
     CREATE INDEX IF NOT EXISTS idx_flash_campaigns_window ON flash_campaigns(is_active, starts_at, ends_at);
+    CREATE INDEX IF NOT EXISTS idx_users_phone ON users(phone);
+    CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_lookup ON coupon_redemptions(coupon_id, user_id);
+    CREATE INDEX IF NOT EXISTS idx_support_messages_user ON support_messages(user_id, created_at);
+    CREATE INDEX IF NOT EXISTS idx_support_messages_status_updated ON support_messages(status, updated_at);
   `);
 
   // Safe migrations for existing databases
@@ -267,10 +304,21 @@ export function initializeSchema(db: DatabaseSync): void {
   ensureColumn(db, 'users', 'address', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'users', 'postal_code', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'products', 'images_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'coupons', 'per_user_limit', 'INTEGER');
   ensureColumn(db, 'orders', 'coupon_code', 'TEXT');
   ensureColumn(db, 'orders', 'discount_amount', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'orders', 'delivery_method', "TEXT NOT NULL DEFAULT 'delivery'");
   ensureColumn(db, 'orders', 'shipping_cost', 'INTEGER NOT NULL DEFAULT 0');
+
+  const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as unknown as Array<{ name: string }>;
+  if (!reviewCols.some((c) => c.name === 'moderation_status')) {
+    db.exec(
+      "ALTER TABLE reviews ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected'));"
+    );
+    db.exec(
+      "UPDATE reviews SET moderation_status = CASE WHEN is_approved = 1 THEN 'approved' ELSE 'rejected' END;"
+    );
+  }
 }
 
 export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {

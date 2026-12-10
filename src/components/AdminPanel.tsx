@@ -1,9 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowRight,
   ArrowUp,
+  ArrowUpDown,
   BarChart3,
   Boxes,
+  Calendar,
   Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardList,
   Copy,
   Download,
@@ -21,6 +28,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  Search,
   Settings,
   ShieldCheck,
   Tag,
@@ -30,6 +38,7 @@ import {
   UserPlus,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { api } from '../services/api';
@@ -46,6 +55,10 @@ import {
 import { isSafeAssetUrl, validatePasswordStrength } from '../shared/validators';
 import type {
   AdminOverviewStats,
+  AdminProductSortField,
+  AdminReviewRatingBand,
+  AdminReviewSortOption,
+  AdminStockFilter,
   BrandItem,
   CategoryItem,
   ContactMessage,
@@ -55,11 +68,14 @@ import type {
   LocaleCode,
   Order,
   OrderStatus,
+  PaginatedResult,
   Product,
   Review,
+  ReviewModerationStatus,
   SpecOption,
   SpecOptionType,
   StoreSettings,
+  SupportTicket,
   UserProfile,
   UserRole,
 } from '../shared/types';
@@ -131,27 +147,197 @@ type AdminSection =
   | 'logs'
   | 'settings';
 
+const ADMIN_PAGE_SIZE = 12;
+
+const emptyPage = <T,>(): PaginatedResult<T> => ({
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: ADMIN_PAGE_SIZE,
+  totalPages: 1,
+});
+
+function useDebouncedValue<T>(value: T, delayMs = 250): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+const PaginationControls: React.FC<{
+  page: number;
+  totalPages: number;
+  total: number;
+  locale: LocaleCode;
+  onPageChange: (nextPage: number) => void;
+}> = ({ page, totalPages, total, locale, onPageChange }) => {
+  if (total <= ADMIN_PAGE_SIZE && totalPages <= 1) return null;
+
+  const pages: number[] = [];
+  const start = Math.max(1, page - 2);
+  const end = Math.min(totalPages, page + 2);
+  for (let p = start; p <= end; p += 1) pages.push(p);
+
+  return (
+    <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="text-slate-600 tabular-nums">
+        صفحه <span className="font-bold text-slate-900">{formatNumber(page, locale)}</span> از{' '}
+        <span className="font-bold text-slate-900">{formatNumber(totalPages, locale)}</span> · مجموع:{' '}
+        <span className="font-bold text-slate-900">{formatNumber(total, locale)}</span> مورد
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 inline-flex items-center gap-1"
+          aria-label="صفحه قبلی"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+          <span>قبلی</span>
+        </button>
+        {start > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => onPageChange(1)}
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 tabular-nums"
+            >
+              {formatNumber(1, locale)}
+            </button>
+            {start > 2 && <span className="px-1 text-slate-400">...</span>}
+          </>
+        )}
+        {pages.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onPageChange(p)}
+            className={`w-8 h-8 rounded-lg border text-xs font-bold tabular-nums transition-colors ${
+              p === page
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {formatNumber(p, locale)}
+          </button>
+        ))}
+        {end < totalPages && (
+          <>
+            {end < totalPages - 1 && <span className="px-1 text-slate-400">...</span>}
+            <button
+              type="button"
+              onClick={() => onPageChange(totalPages)}
+              className="w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 tabular-nums"
+            >
+              {formatNumber(totalPages, locale)}
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          disabled={page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40 inline-flex items-center gap-1"
+          aria-label="صفحه بعدی"
+        >
+          <span>بعدی</span>
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const AdminPanel: React.FC = () => {
-  const { user: currentUser, locale, refreshProducts, refreshSettings, showToast } = useStore();
+  const {
+    user: currentUser,
+    locale,
+    navigate,
+    refreshProducts,
+    refreshSettings,
+    showToast,
+  } = useStore();
 
   const [section, setSection] = useState<AdminSection>('overview');
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<AdminOverviewStats | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [logs, setLogs] = useState<InventoryLog[]>([]);
   const [storeConfig, setStoreConfig] = useState<StoreSettings | null>(null);
 
-  // Taxonomy & Coupons & Contact Messages state
+  // Products server-backed query state
+  const [productsPageData, setProductsPageData] = useState<PaginatedResult<Product>>(emptyPage);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [prodSearch, setProdSearch] = useState('');
+  const debouncedProdSearch = useDebouncedValue(prodSearch, 250);
+  const [prodStockFilter, setProdStockFilter] = useState<AdminStockFilter>('all');
+  const [prodSortBy, setProdSortBy] = useState<AdminProductSortField>('createdAt');
+  const [prodSortDir, setProdSortDir] = useState<'asc' | 'desc'>('desc');
+  const [prodPage, setProdPage] = useState(1);
+
+  // Orders server-backed query state (always newest first)
+  const [ordersPageData, setOrdersPageData] = useState<PaginatedResult<Order>>(emptyPage);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [orderSearch, setOrderSearch] = useState('');
+  const debouncedOrderSearch = useDebouncedValue(orderSearch, 250);
+  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatus | 'all'>('all');
+  const [orderPage, setOrderPage] = useState(1);
+
+  // Users server-backed query state
+  const [usersPageData, setUsersPageData] = useState<PaginatedResult<UserProfile>>(emptyPage);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [userSearch, setUserSearch] = useState('');
+  const debouncedUserSearch = useDebouncedValue(userSearch, 250);
+  const [userRoleFilter, setUserRoleFilter] = useState<UserRole | 'all'>('all');
+  const [userPage, setUserPage] = useState(1);
+
+  // Reviews server-backed query state (default: pending, newest first)
+  const [reviewsPageData, setReviewsPageData] = useState<PaginatedResult<Review>>(emptyPage);
+  const [reviewsLoading, setReviewsLoading] = useState(false);
+  const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewModerationStatus | 'all'>('pending');
+  const [reviewRatingBand, setReviewRatingBand] = useState<AdminReviewRatingBand>('all');
+  const [reviewSort, setReviewSort] = useState<AdminReviewSortOption>('newest');
+  const [reviewSearch, setReviewSearch] = useState('');
+  const debouncedReviewSearch = useDebouncedValue(reviewSearch, 250);
+  const [reviewPage, setReviewPage] = useState(1);
+
+  // Support tickets & contact messages (default: open unanswered tickets only)
+  const [supportPageData, setSupportPageData] = useState<PaginatedResult<SupportTicket>>(emptyPage);
+  const [supportLoading, setSupportLoading] = useState(false);
+  const [supportStatusFilter, setSupportStatusFilter] = useState<'open' | 'answered' | 'all'>('open');
+  const [supportSearch, setSupportSearch] = useState('');
+  const debouncedSupportSearch = useDebouncedValue(supportSearch, 250);
+  const [supportPage, setSupportPage] = useState(1);
+  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
+  const [replyingTicketId, setReplyingTicketId] = useState<number | null>(null);
+
+  // Inventory Logs date filters & pagination
+  const [logsPageData, setLogsPageData] = useState<PaginatedResult<InventoryLog>>(emptyPage);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logExactDate, setLogExactDate] = useState('');
+  const [logFromDate, setLogFromDate] = useState('');
+  const [logToDate, setLogToDate] = useState('');
+  const [logSearch, setLogSearch] = useState('');
+  const debouncedLogSearch = useDebouncedValue(logSearch, 250);
+  const [logPage, setLogPage] = useState(1);
+
+  // Taxonomy, Coupons & Campaigns
   const [taxonomyCategories, setTaxonomyCategories] = useState<CategoryItem[]>([]);
   const [taxonomyBrands, setTaxonomyBrands] = useState<BrandItem[]>([]);
   const [taxonomySpecs, setTaxonomySpecs] = useState<SpecOption[]>([]);
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
-  const [messages, setMessages] = useState<ContactMessage[]>([]);
+  const [campaignCatalog, setCampaignCatalog] = useState<Product[]>([]);
   const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('daily');
+
+  const products = productsPageData.items;
+  const orders = ordersPageData.items;
+  const users = usersPageData.items;
+  const reviews = reviewsPageData.items;
+  const supportTickets = supportPageData.items;
+  const logs = logsPageData.items;
 
   // Taxonomy Creation Forms
   const [catSlug, setCatSlug] = useState('');
@@ -170,6 +356,7 @@ export const AdminPanel: React.FC = () => {
   const [couponMinOrder, setCouponMinOrder] = useState('0');
   const [couponMaxDiscount, setCouponMaxDiscount] = useState('');
   const [couponUsageLimit, setCouponUsageLimit] = useState('');
+  const [couponPerUserLimit, setCouponPerUserLimit] = useState('');
   const [couponExpiresAt, setCouponExpiresAt] = useState('');
 
   // Flash Campaign Creation Form
@@ -232,50 +419,262 @@ export const AdminPanel: React.FC = () => {
   const [orderTrackingDrafts, setOrderTrackingDrafts] = useState<Record<number, string>>({});
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
-  const loadAllAdminData = useCallback(async () => {
-    setLoading(true);
+  const fetchOverviewAndTaxonomy = useCallback(async () => {
+    const [ov, tx, st] = await Promise.all([
+      api.getAdminOverview(),
+      api.getAdminTaxonomy(),
+      api.getSettings(),
+    ]);
+    setOverview(ov.stats);
+    setTaxonomyCategories(tx.categories);
+    setTaxonomyBrands(tx.brands);
+    setTaxonomySpecs(tx.specOptions);
+    setStoreConfig(st.settings);
+  }, []);
+
+  const refreshOverviewCounts = useCallback(async () => {
     try {
-      const [ov, pr, or, us, rv, lg, st, tx, cp, fm, ms] = await Promise.all([
-        api.getAdminOverview(),
-        api.getAdminProducts(),
-        api.getAdminOrders(),
-        api.getAdminUsers(),
-        api.getAdminReviews(),
-        api.getAdminLogs(),
-        api.getSettings(),
-        api.getAdminTaxonomy(),
-        api.getAdminCoupons(),
-        api.getAdminCampaigns(),
-        api.getAdminMessages(),
-      ]);
+      const ov = await api.getAdminOverview();
       setOverview(ov.stats);
-      setProducts(pr.products);
-      setOrders(or.orders);
-      const drafts: Record<number, string> = {};
-      for (const o of or.orders) {
-        drafts[o.id] = o.trackingCode || '';
-      }
-      setOrderTrackingDrafts(drafts);
-      setUsers(us.users);
-      setReviews(rv.reviews);
-      setLogs(lg.logs);
-      setStoreConfig(st.settings);
-      setTaxonomyCategories(tx.categories);
-      setTaxonomyBrands(tx.brands);
-      setTaxonomySpecs(tx.specOptions);
-      setCoupons(cp.coupons);
-      setCampaigns(fm.campaigns);
-      setMessages(ms.messages);
+    } catch {
+      // Ignore silent badge refresh error
+    }
+  }, []);
+
+  const fetchProductsSection = useCallback(async () => {
+    setProductsLoading(true);
+    try {
+      const res = await api.getAdminProducts({
+        search: debouncedProdSearch || undefined,
+        stockFilter: prodStockFilter,
+        sortBy: prodSortBy,
+        sortDir: prodSortDir,
+        page: prodPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setProductsPageData(res);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پنل مدیریت', 'error');
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری محصولات', 'error');
     } finally {
-      setLoading(false);
+      setProductsLoading(false);
+    }
+  }, [debouncedProdSearch, prodStockFilter, prodSortBy, prodSortDir, prodPage, showToast]);
+
+  const fetchCouponsSection = useCallback(async () => {
+    try {
+      const cp = await api.getAdminCoupons();
+      setCoupons(cp.coupons);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری کدهای تخفیف', 'error');
     }
   }, [showToast]);
 
+  const fetchCampaignsSection = useCallback(async () => {
+    try {
+      const [fm, cat] = await Promise.all([
+        api.getAdminCampaigns(),
+        api.getAdminProducts({ page: 1, pageSize: 100 }),
+      ]);
+      setCampaigns(fm.campaigns);
+      setCampaignCatalog(cat.items);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری جشنواره‌ها', 'error');
+    }
+  }, [showToast]);
+
+  const fetchOrdersSection = useCallback(async () => {
+    setOrdersLoading(true);
+    try {
+      const res = await api.getAdminOrders({
+        search: debouncedOrderSearch || undefined,
+        status: orderStatusFilter,
+        page: orderPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setOrdersPageData(res);
+      const drafts: Record<number, string> = {};
+      for (const o of res.items) {
+        drafts[o.id] = o.trackingCode || '';
+      }
+      setOrderTrackingDrafts((prev) => ({ ...prev, ...drafts }));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری سفارش‌ها', 'error');
+    } finally {
+      setOrdersLoading(false);
+    }
+  }, [debouncedOrderSearch, orderStatusFilter, orderPage, showToast]);
+
+  const fetchUsersSection = useCallback(async () => {
+    setUsersLoading(true);
+    try {
+      const res = await api.getAdminUsers({
+        search: debouncedUserSearch || undefined,
+        role: userRoleFilter,
+        page: userPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setUsersPageData(res);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری کاربران', 'error');
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [debouncedUserSearch, userRoleFilter, userPage, showToast]);
+
+  const fetchReviewsSection = useCallback(async () => {
+    setReviewsLoading(true);
+    try {
+      const res = await api.getAdminReviews({
+        status: reviewStatusFilter,
+        ratingBand: reviewRatingBand,
+        sort: reviewSort,
+        search: debouncedReviewSearch || undefined,
+        page: reviewPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setReviewsPageData(res);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری دیدگاه‌ها', 'error');
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, [reviewStatusFilter, reviewRatingBand, reviewSort, debouncedReviewSearch, reviewPage, showToast]);
+
+  const fetchSupportSection = useCallback(async () => {
+    setSupportLoading(true);
+    try {
+      const [sp, ms] = await Promise.all([
+        api.getAdminSupportTickets({
+          status: supportStatusFilter,
+          search: debouncedSupportSearch || undefined,
+          page: supportPage,
+          pageSize: ADMIN_PAGE_SIZE,
+        }),
+        api.getAdminMessages(),
+      ]);
+      setSupportPageData(sp);
+      setMessages(ms.messages);
+      setReplyDrafts((prev) => {
+        const next = { ...prev };
+        for (const tk of sp.items) {
+          if (tk.adminReply && next[tk.id] === undefined) {
+            next[tk.id] = tk.adminReply;
+          }
+        }
+        return next;
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پیام‌های پشتیبانی', 'error');
+    } finally {
+      setSupportLoading(false);
+    }
+  }, [supportStatusFilter, debouncedSupportSearch, supportPage, showToast]);
+
+  const fetchLogsSection = useCallback(async () => {
+    setLogsLoading(true);
+    try {
+      const res = await api.getAdminLogs({
+        exactDate: logExactDate || undefined,
+        fromDate: !logExactDate && logFromDate ? logFromDate : undefined,
+        toDate: !logExactDate && logToDate ? logToDate : undefined,
+        search: debouncedLogSearch || undefined,
+        page: logPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setLogsPageData(res);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری گزارش گردش انبار', 'error');
+    } finally {
+      setLogsLoading(false);
+    }
+  }, [logExactDate, logFromDate, logToDate, debouncedLogSearch, logPage, showToast]);
+
+  // Initial mount: only lightweight overview, taxonomy, and settings
   useEffect(() => {
-    void loadAllAdminData();
-  }, [loadAllAdminData]);
+    let active = true;
+    (async () => {
+      setLoading(true);
+      try {
+        await fetchOverviewAndTaxonomy();
+      } catch (err) {
+        if (active) {
+          showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پنل مدیریت', 'error');
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchOverviewAndTaxonomy, showToast]);
+
+  // Reset pages on filter/search changes
+  useEffect(() => {
+    setProdPage(1);
+  }, [debouncedProdSearch, prodStockFilter, prodSortBy, prodSortDir]);
+
+  useEffect(() => {
+    setOrderPage(1);
+  }, [debouncedOrderSearch, orderStatusFilter]);
+
+  useEffect(() => {
+    setUserPage(1);
+  }, [debouncedUserSearch, userRoleFilter]);
+
+  useEffect(() => {
+    setReviewPage(1);
+  }, [reviewStatusFilter, reviewRatingBand, reviewSort, debouncedReviewSearch]);
+
+  useEffect(() => {
+    setSupportPage(1);
+  }, [supportStatusFilter, debouncedSupportSearch]);
+
+  useEffect(() => {
+    setLogPage(1);
+  }, [logExactDate, logFromDate, logToDate, debouncedLogSearch]);
+
+  // On-demand section loading
+  useEffect(() => {
+    if (section === 'products') void fetchProductsSection();
+  }, [section, fetchProductsSection]);
+
+  useEffect(() => {
+    if (section === 'coupons') void fetchCouponsSection();
+  }, [section, fetchCouponsSection]);
+
+  useEffect(() => {
+    if (section === 'campaigns') void fetchCampaignsSection();
+  }, [section, fetchCampaignsSection]);
+
+  useEffect(() => {
+    if (section === 'orders') void fetchOrdersSection();
+  }, [section, fetchOrdersSection]);
+
+  useEffect(() => {
+    if (section === 'users') void fetchUsersSection();
+  }, [section, fetchUsersSection]);
+
+  useEffect(() => {
+    if (section === 'reviews') void fetchReviewsSection();
+  }, [section, fetchReviewsSection]);
+
+  useEffect(() => {
+    if (section === 'messages') void fetchSupportSection();
+  }, [section, fetchSupportSection]);
+
+  useEffect(() => {
+    if (section === 'logs') void fetchLogsSection();
+  }, [section, fetchLogsSection]);
+
+  const toggleProductSort = (field: AdminProductSortField) => {
+    if (prodSortBy === field) {
+      setProdSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+    } else {
+      setProdSortBy(field);
+      setProdSortDir(field === 'title' || field === 'sku' || field === 'category' ? 'asc' : 'desc');
+    }
+  };
 
   const specsByType = useMemo(() => {
     const map: Record<SpecOptionType, string[]> = {
@@ -494,7 +893,11 @@ export const AdminPanel: React.FC = () => {
         showToast('محصول جدید به فروشگاه اضافه شد', 'success');
       }
       setProductModalOpen(false);
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([
+        refreshOverviewCounts(),
+        refreshProducts(),
+        section === 'products' ? fetchProductsSection() : Promise.resolve(),
+      ]);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ذخیره محصول', 'error');
     }
@@ -503,7 +906,7 @@ export const AdminPanel: React.FC = () => {
   const handleDeleteProduct = async (p: Product) => {
     try {
       await api.deleteAdminProduct(p.id);
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([refreshOverviewCounts(), refreshProducts(), fetchProductsSection()]);
       showToast(`محصول «${p.title}» حذف شد`, 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در حذف محصول', 'error');
@@ -513,7 +916,7 @@ export const AdminPanel: React.FC = () => {
   const handleToggleProductActive = async (p: Product) => {
     try {
       await api.updateAdminProduct(p.id, { isActive: !p.isActive });
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([refreshOverviewCounts(), refreshProducts(), fetchProductsSection()]);
       showToast(p.isActive ? `محصول «${p.title}» مخفی شد` : `محصول «${p.title}» فعال شد`, 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در تغییر وضعیت محصول', 'error');
@@ -534,7 +937,7 @@ export const AdminPanel: React.FC = () => {
       setCatName('');
       setCatPrefix('');
       setCatDesc('');
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
       showToast('دسته‌بندی جدید اضافه شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ثبت دسته‌بندی', 'error');
@@ -547,7 +950,7 @@ export const AdminPanel: React.FC = () => {
       await api.createAdminBrand({ name: brandName, skuCode: brandSkuCode });
       setBrandName('');
       setBrandSkuCode('');
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
       showToast('برند جدید به لیست برندها اضافه شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ثبت برند', 'error');
@@ -559,7 +962,7 @@ export const AdminPanel: React.FC = () => {
     try {
       await api.createAdminSpecOption({ specType, value: specValue });
       setSpecValue('');
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
       showToast('مقدار استاندارد به مشخصات اضافه شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ثبت ویژگی', 'error');
@@ -577,6 +980,7 @@ export const AdminPanel: React.FC = () => {
         minOrderAmount: Number(couponMinOrder) || 0,
         maxDiscountAmount: couponMaxDiscount ? Number(couponMaxDiscount) : null,
         usageLimit: couponUsageLimit ? Number(couponUsageLimit) : null,
+        perUserLimit: couponPerUserLimit ? Number(couponPerUserLimit) : null,
         expiresAt: couponExpiresAt ? new Date(couponExpiresAt).toISOString() : null,
       });
       setCouponCode('');
@@ -584,8 +988,9 @@ export const AdminPanel: React.FC = () => {
       setCouponMinOrder('0');
       setCouponMaxDiscount('');
       setCouponUsageLimit('');
+      setCouponPerUserLimit('');
       setCouponExpiresAt('');
-      await loadAllAdminData();
+      await fetchCouponsSection();
       showToast('کد تخفیف جدید ساخته شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ساخت کد تخفیف', 'error');
@@ -639,8 +1044,9 @@ export const AdminPanel: React.FC = () => {
       return;
     }
 
+    const catalogList = campaignCatalog.length > 0 ? campaignCatalog : products;
     for (const item of selectedItems) {
-      const prod = products.find((p) => p.id === item.productId);
+      const prod = catalogList.find((p) => p.id === item.productId);
       if (!prod || !Number.isFinite(item.flashPrice) || item.flashPrice <= 0 || item.flashPrice >= prod.price) {
         showToast(
           `قیمت ویژه «${prod?.title || item.productId}» باید کمتر از قیمت اصلی محصول باشد`,
@@ -662,7 +1068,7 @@ export const AdminPanel: React.FC = () => {
       setCampTitle('');
       setCampDesc('');
       setCampSelection({});
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([fetchCampaignsSection(), refreshProducts()]);
       showToast('جشنواره تخفیف گروهی زمان‌دار با موفقیت ایجاد شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ایجاد جشنواره تخفیف', 'error');
@@ -689,7 +1095,10 @@ export const AdminPanel: React.FC = () => {
       setNewUsername('');
       setNewEmail('');
       setNewPassword('');
-      await loadAllAdminData();
+      await Promise.all([
+        refreshOverviewCounts(),
+        section === 'users' ? fetchUsersSection() : Promise.resolve(),
+      ]);
       showToast('حساب کاربری جدید با موفقیت ایجاد شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ایجاد کاربر', 'error');
@@ -699,7 +1108,7 @@ export const AdminPanel: React.FC = () => {
   const handleUpdateUserRole = async (userId: number, role: UserRole) => {
     try {
       await api.updateAdminUser(userId, { role });
-      await loadAllAdminData();
+      await fetchUsersSection();
       showToast('نقش کاربر به‌روزرسانی شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در تغییر نقش', 'error');
@@ -709,7 +1118,7 @@ export const AdminPanel: React.FC = () => {
   const handleToggleUserActive = async (target: UserProfile) => {
     try {
       await api.updateAdminUser(target.id, { isActive: !target.isActive });
-      await loadAllAdminData();
+      await fetchUsersSection();
       showToast(
         target.isActive ? 'حساب کاربری غیرفعال شد' : 'حساب کاربری فعال شد',
         'info'
@@ -746,7 +1155,7 @@ export const AdminPanel: React.FC = () => {
         status,
         trackingCode: orderTrackingDrafts[orderId] ?? '',
       });
-      await loadAllAdminData();
+      await Promise.all([fetchOrdersSection(), refreshOverviewCounts()]);
       showToast('وضعیت سفارش به‌روزرسانی شد', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در تغییر وضعیت سفارش', 'error');
@@ -759,18 +1168,25 @@ export const AdminPanel: React.FC = () => {
         status: order.status,
         trackingCode: orderTrackingDrafts[order.id] ?? '',
       });
-      await loadAllAdminData();
+      await fetchOrdersSection();
       showToast(`کد رهگیری سفارش ${order.orderNumber} ذخیره شد`, 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در ذخیره کد رهگیری', 'error');
     }
   };
 
-  const handleToggleReviewApproval = async (rev: Review) => {
+  const handleModerateReview = async (rev: Review, moderationStatus: ReviewModerationStatus) => {
     try {
-      await api.moderateAdminReview(rev.id, !rev.isApproved);
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
-      showToast(rev.isApproved ? 'نظر مخفی شد' : 'نظر تایید و منتشر شد', 'info');
+      await api.moderateAdminReview(rev.id, moderationStatus);
+      await Promise.all([fetchReviewsSection(), refreshOverviewCounts(), refreshProducts()]);
+      showToast(
+        moderationStatus === 'approved'
+          ? 'دیدگاه تایید و در صفحه محصول منتشر شد'
+          : moderationStatus === 'rejected'
+          ? 'دیدگاه رد شد و در فروشگاه نمایش داده نمی‌شود'
+          : 'وضعیت دیدگاه به در انتظار بررسی برگشت',
+        moderationStatus === 'approved' ? 'success' : 'info'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در مدیریت نظر', 'error');
     }
@@ -779,7 +1195,7 @@ export const AdminPanel: React.FC = () => {
   const handleDeleteReview = async (rev: Review) => {
     try {
       await api.deleteAdminReview(rev.id);
-      await Promise.all([loadAllAdminData(), refreshProducts()]);
+      await Promise.all([fetchReviewsSection(), refreshOverviewCounts(), refreshProducts()]);
       showToast('نظر حذف شد', 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در حذف نظر', 'error');
@@ -808,7 +1224,27 @@ export const AdminPanel: React.FC = () => {
     setStoreConfig({ ...storeConfig, enabledLocales: next });
   };
 
-  const unreadMessagesCount = messages.filter((m) => m.status === 'new').length;
+  const handleReplyTicket = async (ticketId: number) => {
+    const draft = (replyDrafts[ticketId] || '').trim();
+    if (!draft) {
+      showToast('متن پاسخ پشتیبانی را بنویسید', 'error');
+      return;
+    }
+    setReplyingTicketId(ticketId);
+    try {
+      await api.replyAdminSupportTicket(ticketId, draft);
+      await Promise.all([fetchSupportSection(), refreshOverviewCounts()]);
+      showToast('پاسخ پشتیبانی ثبت شد و در حساب کاربری مشتری نمایش داده می‌شود', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در ثبت پاسخ', 'error');
+    } finally {
+      setReplyingTicketId(null);
+    }
+  };
+
+  const unreadMessagesCount =
+    (overview?.openSupportTickets ?? 0) + (overview?.unreadContactMessages ?? 0);
+  const pendingReviewsCount = overview?.pendingReviews ?? 0;
 
   const navItems: Array<{ id: AdminSection; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'نمای کلی و داشبورد فروش', icon: <BarChart3 className="w-4 h-4" /> },
@@ -818,10 +1254,20 @@ export const AdminPanel: React.FC = () => {
     { id: 'campaigns', label: 'تخفیف‌های گروهی زمان‌دار', icon: <Flame className="w-4 h-4" /> },
     { id: 'orders', label: 'مدیریت سفارش‌ها', icon: <ClipboardList className="w-4 h-4" /> },
     { id: 'users', label: 'کاربران و نقش‌ها', icon: <Users className="w-4 h-4" /> },
-    { id: 'reviews', label: 'مدیریت نظرات', icon: <MessageSquare className="w-4 h-4" /> },
+    {
+      id: 'reviews',
+      label:
+        pendingReviewsCount > 0
+          ? `مدیریت نظرات (${formatNumber(pendingReviewsCount, locale)})`
+          : 'مدیریت نظرات',
+      icon: <MessageSquare className="w-4 h-4" />,
+    },
     {
       id: 'messages',
-      label: unreadMessagesCount > 0 ? `پیام‌های مشتریان (${unreadMessagesCount})` : 'پیام‌های مشتریان',
+      label:
+        unreadMessagesCount > 0
+          ? `پیام‌های پشتیبانی (${formatNumber(unreadMessagesCount, locale)})`
+          : 'پیام‌های پشتیبانی',
       icon: <Inbox className="w-4 h-4" />,
     },
     { id: 'logs', label: 'گزارش گردش انبار', icon: <History className="w-4 h-4" /> },
@@ -838,18 +1284,31 @@ export const AdminPanel: React.FC = () => {
   };
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <main className="w-full min-h-screen px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
         {/* Sidebar */}
-        <aside className="lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-4 space-y-2 lg:sticky lg:top-24">
-          <div className="px-3 py-2 border-b border-slate-100 mb-2">
-            <div className="flex items-center gap-2 text-blue-700 font-extrabold text-base">
-              <ShieldCheck className="w-5 h-5" />
-              <span>پنل مدیریت کل</span>
+        <aside className="bg-white border border-slate-200 rounded-2xl p-4 space-y-2 lg:sticky lg:top-6 min-w-0">
+          <div className="px-3 py-2 border-b border-slate-100 mb-2 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2 text-blue-700 font-extrabold text-base">
+                  <ShieldCheck className="w-5 h-5" />
+                  <span>پنل مدیریت کل</span>
+                </div>
+                <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  {currentUser?.fullName} · مدیر سیستم
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {currentUser?.fullName} · مدیر سیستم
-            </p>
+
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'home' })}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-xs font-semibold text-slate-700 inline-flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <ArrowRight className="w-3.5 h-3.5" />
+              <span>بازگشت به فروشگاه / صفحه اصلی</span>
+            </button>
           </div>
 
           <nav
@@ -861,21 +1320,21 @@ export const AdminPanel: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-colors whitespace-nowrap shrink-0 ${
+                className={`lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 text-start transition-colors whitespace-nowrap lg:whitespace-normal shrink-0 ${
                   section === item.id
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {item.icon}
-                <span>{item.label}</span>
+                <span className="shrink-0">{item.icon}</span>
+                <span className="min-w-0 leading-snug">{item.label}</span>
               </button>
             ))}
           </nav>
         </aside>
 
         {/* Main Workspace */}
-        <section className="lg:col-span-9 space-y-6">
+        <section className="min-w-0 space-y-6">
           {loading ? (
             <div className="bg-white border border-slate-200 rounded-2xl h-96 animate-pulse" />
           ) : section === 'overview' && overview ? (
@@ -1219,129 +1678,298 @@ export const AdminPanel: React.FC = () => {
             </div>
           ) : section === 'products' ? (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">مدیریت کاتالوگ محصولات</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    افزودن با لیست استاندارد برند/ویژگی، تولید خودکار SKU، کپی سریع و خروجی CSV
-                  </p>
+              <div className="p-5 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">مدیریت کاتالوگ محصولات</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      جستجو، مرتب‌سازی روی سرستون‌های جدول، فیلتر موجودی و مدیریت کامل کالاها ({formatNumber(productsPageData.total, locale)} کالا)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCsv(
+                          'avatech-products.csv',
+                          ['SKU', 'Title', 'Category', 'Brand', 'Price', 'DiscountPrice', 'Stock', 'Shelf', 'Active'],
+                          products.map((p) => [
+                            p.sku,
+                            p.title,
+                            p.category,
+                            p.brand,
+                            p.price,
+                            p.discountPrice ?? '',
+                            p.stock,
+                            p.warehouseLocation,
+                            p.isActive ? 'Yes' : 'No',
+                          ])
+                        )
+                      }
+                      className="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 whitespace-nowrap"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>خروجی CSV صفحه</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openCreateProduct}
+                      className="px-4 py-2.5 rounded-lg bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-blue-800 whitespace-nowrap"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>محصول جدید</span>
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadCsv(
-                        'avatech-products.csv',
-                        ['SKU', 'Title', 'Category', 'Brand', 'Price', 'DiscountPrice', 'Stock', 'Shelf', 'Active'],
-                        products.map((p) => [
-                          p.sku,
-                          p.title,
-                          p.category,
-                          p.brand,
-                          p.price,
-                          p.discountPrice ?? '',
-                          p.stock,
-                          p.warehouseLocation,
-                          p.isActive ? 'Yes' : 'No',
-                        ])
-                      )
-                    }
-                    className="px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50 whitespace-nowrap"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>خروجی CSV</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openCreateProduct}
-                    className="px-4 py-2.5 rounded-lg bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-blue-800 whitespace-nowrap"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>محصول جدید</span>
-                  </button>
+
+                {/* Search & Stock Filter Bar */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-6 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      aria-label="جستجو در محصولات"
+                      value={prodSearch}
+                      onChange={(e) => setProdSearch(e.target.value)}
+                      placeholder="جستجو بر اساس عنوان، SKU، برند، دسته‌بندی یا کد قفسه..."
+                      className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-3">
+                    <select
+                      aria-label="فیلتر موجودی محصولات"
+                      value={prodStockFilter}
+                      onChange={(e) => setProdStockFilter(e.target.value as AdminStockFilter)}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    >
+                      <option value="all">همه وضعیت‌های موجودی</option>
+                      <option value="in_stock">فقط کالاهای موجود</option>
+                      <option value="low">کم‌موجود (در آستانه اتمام)</option>
+                      <option value="out">ناموجود (موجودی صفر)</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-3 flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleProductSort('createdAt')}
+                      className={`px-3 py-2 text-xs rounded-lg border inline-flex items-center gap-1.5 ${
+                        prodSortBy === 'createdAt'
+                          ? 'border-blue-600 bg-blue-50 text-blue-800 font-semibold'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span>ترتیب ثبت</span>
+                      {prodSortBy === 'createdAt' ? (
+                        prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5" /> : <ArrowDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ArrowUpDown className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-right">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">محصول</th>
-                      <th className="py-3 px-4 font-semibold">دسته / برند</th>
-                      <th className="py-3 px-4 font-semibold">قیمت فروش</th>
-                      <th className="py-3 px-4 font-semibold">موجودی</th>
-                      <th className="py-3 px-4 font-semibold">وضعیت</th>
-                      <th className="py-3 px-4 font-semibold">عملیات</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {products.map((p) => (
-                      <tr key={p.id} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-slate-900">{p.title}</div>
-                          <div className="font-mono text-xs text-slate-400">
-                            {p.sku} · قفسه {p.warehouseLocation}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-xs text-slate-600">
-                          {getCategoryLabel(p.category, taxonomyCategories)} · {p.brand}
-                        </td>
-                        <td className="py-3 px-4 text-xs font-bold tabular-nums text-slate-900">
-                          {formatPrice(p.discountPrice ?? p.price, locale)}
-                        </td>
-                        <td className="py-3 px-4 text-xs font-semibold tabular-nums">
-                          {formatNumber(p.stock, locale)} عدد
-                        </td>
-                        <td className="py-3 px-4 text-xs">
+              {productsLoading ? (
+                <div className="p-8 space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-11 bg-slate-100 rounded-lg animate-pulse" />
+                  ))}
+                </div>
+              ) : products.length === 0 ? (
+                <div className="p-10 text-center space-y-2">
+                  <p className="text-sm text-slate-500">محصولی با این فیلتر یا جستجو پیدا نشد.</p>
+                  {(prodSearch || prodStockFilter !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProdSearch('');
+                        setProdStockFilter('all');
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      پاک‌کردن فیلترها
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-right">
+                    <thead className="bg-slate-50 text-xs text-slate-600 border-b border-slate-200">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">
                           <button
                             type="button"
-                            onClick={() => void handleToggleProductActive(p)}
-                            className={`px-2.5 py-1 rounded-md border font-medium inline-flex items-center gap-1 ${
-                              p.isActive
-                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                : 'border-slate-200 bg-slate-100 text-slate-500'
-                            }`}
+                            onClick={() => toggleProductSort('title')}
+                            className="inline-flex items-center gap-1 hover:text-blue-700"
                           >
-                            {p.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                            <span>{p.isActive ? 'فعال' : 'مخفی'}</span>
+                            <span>محصول</span>
+                            {prodSortBy === 'title' ? (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-700" />
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                            )}
                           </button>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openEditProduct(p)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
-                              title="ویرایش"
-                              aria-label={`ویرایش ${p.title}`}
-                            >
-                              <Edit3 className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => openDuplicateProduct(p)}
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
-                              title="کپی محصول"
-                              aria-label={`کپی ${p.title}`}
-                            >
-                              <Copy className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteProduct(p)}
-                              className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
-                              title="حذف"
-                              aria-label={`حذف ${p.title}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </td>
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSort('sku')}
+                            className="mr-2 text-[11px] text-slate-400 hover:text-blue-700 inline-flex items-center gap-0.5"
+                          >
+                            <span>(SKU)</span>
+                            {prodSortBy === 'sku' && (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3 h-3 text-blue-700" /> : <ArrowDown className="w-3 h-3 text-blue-700" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSort('category')}
+                            className="inline-flex items-center gap-1 hover:text-blue-700"
+                          >
+                            <span>دسته / برند</span>
+                            {prodSortBy === 'category' ? (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-700" />
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSort('price')}
+                            className="inline-flex items-center gap-1 hover:text-blue-700"
+                          >
+                            <span>قیمت فروش</span>
+                            {prodSortBy === 'price' ? (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-700" />
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSort('stock')}
+                            className="inline-flex items-center gap-1 hover:text-blue-700"
+                          >
+                            <span>موجودی</span>
+                            {prodSortBy === 'stock' ? (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-700" />
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 font-semibold">
+                          <button
+                            type="button"
+                            onClick={() => toggleProductSort('rating')}
+                            className="inline-flex items-center gap-1 hover:text-blue-700"
+                          >
+                            <span>امتیاز</span>
+                            {prodSortBy === 'rating' ? (
+                              prodSortDir === 'asc' ? <ArrowUp className="w-3.5 h-3.5 text-blue-700" /> : <ArrowDown className="w-3.5 h-3.5 text-blue-700" />
+                            ) : (
+                              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
+                            )}
+                          </button>
+                        </th>
+                        <th className="py-3 px-4 font-semibold">وضعیت</th>
+                        <th className="py-3 px-4 font-semibold">عملیات</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {products.map((p) => (
+                        <tr key={p.id} className="hover:bg-slate-50/60">
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-slate-900">{p.title}</div>
+                            <div className="font-mono text-xs text-slate-400">
+                              {p.sku} · قفسه {p.warehouseLocation}
+                            </div>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-600">
+                            {getCategoryLabel(p.category, taxonomyCategories)} · {p.brand}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-bold tabular-nums text-slate-900">
+                            {formatPrice(p.discountPrice ?? p.price, locale)}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-semibold tabular-nums">
+                            <span
+                              className={
+                                p.stock === 0
+                                  ? 'text-red-600'
+                                  : p.stock <= p.lowStockThreshold
+                                  ? 'text-amber-700'
+                                  : 'text-slate-900'
+                              }
+                            >
+                              {formatNumber(p.stock, locale)} عدد
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs tabular-nums text-slate-700">
+                            {p.reviewCount > 0 ? `${p.ratingAvg.toFixed(1)} (${formatNumber(p.reviewCount, locale)})` : '—'}
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => void handleToggleProductActive(p)}
+                              className={`px-2.5 py-1 rounded-md border font-medium inline-flex items-center gap-1 ${
+                                p.isActive
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-slate-100 text-slate-500'
+                              }`}
+                            >
+                              {p.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                              <span>{p.isActive ? 'فعال' : 'مخفی'}</span>
+                            </button>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditProduct(p)}
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+                                title="ویرایش"
+                                aria-label={`ویرایش ${p.title}`}
+                              >
+                                <Edit3 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openDuplicateProduct(p)}
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+                                title="کپی محصول"
+                                aria-label={`کپی ${p.title}`}
+                              >
+                                <Copy className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteProduct(p)}
+                                className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                                title="حذف"
+                                aria-label={`حذف ${p.title}`}
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <PaginationControls
+                page={productsPageData.page}
+                totalPages={productsPageData.totalPages}
+                total={productsPageData.total}
+                locale={locale}
+                onPageChange={setProdPage}
+              />
             </div>
           ) : section === 'taxonomy' ? (
             <div className="space-y-6">
@@ -1431,7 +2059,7 @@ export const AdminPanel: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             await api.toggleAdminCategory(c.id, !c.isActive);
-                            await Promise.all([loadAllAdminData(), refreshProducts()]);
+                            await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
                           }}
                           className={`px-2.5 py-1 rounded-md border ${
                             c.isActive
@@ -1445,7 +2073,7 @@ export const AdminPanel: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             await api.deleteAdminCategory(c.id);
-                            await Promise.all([loadAllAdminData(), refreshProducts()]);
+                            await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
                             showToast('دسته‌بندی حذف شد', 'info');
                           }}
                           className="p-1 text-red-600 hover:bg-red-50 rounded"
@@ -1524,7 +2152,7 @@ export const AdminPanel: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             await api.toggleAdminBrand(b.id, !b.isActive);
-                            await Promise.all([loadAllAdminData(), refreshProducts()]);
+                            await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
                           }}
                           className={`px-2 py-0.5 rounded text-[11px] ${
                             b.isActive ? 'text-emerald-700 bg-emerald-50' : 'text-slate-400 bg-slate-100'
@@ -1536,7 +2164,7 @@ export const AdminPanel: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             await api.deleteAdminBrand(b.id);
-                            await Promise.all([loadAllAdminData(), refreshProducts()]);
+                            await Promise.all([fetchOverviewAndTaxonomy(), refreshProducts()]);
                           }}
                           className="p-1 text-red-600 hover:bg-red-50 rounded"
                           aria-label={`حذف برند ${b.name}`}
@@ -1620,7 +2248,7 @@ export const AdminPanel: React.FC = () => {
                                 type="button"
                                 onClick={async () => {
                                   await api.deleteAdminSpecOption(opt.id);
-                                  await loadAllAdminData();
+                                  await fetchOverviewAndTaxonomy();
                                 }}
                                 className="text-slate-400 hover:text-red-600 p-1"
                                 aria-label={`حذف ${opt.value}`}
@@ -1696,7 +2324,7 @@ export const AdminPanel: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                   <div>
                     <label htmlFor="cpn-min" className="block text-xs text-slate-600 mb-1">
                       حداقل سبد (تومان)
@@ -1726,7 +2354,7 @@ export const AdminPanel: React.FC = () => {
                   </div>
                   <div>
                     <label htmlFor="cpn-limit" className="block text-xs text-slate-600 mb-1">
-                      ظرفیت تعداد استفاده
+                      ظرفیت کل استفاده (همه اعضا)
                     </label>
                     <input
                       id="cpn-limit"
@@ -1735,6 +2363,20 @@ export const AdminPanel: React.FC = () => {
                       placeholder="نامحدود"
                       value={couponUsageLimit}
                       onChange={(e) => setCouponUsageLimit(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="cpn-per-user" className="block text-xs text-slate-600 mb-1">
+                      سقف مجاز برای هر کاربر
+                    </label>
+                    <input
+                      id="cpn-per-user"
+                      type="number"
+                      min={1}
+                      placeholder="نامحدود (مثلاً ۱)"
+                      value={couponPerUserLimit}
+                      onChange={(e) => setCouponPerUserLimit(e.target.value)}
                       className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg tabular-nums"
                     />
                   </div>
@@ -1782,11 +2424,14 @@ export const AdminPanel: React.FC = () => {
                             {cpn.discountType === 'percent'
                               ? `${formatNumber(cpn.discountValue, locale)}٪ تخفیف`
                               : `${formatPrice(cpn.discountValue, locale)} تخفیف`}{' '}
-                            · حداقل سبد: {formatPrice(cpn.minOrderAmount, locale)} · مصرف‌شده:{' '}
+                            · حداقل سبد: {formatPrice(cpn.minOrderAmount, locale)} · مصرف کل:{' '}
                             {formatNumber(cpn.usedCount, locale)}
                             {cpn.usageLimit !== null
                               ? ` از ${formatNumber(cpn.usageLimit, locale)}`
-                              : ''}
+                              : ' (نامحدود)'}
+                            {cpn.perUserLimit !== null
+                              ? ` · سقف هر نفر: ${formatNumber(cpn.perUserLimit, locale)} بار`
+                              : ' · هر نفر نامحدود'}
                           </div>
                         </div>
 
@@ -1795,7 +2440,7 @@ export const AdminPanel: React.FC = () => {
                             type="button"
                             onClick={async () => {
                               await api.toggleAdminCoupon(cpn.id, !cpn.isActive);
-                              await loadAllAdminData();
+                              await fetchCouponsSection();
                             }}
                             className={`px-3 py-1.5 rounded-lg border font-medium ${
                               cpn.isActive
@@ -1809,7 +2454,7 @@ export const AdminPanel: React.FC = () => {
                             type="button"
                             onClick={async () => {
                               await api.deleteAdminCoupon(cpn.id);
-                              await loadAllAdminData();
+                              await fetchCouponsSection();
                               showToast('کد تخفیف حذف شد', 'info');
                             }}
                             className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
@@ -1915,7 +2560,7 @@ export const AdminPanel: React.FC = () => {
                     انتخاب گروهی محصولات و قیمت تخفیف‌خورده ({formatNumber(Object.values(campSelection).filter((x) => x.selected).length, locale)} کالا انتخاب شده)
                   </div>
                   <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 max-h-72 overflow-y-auto">
-                    {products
+                    {(campaignCatalog.length > 0 ? campaignCatalog : products)
                       .filter((p) => p.isActive)
                       .map((p) => {
                         const sel = campSelection[p.id];
@@ -2024,7 +2669,7 @@ export const AdminPanel: React.FC = () => {
                               type="button"
                               onClick={async () => {
                                 await api.toggleAdminCampaign(camp.id, !camp.isActive);
-                                await Promise.all([loadAllAdminData(), refreshProducts()]);
+                                await Promise.all([fetchCampaignsSection(), refreshProducts()]);
                               }}
                               className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${
                                 camp.isActive
@@ -2038,7 +2683,7 @@ export const AdminPanel: React.FC = () => {
                               type="button"
                               onClick={async () => {
                                 await api.deleteAdminCampaign(camp.id);
-                                await Promise.all([loadAllAdminData(), refreshProducts()]);
+                                await Promise.all([fetchCampaignsSection(), refreshProducts()]);
                                 showToast('جشنواره تخفیف حذف شد', 'info');
                               }}
                               className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
@@ -2078,405 +2723,977 @@ export const AdminPanel: React.FC = () => {
               </div>
             </div>
           ) : section === 'messages' ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-bold text-slate-900">صندوق پیام‌های مشتریان (/contact)</h2>
-              {messages.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">پیامی دریافت نشده است.</p>
-              ) : (
-                <div className="space-y-3">
-                  {messages.map((m) => (
-                    <div
-                      key={m.id}
-                      className={`border rounded-xl p-4 space-y-2 ${
-                        m.status === 'new' ? 'border-blue-200 bg-blue-50/40' : 'border-slate-200'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">{m.subject}</div>
-                          <div className="text-xs text-slate-500">
-                            {m.name} · {m.email}
-                            {m.phone ? ` · ${m.phone}` : ''} · {formatDate(m.createdAt, locale)}
+            <div className="space-y-6">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-bold text-slate-900">
+                        تیکت‌ها و پیام‌های پشتیبانی کاربران
+                      </h2>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        کاربران ثبت‌نام‌شده از بخش «تماس با ما» پیام ارسال می‌کنند و پاسخ شما مستقیم در
+                        حساب کاربری آن‌ها ذخیره می‌شود.
+                      </p>
+                    </div>
+                    <span className="shrink-0 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
+                      {formatNumber(supportPageData.total, locale)} تیکت
+                    </span>
+                  </div>
+
+                  {/* Support Filter & Search */}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                    <div className="sm:col-span-7 relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        type="search"
+                        aria-label="جستجو در تیکت‌های پشتیبانی"
+                        value={supportSearch}
+                        onChange={(e) => setSupportSearch(e.target.value)}
+                        placeholder="جستجو بر اساس نام کاربری، ایمیل، موبایل، نام، موضوع یا متن پیام..."
+                        className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                      />
+                    </div>
+                    <div className="sm:col-span-5">
+                      <select
+                        aria-label="فیلتر وضعیت تیکت‌های پشتیبانی"
+                        value={supportStatusFilter}
+                        onChange={(e) =>
+                          setSupportStatusFilter(e.target.value as 'open' | 'answered' | 'all')
+                        }
+                        className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
+                      >
+                        <option value="open">فقط تیکت‌های بی‌پاسخ (در انتظار بررسی)</option>
+                        <option value="answered">تیکت‌های پاسخ‌داده‌شده</option>
+                        <option value="all">همه تیکت‌ها</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-5 sm:p-6">
+                  {supportLoading ? (
+                    <div className="space-y-3">
+                      {Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="h-28 bg-slate-100 rounded-xl animate-pulse" />
+                      ))}
+                    </div>
+                  ) : supportTickets.length === 0 ? (
+                    <div className="text-center py-8 space-y-2">
+                      <p className="text-sm text-slate-500">
+                        {supportSearch
+                          ? 'تیکتی مطابق جستجوی شما پیدا نشد.'
+                          : supportStatusFilter === 'open'
+                          ? 'در حال حاضر تیکت بی‌پاسخی وجود ندارد.'
+                          : 'هنوز پیام پشتیبانی ثبت نشده است.'}
+                      </p>
+                      {(supportSearch || supportStatusFilter !== 'open') && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSupportSearch('');
+                            setSupportStatusFilter('all');
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          مشاهده همه تیکت‌ها
+                        </button>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {supportTickets.map((tk) => (
+                        <div
+                          key={tk.id}
+                          className={`border rounded-xl p-4 space-y-3 ${
+                            tk.status === 'open'
+                              ? 'border-blue-300 bg-blue-50/40'
+                              : 'border-slate-200 bg-white'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-slate-900">{tk.subject}</span>
+                                <span
+                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                    tk.status === 'open'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-emerald-100 text-emerald-800'
+                                  }`}
+                                >
+                                  {tk.status === 'open' ? 'منتظر پاسخ' : 'پاسخ داده‌شده'}
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-500 mt-0.5">
+                                {tk.userFullName} ({tk.username}) · {tk.userEmail}
+                                {tk.userPhone ? ` · ${tk.userPhone}` : ''} ·{' '}
+                                {formatDate(tk.createdAt, locale)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+                            {tk.message}
+                          </div>
+
+                          {tk.adminReply && (
+                            <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-1">
+                              <div className="text-[11px] font-bold text-emerald-800">
+                                پاسخ ثبت‌شده ({tk.repliedByName || 'پشتیبانی'} ·{' '}
+                                {tk.repliedAt ? formatDate(tk.repliedAt, locale) : ''})
+                              </div>
+                              <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+                                {tk.adminReply}
+                              </p>
+                            </div>
+                          )}
+
+                          <div className="space-y-2 pt-1">
+                            <label
+                              htmlFor={`ticket-reply-${tk.id}`}
+                              className="block text-[11px] font-semibold text-slate-600"
+                            >
+                              {tk.status === 'answered' ? 'ویرایش یا ارسال پاسخ جدید:' : 'ثبت پاسخ پشتیبانی:'}
+                            </label>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <textarea
+                                id={`ticket-reply-${tk.id}`}
+                                rows={2}
+                                value={replyDrafts[tk.id] ?? ''}
+                                onChange={(e) =>
+                                  setReplyDrafts((prev) => ({
+                                    ...prev,
+                                    [tk.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="پاسخ کارشناس پشتیبانی را اینجا بنویسید..."
+                                className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                              />
+                              <button
+                                type="button"
+                                disabled={replyingTicketId === tk.id}
+                                onClick={() => void handleReplyTicket(tk.id)}
+                                className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-xs font-semibold whitespace-nowrap self-start sm:self-end disabled:opacity-50"
+                              >
+                                {replyingTicketId === tk.id ? 'در حال ثبت...' : 'ثبت پاسخ پشتیبانی'}
+                              </button>
+                            </div>
                           </div>
                         </div>
-                        {m.status === 'new' ? (
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await api.markAdminMessageRead(m.id);
-                              await loadAllAdminData();
-                            }}
-                            className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium inline-flex items-center gap-1"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                            <span>علامت‌گذاری خوانده‌شده</span>
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-400">خوانده‌شده</span>
-                        )}
-                      </div>
-                      <p className="text-xs text-slate-700 leading-relaxed">{m.message}</p>
+                      ))}
                     </div>
-                  ))}
+                  )}
+                </div>
+
+                <PaginationControls
+                  page={supportPageData.page}
+                  totalPages={supportPageData.totalPages}
+                  total={supportPageData.total}
+                  locale={locale}
+                  onPageChange={setSupportPage}
+                />
+              </div>
+
+              {messages.length > 0 && (
+                <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
+                  <h3 className="text-base font-bold text-slate-900">
+                    پیام‌های عمومی فرم تماس قدیمی
+                  </h3>
+                  <div className="space-y-3">
+                    {messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`border rounded-xl p-4 space-y-2 ${
+                          m.status === 'new' ? 'border-blue-200 bg-blue-50/40' : 'border-slate-200'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-sm font-bold text-slate-900">{m.subject}</div>
+                            <div className="text-xs text-slate-500">
+                              {m.name} · {m.email}
+                              {m.phone ? ` · ${m.phone}` : ''} · {formatDate(m.createdAt, locale)}
+                            </div>
+                          </div>
+                          {m.status === 'new' ? (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await api.markAdminMessageRead(m.id);
+                                await Promise.all([fetchSupportSection(), refreshOverviewCounts()]);
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium inline-flex items-center gap-1"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              <span>علامت‌گذاری خوانده‌شده</span>
+                            </button>
+                          ) : (
+                            <span className="text-xs text-slate-400">خوانده‌شده</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed">{m.message}</p>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
           ) : section === 'orders' ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-slate-900">مدیریت تمامی سفارش‌ها</h2>
-                {orders.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadCsv(
-                        'avatech-orders.csv',
-                        ['OrderNumber', 'Customer', 'Phone', 'City', 'DeliveryMethod', 'ShippingCost', 'TotalAmount', 'Status', 'TrackingCode', 'CreatedAt'],
-                        orders.map((o) => [
-                          o.orderNumber,
-                          o.customerName,
-                          o.customerPhone,
-                          o.shippingCity,
-                          o.deliveryMethod,
-                          o.shippingCost,
-                          o.totalAmount,
-                          o.status,
-                          o.trackingCode || '',
-                          o.createdAt,
-                        ])
-                      )
-                    }
-                    className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>خروجی CSV سفارش‌ها</span>
-                  </button>
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">مدیریت تمامی سفارش‌ها</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      مرتب‌سازی خودکار از جدیدترین به قدیمی‌ترین سفارش · مجموع:{' '}
+                      {formatNumber(ordersPageData.total, locale)} سفارش
+                    </p>
+                  </div>
+                  {orders.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCsv(
+                          'avatech-orders.csv',
+                          ['OrderNumber', 'Customer', 'Phone', 'City', 'DeliveryMethod', 'ShippingCost', 'TotalAmount', 'Status', 'TrackingCode', 'CreatedAt'],
+                          orders.map((o) => [
+                            o.orderNumber,
+                            o.customerName,
+                            o.customerPhone,
+                            o.shippingCity,
+                            o.deliveryMethod,
+                            o.shippingCost,
+                            o.totalAmount,
+                            o.status,
+                            o.trackingCode || '',
+                            o.createdAt,
+                          ])
+                        )
+                      }
+                      className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>خروجی CSV صفحه</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Search & Order Status Filter */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-8 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      aria-label="جستجو در سفارش‌ها"
+                      value={orderSearch}
+                      onChange={(e) => setOrderSearch(e.target.value)}
+                      placeholder="جستجو با کد سفارش (مثلاً AVA-...)، نام خریدار، شماره تماس، شهر یا کد رهگیری..."
+                      className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <select
+                      aria-label="فیلتر وضعیت سفارش‌ها"
+                      value={orderStatusFilter}
+                      onChange={(e) => setOrderStatusFilter(e.target.value as OrderStatus | 'all')}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
+                    >
+                      <option value="all">همه وضعیت‌های سفارش</option>
+                      {(
+                        [
+                          'pending',
+                          'processing',
+                          'packed',
+                          'shipped',
+                          'delivered',
+                          'cancelled',
+                        ] as OrderStatus[]
+                      ).map((st) => (
+                        <option key={st} value={st}>
+                          {ORDER_STATUS_LABELS[st]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                {ordersLoading ? (
+                  <div className="space-y-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="h-28 bg-slate-100 rounded-xl animate-pulse" />
+                    ))}
+                  </div>
+                ) : orders.length === 0 ? (
+                  <div className="text-center py-8 space-y-2">
+                    <p className="text-sm text-slate-500">سفارشی با این مشخصات پیدا نشد.</p>
+                    {(orderSearch || orderStatusFilter !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOrderSearch('');
+                          setOrderStatusFilter('all');
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        پاک‌کردن فیلترها
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {orders.map((order) => (
+                      <div
+                        key={order.id}
+                        className="border border-slate-200 rounded-xl p-4 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono font-bold text-sm text-slate-900">
+                                {order.orderNumber}
+                              </span>
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                                {order.deliveryMethod === 'in_person' ? 'خرید حضوری' : order.shippingCity}
+                              </span>
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-700">
+                                {ORDER_STATUS_LABELS[order.status]}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-500">
+                              {order.customerName} ({order.customerPhone}) · ارسال:{' '}
+                              {order.shippingCost === 0
+                                ? 'رایگان'
+                                : formatPrice(order.shippingCost, locale)}{' '}
+                              · {formatDate(order.createdAt, locale)}
+                            </div>
+                            <div className="text-xs text-slate-700">
+                              {order.items.map((i) => `${i.productTitle} (×${i.quantity})`).join('، ')}
+                            </div>
+                            {order.couponCode && (
+                              <div className="text-xs text-emerald-700 font-medium">
+                                کد تخفیف: {order.couponCode} (-{formatPrice(order.discountAmount, locale)})
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="text-sm font-extrabold text-slate-900 tabular-nums">
+                            {formatPrice(order.totalAmount, locale)}
+                          </div>
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-1.5 flex-1 min-w-[210px] max-w-sm">
+                            <input
+                              type="text"
+                              dir="ltr"
+                              value={orderTrackingDrafts[order.id] ?? ''}
+                              onChange={(e) =>
+                                setOrderTrackingDrafts((prev) => ({
+                                  ...prev,
+                                  [order.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="کد رهگیری مرسوله (TRK-...)"
+                              className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void handleSaveOrderTracking(order)}
+                              className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1"
+                            >
+                              <Save className="w-3.5 h-3.5" />
+                              <span>ذخیره</span>
+                            </button>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <select
+                              aria-label={`وضعیت سفارش ${order.orderNumber}`}
+                              value={order.status}
+                              onChange={(e) =>
+                                void handleOrderStatusChange(order.id, e.target.value as OrderStatus)
+                              }
+                              className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
+                            >
+                              {(
+                                [
+                                  'pending',
+                                  'processing',
+                                  'packed',
+                                  'shipped',
+                                  'delivered',
+                                  'cancelled',
+                                ] as OrderStatus[]
+                              ).map((st) => (
+                                <option key={st} value={st}>
+                                  {ORDER_STATUS_LABELS[st]}
+                                </option>
+                              ))}
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() => setInvoiceOrder(order)}
+                              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>چاپ فاکتور</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
 
-              {orders.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">سفارشی ثبت نشده است.</p>
-              ) : (
-                <div className="space-y-3">
-                  {orders.map((order) => (
-                    <div
-                      key={order.id}
-                      className="border border-slate-200 rounded-xl p-4 space-y-3"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="font-mono font-bold text-sm text-slate-900">
-                              {order.orderNumber}
-                            </span>
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                              {order.deliveryMethod === 'in_person' ? 'خرید حضوری' : order.shippingCity}
-                            </span>
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {order.customerName} ({order.customerPhone}) · ارسال:{' '}
-                            {order.shippingCost === 0
-                              ? 'رایگان'
-                              : formatPrice(order.shippingCost, locale)}{' '}
-                            · {formatDate(order.createdAt, locale)}
-                          </div>
-                          <div className="text-xs text-slate-700">
-                            {order.items.map((i) => `${i.productTitle} (×${i.quantity})`).join('، ')}
-                          </div>
-                          {order.couponCode && (
-                            <div className="text-xs text-emerald-700 font-medium">
-                              کد تخفیف: {order.couponCode} (-{formatPrice(order.discountAmount, locale)})
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="text-sm font-extrabold text-slate-900 tabular-nums">
-                          {formatPrice(order.totalAmount, locale)}
-                        </div>
-                      </div>
-
-                      <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-1.5 flex-1 min-w-[210px] max-w-sm">
-                          <input
-                            type="text"
-                            dir="ltr"
-                            value={orderTrackingDrafts[order.id] ?? ''}
-                            onChange={(e) =>
-                              setOrderTrackingDrafts((prev) => ({
-                                ...prev,
-                                [order.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="کد رهگیری مرسوله (TRK-...)"
-                            className="flex-1 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg font-mono"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => void handleSaveOrderTracking(order)}
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1"
-                          >
-                            <Save className="w-3.5 h-3.5" />
-                            <span>ذخیره</span>
-                          </button>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2">
-                          <select
-                            aria-label={`وضعیت سفارش ${order.orderNumber}`}
-                            value={order.status}
-                            onChange={(e) =>
-                              void handleOrderStatusChange(order.id, e.target.value as OrderStatus)
-                            }
-                            className="px-3 py-1.5 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
-                          >
-                            {(
-                              [
-                                'pending',
-                                'processing',
-                                'packed',
-                                'shipped',
-                                'delivered',
-                                'cancelled',
-                              ] as OrderStatus[]
-                            ).map((st) => (
-                              <option key={st} value={st}>
-                                {ORDER_STATUS_LABELS[st]}
-                              </option>
-                            ))}
-                          </select>
-
-                          <button
-                            type="button"
-                            onClick={() => setInvoiceOrder(order)}
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5"
-                          >
-                            <FileText className="w-3.5 h-3.5" />
-                            <span>چاپ فاکتور</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <PaginationControls
+                page={ordersPageData.page}
+                totalPages={ordersPageData.totalPages}
+                total={ordersPageData.total}
+                locale={locale}
+                onPageChange={setOrderPage}
+              />
             </div>
           ) : section === 'users' ? (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-bold text-slate-900">مدیریت کاربران و سطوح دسترسی</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    تعریف انباردار، تغییر نقش، مسدودسازی حساب و بازنشانی رمز عبور کاربران
-                  </p>
+              <div className="p-5 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">مدیریت کاربران و سطوح دسترسی</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      جستجو بر اساس ایمیل، نام کاربری، شماره تماس و نام · مجموع:{' '}
+                      {formatNumber(usersPageData.total, locale)} کاربر
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setUserModalOpen(true)}
+                    className="px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-blue-700 whitespace-nowrap"
+                  >
+                    <UserPlus className="w-4 h-4" />
+                    <span>کاربر / انباردار جدید</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setUserModalOpen(true)}
-                  className="px-4 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-blue-700 whitespace-nowrap"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  <span>کاربر / انباردار جدید</span>
-                </button>
-              </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-right">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">نام</th>
-                      <th className="py-3 px-4 font-semibold">نام کاربری / ایمیل</th>
-                      <th className="py-3 px-4 font-semibold">نقش فعلی</th>
-                      <th className="py-3 px-4 font-semibold">وضعیت</th>
-                      <th className="py-3 px-4 font-semibold">عملیات</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="py-3 px-4 font-semibold text-slate-900">{u.fullName}</td>
-                        <td className="py-3 px-4 text-xs text-slate-600 font-mono">
-                          {u.username} · {u.email}
-                        </td>
-                        <td className="py-3 px-4">
-                          <select
-                            aria-label={`نقش کاربر ${u.username}`}
-                            disabled={u.id === currentUser?.id}
-                            value={u.role}
-                            onChange={(e) =>
-                              void handleUpdateUserRole(u.id, e.target.value as UserRole)
-                            }
-                            className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white disabled:opacity-60"
-                          >
-                            <option value="customer">{ROLE_LABELS.customer}</option>
-                            <option value="warehouse_keeper">{ROLE_LABELS.warehouse_keeper}</option>
-                            <option value="admin">{ROLE_LABELS.admin}</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-4 text-xs">
-                          <span
-                            className={
-                              u.isActive ? 'text-emerald-700 font-semibold' : 'text-red-600'
-                            }
-                          >
-                            {u.isActive ? 'فعال' : 'مسدود'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setResetPwUser(u);
-                                setResetPwValue('');
-                              }}
-                              className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1"
-                            >
-                              <KeyRound className="w-3.5 h-3.5" />
-                              <span>تغییر رمز</span>
-                            </button>
-                            <button
-                              type="button"
-                              disabled={u.id === currentUser?.id}
-                              onClick={() => void handleToggleUserActive(u)}
-                              className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
-                            >
-                              {u.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          ) : section === 'reviews' ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-4">
-              <h2 className="text-lg font-bold text-slate-900">مدیریت دیدگاه‌ها و امتیازها</h2>
-              {reviews.length === 0 ? (
-                <p className="text-sm text-slate-500 py-8 text-center">هنوز نظری ثبت نشده است.</p>
-              ) : (
-                <div className="space-y-3">
-                  {reviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className="border border-slate-200 rounded-xl p-4 space-y-2"
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-8 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      aria-label="جستجو در کاربران"
+                      value={userSearch}
+                      onChange={(e) => setUserSearch(e.target.value)}
+                      placeholder="جستجو بر اساس ایمیل، نام کاربری (username)، شماره تماس یا نام کامل..."
+                      className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <select
+                      aria-label="فیلتر نقش کاربران"
+                      value={userRoleFilter}
+                      onChange={(e) => setUserRoleFilter(e.target.value as UserRole | 'all')}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">
-                            {rev.productTitle} —{' '}
-                            <span className="font-normal text-slate-600">{rev.authorName}</span>
-                          </div>
-                          <div className="text-xs text-slate-500">
-                            {formatDate(rev.createdAt, locale)}
-                          </div>
-                        </div>
+                      <option value="all">همه نقش‌های کاربری</option>
+                      <option value="customer">{ROLE_LABELS.customer}</option>
+                      <option value="warehouse_keeper">{ROLE_LABELS.warehouse_keeper}</option>
+                      <option value="admin">{ROLE_LABELS.admin}</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
 
-                        <div className="flex items-center gap-3">
-                          <StarRatingDisplay rating={rev.rating} locale={locale} />
-                          <button
-                            type="button"
-                            onClick={() => void handleToggleReviewApproval(rev)}
-                            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 inline-flex items-center gap-1"
-                          >
-                            {rev.isApproved ? (
-                              <>
-                                <EyeOff className="w-3.5 h-3.5" />
-                                <span>مخفی کردن</span>
-                              </>
-                            ) : (
-                              <>
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>انتشار</span>
-                              </>
-                            )}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDeleteReview(rev)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg border border-red-200"
-                            aria-label="حذف نظر"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                      <p className="text-xs text-slate-700">{rev.comment}</p>
-                    </div>
+              {usersLoading ? (
+                <div className="p-8 space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-11 bg-slate-100 rounded-lg animate-pulse" />
                   ))}
                 </div>
+              ) : users.length === 0 ? (
+                <div className="p-10 text-center space-y-2">
+                  <p className="text-sm text-slate-500">کاربری با این مشخصات پیدا نشد.</p>
+                  {(userSearch || userRoleFilter !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserSearch('');
+                        setUserRoleFilter('all');
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      پاک‌کردن فیلترها
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-right">
+                    <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">نام</th>
+                        <th className="py-3 px-4 font-semibold">نام کاربری / ایمیل</th>
+                        <th className="py-3 px-4 font-semibold">شماره تماس</th>
+                        <th className="py-3 px-4 font-semibold">نقش فعلی</th>
+                        <th className="py-3 px-4 font-semibold">وضعیت</th>
+                        <th className="py-3 px-4 font-semibold">عملیات</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {users.map((u) => (
+                        <tr key={u.id}>
+                          <td className="py-3 px-4 font-semibold text-slate-900">{u.fullName}</td>
+                          <td className="py-3 px-4 text-xs text-slate-600 font-mono">
+                            {u.username} · {u.email}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-600 font-mono" dir="ltr">
+                            {u.phone || '—'}
+                          </td>
+                          <td className="py-3 px-4">
+                            <select
+                              aria-label={`نقش کاربر ${u.username}`}
+                              disabled={u.id === currentUser?.id}
+                              value={u.role}
+                              onChange={(e) =>
+                                void handleUpdateUserRole(u.id, e.target.value as UserRole)
+                              }
+                              className="px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg bg-white disabled:opacity-60"
+                            >
+                              <option value="customer">{ROLE_LABELS.customer}</option>
+                              <option value="warehouse_keeper">{ROLE_LABELS.warehouse_keeper}</option>
+                              <option value="admin">{ROLE_LABELS.admin}</option>
+                            </select>
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <span
+                              className={
+                                u.isActive ? 'text-emerald-700 font-semibold' : 'text-red-600'
+                              }
+                            >
+                              {u.isActive ? 'فعال' : 'مسدود'}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4">
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResetPwUser(u);
+                                  setResetPwValue('');
+                                }}
+                                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-1"
+                              >
+                                <KeyRound className="w-3.5 h-3.5" />
+                                <span>تغییر رمز</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={u.id === currentUser?.id}
+                                onClick={() => void handleToggleUserActive(u)}
+                                className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40"
+                              >
+                                {u.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
+
+              <PaginationControls
+                page={usersPageData.page}
+                totalPages={usersPageData.totalPages}
+                total={usersPageData.total}
+                locale={locale}
+                onPageChange={setUserPage}
+              />
+            </div>
+          ) : section === 'reviews' ? (
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">مدیریت دیدگاه‌ها و امتیازها</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      نظرات مشتریان پیش از تایید ادمین در سایت منتشر نمی‌شوند و به ترتیب جدیدترین برای بررسی نمایش داده می‌شوند.
+                    </p>
+                  </div>
+                  <span className="shrink-0 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
+                    {formatNumber(reviewsPageData.total, locale)} دیدگاه
+                  </span>
+                </div>
+
+                {/* Reviews Filters: Status, Rating Band, Sort, Search */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+                  <div className="lg:col-span-4 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      aria-label="جستجو در دیدگاه‌ها"
+                      value={reviewSearch}
+                      onChange={(e) => setReviewSearch(e.target.value)}
+                      placeholder="جستجو در نام محصول، نویسنده، عنوان یا متن نظر..."
+                      className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                  <div className="lg:col-span-3">
+                    <select
+                      aria-label="فیلتر وضعیت بررسی نظر"
+                      value={reviewStatusFilter}
+                      onChange={(e) =>
+                        setReviewStatusFilter(e.target.value as ReviewModerationStatus | 'all')
+                      }
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
+                    >
+                      <option value="pending">در انتظار بررسی و تایید</option>
+                      <option value="approved">تایید و منتشرشده</option>
+                      <option value="rejected">رد شده</option>
+                      <option value="all">همه دیدگاه‌ها</option>
+                    </select>
+                  </div>
+                  <div className="lg:col-span-2">
+                    <select
+                      aria-label="فیلتر بازه امتیاز ستاره"
+                      value={reviewRatingBand}
+                      onChange={(e) => setReviewRatingBand(e.target.value as AdminReviewRatingBand)}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    >
+                      <option value="all">همه امتیازها</option>
+                      <option value="4-5">۴ تا ۵ ستاره</option>
+                      <option value="3-4">۳ تا ۴ ستاره</option>
+                      <option value="2-3">۲ تا ۳ ستاره</option>
+                      <option value="1-2">۱ تا ۲ ستاره</option>
+                    </select>
+                  </div>
+                  <div className="lg:col-span-3">
+                    <select
+                      aria-label="مرتب‌سازی دیدگاه‌ها"
+                      value={reviewSort}
+                      onChange={(e) => setReviewSort(e.target.value as AdminReviewSortOption)}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    >
+                      <option value="newest">مرتب‌سازی: جدیدترین</option>
+                      <option value="oldest">مرتب‌سازی: قدیمی‌ترین</option>
+                      <option value="rating_desc">بیشترین امتیاز</option>
+                      <option value="rating_asc">کمترین امتیاز</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                {reviewsLoading ? (
+                  <div className="space-y-3">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <div key={i} className="h-24 bg-slate-100 rounded-xl animate-pulse" />
+                    ))}
+                  </div>
+                ) : reviews.length === 0 ? (
+                  <div className="text-center py-8 space-y-2">
+                    <p className="text-sm text-slate-500">
+                      {reviewStatusFilter === 'pending' && !reviewSearch && reviewRatingBand === 'all'
+                        ? 'در حال حاضر دیدگاهی در صف تایید وجود ندارد.'
+                        : 'دیدگاهی با این فیلترها پیدا نشد.'}
+                    </p>
+                    {(reviewSearch || reviewRatingBand !== 'all' || reviewStatusFilter !== 'all') && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReviewSearch('');
+                          setReviewRatingBand('all');
+                          setReviewStatusFilter('all');
+                        }}
+                        className="px-3.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        نمایش همه دیدگاه‌ها
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {reviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className={`border rounded-xl p-4 space-y-2.5 ${
+                          rev.moderationStatus === 'pending'
+                            ? 'border-amber-300 bg-amber-50/30'
+                            : rev.moderationStatus === 'rejected'
+                            ? 'border-red-200 bg-red-50/20'
+                            : 'border-slate-200'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+                              <span>
+                                {rev.productTitle} —{' '}
+                                <span className="font-normal text-slate-600">{rev.authorName}</span>
+                              </span>
+                              <span
+                                className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                  rev.moderationStatus === 'approved'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : rev.moderationStatus === 'rejected'
+                                    ? 'bg-red-100 text-red-700'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {rev.moderationStatus === 'approved'
+                                  ? 'تایید و منتشرشده'
+                                  : rev.moderationStatus === 'rejected'
+                                  ? 'رد شده'
+                                  : 'در انتظار تایید'}
+                              </span>
+                            </div>
+                            <div className="text-xs text-slate-500 mt-0.5">
+                              {formatDate(rev.createdAt, locale)}
+                              {rev.title ? ` · «${rev.title}»` : ''}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <StarRatingDisplay rating={rev.rating} locale={locale} />
+                            {rev.moderationStatus !== 'approved' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleModerateReview(rev, 'approved')}
+                                className="px-2.5 py-1.5 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold inline-flex items-center gap-1"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>تایید و انتشار</span>
+                              </button>
+                            )}
+                            {rev.moderationStatus !== 'rejected' && (
+                              <button
+                                type="button"
+                                onClick={() => void handleModerateReview(rev, 'rejected')}
+                                className="px-2.5 py-1.5 text-xs rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold inline-flex items-center gap-1"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>رد کردن</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteReview(rev)}
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg border border-red-200"
+                              aria-label="حذف نظر"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-700 leading-relaxed">{rev.comment}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <PaginationControls
+                page={reviewsPageData.page}
+                totalPages={reviewsPageData.totalPages}
+                total={reviewsPageData.total}
+                locale={locale}
+                onPageChange={setReviewPage}
+              />
             </div>
           ) : section === 'logs' ? (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-slate-900">گزارش جامع تغییرات موجودی</h2>
-                {logs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      downloadCsv(
-                        'avatech-inventory-logs.csv',
-                        ['Date', 'Product', 'SKU', 'Actor', 'Delta', 'NewStock', 'Reason'],
-                        logs.map((l) => [
-                          l.createdAt,
-                          l.productTitle,
-                          l.productSku,
-                          l.actorName,
-                          l.delta,
-                          l.newStock,
-                          l.reason,
-                        ])
-                      )
-                    }
-                    className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"
-                  >
-                    <Download className="w-4 h-4" />
-                    <span>خروجی CSV گزارش انبار</span>
-                  </button>
-                )}
+              <div className="p-5 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">گزارش جامع تغییرات موجودی</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      فیلتر بر اساس تاریخ دقیق یا بازه زمانی (از تاریخ تا تاریخ) · مجموع:{' '}
+                      {formatNumber(logsPageData.total, locale)} رکورد
+                    </p>
+                  </div>
+                  {logs.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadCsv(
+                          'avatech-inventory-logs.csv',
+                          ['Date', 'Product', 'SKU', 'Actor', 'Delta', 'NewStock', 'Reason'],
+                          logs.map((l) => [
+                            l.createdAt,
+                            l.productTitle,
+                            l.productSku,
+                            l.actorName,
+                            l.delta,
+                            l.newStock,
+                            l.reason,
+                          ])
+                        )
+                      }
+                      className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-50"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>خروجی CSV گزارش انبار</span>
+                    </button>
+                  )}
+                </div>
+
+                {/* Date Filters & Search */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                  <div className="lg:col-span-4 relative">
+                    <label htmlFor="log-search" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      جستجو (محصول، SKU، انجام‌دهنده یا علت)
+                    </label>
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <input
+                        id="log-search"
+                        type="search"
+                        value={logSearch}
+                        onChange={(e) => setLogSearch(e.target.value)}
+                        placeholder="مثلاً: بازگشت موجودی، ASUS، LAP-..."
+                        className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="lg:col-span-3">
+                    <label htmlFor="log-exact-date" className="block text-[11px] font-semibold text-slate-600 mb-1 flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-blue-700" />
+                      <span>فیلتر تاریخ دقیق (یک روز)</span>
+                    </label>
+                    <input
+                      id="log-exact-date"
+                      type="date"
+                      dir="ltr"
+                      value={logExactDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLogExactDate(val);
+                        if (val) {
+                          setLogFromDate('');
+                          setLogToDate('');
+                        }
+                      }}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <label htmlFor="log-from-date" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      از تاریخ (بازه)
+                    </label>
+                    <input
+                      id="log-from-date"
+                      type="date"
+                      dir="ltr"
+                      value={logFromDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLogFromDate(val);
+                        if (val) setLogExactDate('');
+                      }}
+                      className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div className="lg:col-span-2">
+                    <label htmlFor="log-to-date" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      تا تاریخ (بازه)
+                    </label>
+                    <input
+                      id="log-to-date"
+                      type="date"
+                      dir="ltr"
+                      value={logToDate}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setLogToDate(val);
+                        if (val) setLogExactDate('');
+                      }}
+                      className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                    />
+                  </div>
+                  <div className="lg:col-span-1">
+                    {(logExactDate || logFromDate || logToDate || logSearch) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLogExactDate('');
+                          setLogFromDate('');
+                          setLogToDate('');
+                          setLogSearch('');
+                        }}
+                        className="w-full px-2.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        title="حذف فیلتر تاریخ"
+                      >
+                        پاک
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-right">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">تاریخ</th>
-                      <th className="py-3 px-4 font-semibold">محصول</th>
-                      <th className="py-3 px-4 font-semibold">انجام‌دهنده</th>
-                      <th className="py-3 px-4 font-semibold">تغییر</th>
-                      <th className="py-3 px-4 font-semibold">موجودی جدید</th>
-                      <th className="py-3 px-4 font-semibold">علت</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {logs.map((l) => (
-                      <tr key={l.id}>
-                        <td className="py-3 px-4 text-xs text-slate-500">
-                          {formatDate(l.createdAt, locale)}
-                        </td>
-                        <td className="py-3 px-4 text-xs font-semibold text-slate-900">
-                          {l.productTitle}
-                        </td>
-                        <td className="py-3 px-4 text-xs text-slate-600">
-                          {l.actorName} ({ROLE_LABELS[l.actorRole]})
-                        </td>
-                        <td
-                          className={`py-3 px-4 font-mono text-xs font-bold ${
-                            l.delta >= 0 ? 'text-emerald-700' : 'text-red-600'
-                          }`}
-                        >
-                          {l.delta >= 0 ? `+${l.delta}` : l.delta}
-                        </td>
-                        <td className="py-3 px-4 text-xs tabular-nums">
-                          {formatNumber(l.newStock, locale)}
-                        </td>
-                        <td className="py-3 px-4 text-xs text-slate-600">{l.reason}</td>
+
+              {logsLoading ? (
+                <div className="p-8 space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
+                  ))}
+                </div>
+              ) : logs.length === 0 ? (
+                <p className="text-sm text-slate-500 py-10 text-center">
+                  گزارش گردش انباری در این بازه یا جستجو پیدا نشد.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-right">
+                    <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">تاریخ</th>
+                        <th className="py-3 px-4 font-semibold">محصول</th>
+                        <th className="py-3 px-4 font-semibold">انجام‌دهنده</th>
+                        <th className="py-3 px-4 font-semibold">تغییر</th>
+                        <th className="py-3 px-4 font-semibold">موجودی جدید</th>
+                        <th className="py-3 px-4 font-semibold">علت</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {logs.map((l) => (
+                        <tr key={l.id}>
+                          <td className="py-3 px-4 text-xs text-slate-500">
+                            {formatDate(l.createdAt, locale)}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-semibold text-slate-900">
+                            {l.productTitle}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-600">
+                            {l.actorName} ({ROLE_LABELS[l.actorRole]})
+                          </td>
+                          <td
+                            className={`py-3 px-4 font-mono text-xs font-bold ${
+                              l.delta >= 0 ? 'text-emerald-700' : 'text-red-600'
+                            }`}
+                          >
+                            {l.delta >= 0 ? `+${l.delta}` : l.delta}
+                          </td>
+                          <td className="py-3 px-4 text-xs tabular-nums">
+                            {formatNumber(l.newStock, locale)}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-600">{l.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <PaginationControls
+                page={logsPageData.page}
+                totalPages={logsPageData.totalPages}
+                total={logsPageData.total}
+                locale={locale}
+                onPageChange={setLogPage}
+              />
             </div>
           ) : (
             storeConfig && (

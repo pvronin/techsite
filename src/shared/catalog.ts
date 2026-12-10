@@ -252,7 +252,8 @@ export function generateProductSku(input: {
 export function calculateCouponDiscount(
   subtotal: number,
   coupon: Coupon,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  userUsedCount = 0
 ): { valid: boolean; discountAmount: number; error?: string } {
   if (!coupon.isActive) {
     return { valid: false, discountAmount: 0, error: 'این کد تخفیف غیرفعال است' };
@@ -265,6 +266,13 @@ export function calculateCouponDiscount(
   }
   if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
     return { valid: false, discountAmount: 0, error: 'ظرفیت استفاده از این کد تخفیف تکمیل شده است' };
+  }
+  if (coupon.perUserLimit !== null && userUsedCount >= coupon.perUserLimit) {
+    return {
+      valid: false,
+      discountAmount: 0,
+      error: 'سقف مجاز استفاده از این کد تخفیف برای حساب کاربری شما تکمیل شده است',
+    };
   }
   if (subtotal < coupon.minOrderAmount) {
     return {

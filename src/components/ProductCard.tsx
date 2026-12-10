@@ -56,11 +56,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden shrink-0">
         <a
           href={productHref}
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
           onClick={(e) => {
             e.preventDefault();
             navigate({ view: 'product', slugOrId: product.slug });
           }}
-          className="w-full h-full block focus-visible:outline-2 focus-visible:outline-blue-600 relative"
+          className="w-full h-full block focus-visible:outline-2 focus-visible:outline-blue-600 relative select-none"
           aria-label={product.title}
         >
           {!imgError ? (
@@ -68,8 +70,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
               <img
                 src={primaryImg}
                 alt={product.title}
+                loading="lazy"
+                decoding="async"
                 referrerPolicy="no-referrer"
                 draggable={false}
+                onDragStart={(e) => e.preventDefault()}
                 onError={() => setImgError(true)}
                 className={`w-full h-full object-cover transition-all duration-300 ${
                   secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.02]'
@@ -79,8 +84,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                 <img
                   src={secondaryImg}
                   alt={product.title}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}
+                  onDragStart={(e) => e.preventDefault()}
                   className="w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
                 />
               )}
@@ -143,11 +151,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
 
           <a
             href={productHref}
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
             onClick={(e) => {
               e.preventDefault();
               navigate({ view: 'product', slugOrId: product.slug });
             }}
-            className="block w-full"
+            className="block w-full select-none"
           >
             <h3 className="text-[15px] font-bold text-slate-900 leading-snug line-clamp-2 min-h-[2.6rem] group-hover:text-blue-700 transition-colors">
               {product.title}

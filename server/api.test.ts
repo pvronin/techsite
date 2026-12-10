@@ -15,6 +15,8 @@ import { SqliteOrderRepository } from './repositories/order.repository';
 import { SqliteAddressRepository } from './repositories/address.repository';
 import { SqliteAlertRepository } from './repositories/alert.repository';
 import { SqliteCampaignRepository } from './repositories/campaign.repository';
+import { SqliteSupportRepository } from './repositories/support.repository';
+import { SqliteInventoryRepository } from './repositories/inventory.repository';
 import { calculateCouponDiscount, getEffectivePrice } from '../src/shared/catalog';
 
 test('scrypt password hashing and HMAC session tokens round-trip cleanly', () => {
@@ -80,7 +82,7 @@ test('SQLite schema enforces single review per user per product, multi-image pro
   assert.deepEqual(bookmarkRepo.listProductIdsByUser(customer.id), [target.id]);
 
   const beforeCount = target.reviewCount;
-  reviewRepo.create({
+  const createdReview = reviewRepo.create({
     productId: target.id,
     userId: customer.id,
     rating: 5,
@@ -89,6 +91,22 @@ test('SQLite schema enforces single review per user per product, multi-image pro
     pros: ['باتری عالی', 'کیفیت ساخت بالا'],
     cons: ['قیمت بالا'],
   });
+  assert.equal(createdReview.moderationStatus, 'pending');
+  assert.equal(createdReview.isApproved, false);
+
+  // Pending reviews stay hidden from public storefront and do not affect ratings until approved
+  productRepo.recalculateRating(target.id);
+  const beforeApproval = productRepo.findById(target.id)!;
+  assert.equal(beforeApproval.reviewCount, beforeCount);
+  assert.equal(
+    reviewRepo.listByProduct(target.id, false).some((r) => r.id === createdReview.id),
+    false
+  );
+
+  // Admin approves -> review becomes public and updates ratingAvg/reviewCount
+  const approvedReview = reviewRepo.setModerationStatus(createdReview.id, 'approved');
+  assert.equal(approvedReview?.moderationStatus, 'approved');
+  assert.equal(approvedReview?.isApproved, true);
   productRepo.recalculateRating(target.id);
 
   const updated = productRepo.findById(target.id)!;
@@ -96,6 +114,10 @@ test('SQLite schema enforces single review per user per product, multi-image pro
   if (beforeCount === 0) {
     assert.equal(updated.ratingAvg, 5);
   }
+  assert.equal(
+    reviewRepo.listByProduct(target.id, false).some((r) => r.id === createdReview.id),
+    true
+  );
 
   assert.throws(() => {
     reviewRepo.create({
@@ -171,13 +193,58 @@ test('Taxonomy, Coupons, and Contact repositories persist and query cleanly', ()
     minOrderAmount: 1000000,
     maxDiscountAmount: 5000000,
     usageLimit: 10,
+    perUserLimit: 1,
     expiresAt: null,
   });
-  const check = calculateCouponDiscount(10000000, coupon);
+  const check = calculateCouponDiscount(10000000, coupon, Date.now(), 0);
   assert.equal(check.valid, true);
   assert.equal(check.discountAmount, 2000000);
   couponRepo.incrementUsage(coupon.id);
   assert.equal(couponRepo.findByCode('tech20')?.usedCount, 1);
+
+  const userRepo = new SqliteUserRepository(db);
+  const phoneUser = userRepo.create({
+    username: 'ali_phone',
+    email: 'ali_phone@example.com',
+    fullName: 'علی نوری',
+    phone: '09151234567',
+    passwordHash: hashPassword('StrongPass123'),
+    role: 'customer',
+  });
+  assert.equal(userRepo.findByIdentifier('09151234567')?.id, phoneUser.id);
+  assert.equal(userRepo.findByIdentifier('۰۹۱۵۱۲۳۴۵۶۷')?.id, phoneUser.id);
+
+  const orderRepo = new SqliteOrderRepository(db);
+  const prod = new SqliteProductRepository(db).listAll()[0];
+  const sampleOrder = orderRepo.createOrder({
+    orderNumber: 'AVA-CPN-1',
+    userId: phoneUser.id,
+    customerName: phoneUser.fullName,
+    customerPhone: phoneUser.phone,
+    shippingCity: 'تهران',
+    shippingAddress: 'خیابان ولیعصر پلاک ۱۰',
+    postalCode: '1234567890',
+    paymentMethod: 'online',
+    deliveryMethod: 'delivery',
+    couponCode: coupon.code,
+    discountAmount: 2000000,
+    shippingCost: 0,
+    totalAmount: 8000000,
+    notes: null,
+    items: [
+      {
+        productId: prod.id,
+        productTitle: prod.title,
+        productSku: prod.sku,
+        unitPrice: 10000000,
+        quantity: 1,
+      },
+    ],
+  });
+  couponRepo.recordRedemption(coupon.id, phoneUser.id, sampleOrder.id);
+  const usedByUser = couponRepo.countUserRedemptions(coupon.id, phoneUser.id);
+  assert.equal(usedByUser, 1);
+  assert.equal(calculateCouponDiscount(10000000, coupon, Date.now(), usedByUser).valid, false);
 
   const msg = contactRepo.create({
     name: 'علی رضایی',
@@ -295,4 +362,119 @@ test('Multi-address book enforces ownership, back-in-stock alerts trigger on res
   assert.ok(analytics.averageOrderValue > 0);
   assert.ok(analytics.topProducts.length > 0);
   assert.ok(analytics.categoryBreakdown.length > 0);
+
+  // Account-bound persistent support messaging
+  const supportRepo = new SqliteSupportRepository(db);
+  const ticketA = supportRepo.create({
+    userId: userA.id,
+    subject: 'پیگیری گارانتی لپ‌تاپ',
+    message: 'سلام، کارت گارانتی من چطور فعال می‌شود؟',
+  });
+  assert.equal(ticketA.status, 'open');
+  assert.equal(supportRepo.listByUser(userB.id).length, 0);
+  assert.equal(supportRepo.listByUser(userA.id).length, 1);
+
+  const answered = supportRepo.reply(ticketA.id, {
+    adminId: userB.id,
+    adminName: 'پشتیبانی آواتک',
+    adminReply: 'به‌صورت خودکار از زمان ثبت سفارش فعال است.',
+  });
+  assert.equal(answered?.status, 'answered');
+  assert.equal(answered?.userHasUnreadReply, true);
+  supportRepo.markUserRepliesRead(userA.id);
+  assert.equal(supportRepo.listByUser(userA.id)[0].userHasUnreadReply, false);
 });
+
+test('Admin paginated search, filter, column sort, review moderation filters, support queue, and log date filters work accurately', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON;');
+  initializeSchema(db);
+  seedInitialData(db);
+
+  const productRepo = new SqliteProductRepository(db);
+  const orderRepo = new SqliteOrderRepository(db);
+  const userRepo = new SqliteUserRepository(db);
+  const reviewRepo = new SqliteReviewRepository(db);
+  const supportRepo = new SqliteSupportRepository(db);
+  const inventoryRepo = new SqliteInventoryRepository(db);
+
+  // 1. Products pagination, search, stock filter, and sorting
+  const prodPage1 = productRepo.listPaginatedForAdmin({ page: 1, pageSize: 12, sortBy: 'price', sortDir: 'asc' });
+  assert.equal(prodPage1.items.length, 12);
+  assert.ok(prodPage1.total >= 20);
+  assert.ok(prodPage1.totalPages >= 2);
+  for (let i = 1; i < prodPage1.items.length; i += 1) {
+    assert.ok(prodPage1.items[i].price >= prodPage1.items[i - 1].price);
+  }
+  const outStockOnly = productRepo.listPaginatedForAdmin({ stockFilter: 'out', pageSize: 20 });
+  assert.ok(outStockOnly.total >= 1);
+  assert.ok(outStockOnly.items.every((p) => p.stock === 0));
+  const searchAsus = productRepo.listPaginatedForAdmin({ search: 'ASUS', pageSize: 20 });
+  assert.ok(searchAsus.total >= 1);
+  assert.ok(searchAsus.items.every((p) => p.brand === 'ASUS' || p.title.includes('ASUS') || p.sku.includes('ASU')));
+
+  // 2. Orders search by orderNumber, status filter, and newest-first order
+  const ordersPage = orderRepo.listPaginatedForAdmin({ page: 1, pageSize: 12 });
+  assert.equal(ordersPage.items.length, 12);
+  assert.ok(ordersPage.total >= 16);
+  for (let i = 1; i < ordersPage.items.length; i += 1) {
+    assert.ok(ordersPage.items[i].createdAt <= ordersPage.items[i - 1].createdAt);
+  }
+  const pendingOrders = orderRepo.listPaginatedForAdmin({ status: 'pending', pageSize: 20 });
+  assert.ok(pendingOrders.total >= 1);
+  assert.ok(pendingOrders.items.every((o) => o.status === 'pending'));
+  const specificOrder = orderRepo.listPaginatedForAdmin({ search: 'AVA-HIST-101' });
+  assert.equal(specificOrder.total, 1);
+  assert.equal(specificOrder.items[0].orderNumber, 'AVA-HIST-101');
+
+  // 3. Users search by email/username/phone and role filter
+  userRepo.create({
+    username: 'wh_keeper_test',
+    email: 'wh_test@avatech.local',
+    fullName: 'انباردار تست',
+    phone: '09153214567',
+    passwordHash: hashPassword('StrongPass123'),
+    role: 'warehouse_keeper',
+  });
+  const usersPage = userRepo.listPaginatedForAdmin({ page: 1, pageSize: 12 });
+  assert.equal(usersPage.items.length, 12);
+  assert.ok(usersPage.total >= 14);
+  const warehouseUsers = userRepo.listPaginatedForAdmin({ role: 'warehouse_keeper' });
+  assert.ok(warehouseUsers.total >= 1);
+  assert.ok(warehouseUsers.items.every((u) => u.role === 'warehouse_keeper'));
+  const phoneLookup = userRepo.listPaginatedForAdmin({ search: '09153214567' });
+  assert.equal(phoneLookup.total, 1);
+
+  // 4. Reviews moderation status, star rating band, and sorting
+  const pendingReviews = reviewRepo.listPaginatedForAdmin({ status: 'pending', pageSize: 20 });
+  assert.ok(pendingReviews.total >= 4);
+  assert.ok(pendingReviews.items.every((r) => r.moderationStatus === 'pending'));
+  const band45 = reviewRepo.listPaginatedForAdmin({ status: 'all', ratingBand: '4-5', sort: 'rating_asc', pageSize: 50 });
+  assert.ok(band45.total >= 1);
+  assert.ok(band45.items.every((r) => r.rating >= 4 && r.rating <= 5));
+  for (let i = 1; i < band45.items.length; i += 1) {
+    assert.ok(band45.items[i].rating >= band45.items[i - 1].rating);
+  }
+
+  // 5. Support queue defaults to open only, and search finds answered tickets when requested
+  const openTickets = supportRepo.listPaginatedForAdmin({ status: 'open', pageSize: 12 });
+  assert.ok(openTickets.total >= 2);
+  assert.ok(openTickets.items.every((tk) => tk.status === 'open'));
+  const answeredTickets = supportRepo.listPaginatedForAdmin({ status: 'answered', search: 'تیپاکس' });
+  assert.ok(answeredTickets.total >= 1);
+  assert.ok(answeredTickets.items.every((tk) => tk.status === 'answered'));
+
+  // 6. Inventory logs exact date & range filtering + pagination
+  const allLogs = inventoryRepo.listLogsPaginated({ page: 1, pageSize: 12 });
+  assert.equal(allLogs.items.length, 12);
+  assert.ok(allLogs.total >= 16);
+  const sampleDate = allLogs.items[0].createdAt.slice(0, 10);
+  const exactDateLogs = inventoryRepo.listLogsPaginated({ exactDate: sampleDate, pageSize: 30 });
+  assert.ok(exactDateLogs.total >= 1);
+  assert.ok(exactDateLogs.items.every((l) => l.createdAt.slice(0, 10) === sampleDate));
+  const earliestDate = allLogs.items[allLogs.items.length - 1].createdAt.slice(0, 10);
+  const rangeLogs = inventoryRepo.listLogsPaginated({ fromDate: earliestDate, toDate: sampleDate, pageSize: 30 });
+  assert.ok(rangeLogs.total >= exactDateLogs.total);
+  assert.ok(rangeLogs.items.every((l) => l.createdAt.slice(0, 10) >= earliestDate && l.createdAt.slice(0, 10) <= sampleDate));
+});
+

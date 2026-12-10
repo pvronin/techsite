@@ -47,7 +47,12 @@ export function createReviewsRouter(
     const updatedProduct = productRepo.findById(productId);
     const reviews = reviewRepo.listByProduct(productId, false);
 
-    res.status(201).json({ review, product: updatedProduct, reviews });
+    res.status(201).json({
+      review,
+      product: updatedProduct,
+      reviews,
+      message: 'دیدگاه شما ثبت شد و پس از تایید مدیریت در سایت منتشر خواهد شد.',
+    });
   });
 
   router.put('/products/:productId/reviews', requireAuth, (req: AuthenticatedRequest, res) => {
@@ -74,7 +79,12 @@ export function createReviewsRouter(
     const updatedProduct = productRepo.findById(productId);
     const reviews = reviewRepo.listByProduct(productId, false);
 
-    res.json({ review, product: updatedProduct, reviews });
+    res.json({
+      review,
+      product: updatedProduct,
+      reviews,
+      message: 'ویرایش دیدگاه شما ثبت شد و پس از بررسی مدیریت منتشر می‌شود.',
+    });
   });
 
   router.delete('/products/:productId/reviews', requireAuth, (req: AuthenticatedRequest, res) => {

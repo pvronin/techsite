@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  Bookmark,
   CheckCircle2,
   Edit3,
   KeyRound,
   MapPin,
+  MessageSquare,
   Plus,
   Save,
   Trash2,
@@ -26,6 +28,8 @@ export const ProfileView: React.FC = () => {
     user,
     addresses,
     stockAlerts,
+    supportTickets,
+    unreadSupportCount,
     locale,
     t,
     updateUserLocal,
@@ -219,15 +223,55 @@ export const ProfileView: React.FC = () => {
               : 'می‌توانید چند نشانی مختلف (منزل، محل کار، شهرهای مختلف) ثبت کنید و هنگام خرید با یک کلیک انتخاب نمایید.'}
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'bookmarks' })}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            <Bookmark className="w-3.5 h-3.5" />
+            <span>{t.navBookmarks}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'store' })}
+            className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+          >
+            <BackIcon className="w-4 h-4" />
+            <span>{t.navStore}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Support Inbox Summary Card */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+            <MessageSquare className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">
+              {isEn ? 'Support Messages & Specialist Replies' : 'پیام‌ها و پاسخ‌های پشتیبانی'}
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {unreadSupportCount > 0
+                ? isEn
+                  ? `${unreadSupportCount} new reply from support`
+                  : `${formatNumber(unreadSupportCount, locale)} پاسخ جدید از پشتیبانی دارید`
+                : isEn
+                ? `${supportTickets.length} submitted ticket(s) in your inbox`
+                : `${formatNumber(supportTickets.length, locale)} پیام ثبت‌شده در حساب کاربری شما`}
+            </p>
+          </div>
+        </div>
         <button
           type="button"
-          onClick={() => navigate({ view: 'store' })}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+          onClick={() => navigate({ view: 'contact' })}
+          className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700 transition-colors"
         >
-          <BackIcon className="w-4 h-4" />
-          <span>{t.navStore}</span>
+          {isEn ? 'Open Support Inbox' : 'مشاهده پیام‌ها و ارسال تیکت'}
         </button>
-      </div>
+      </section>
 
       {/* Multi-Address Book Section */}
       <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">

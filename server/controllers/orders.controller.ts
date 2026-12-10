@@ -31,7 +31,7 @@ export function createOrdersRouter(
     res.json({ orders });
   });
 
-  router.post('/validate-coupon', (req, res) => {
+  router.post('/validate-coupon', (req: AuthenticatedRequest, res) => {
     const { code, subtotal } = req.body || {};
     if (typeof code !== 'string' || !code.trim()) {
       res.status(400).json({ error: 'کد تخفیف را وارد کنید' });
@@ -44,7 +44,8 @@ export function createOrdersRouter(
       return;
     }
 
-    const result = calculateCouponDiscount(Number(subtotal) || 0, coupon);
+    const userUsedCount = couponRepo.countUserRedemptions(coupon.id, req.user!.id);
+    const result = calculateCouponDiscount(Number(subtotal) || 0, coupon, Date.now(), userUsedCount);
     if (!result.valid) {
       res.status(400).json({ error: result.error });
       return;
@@ -152,6 +153,7 @@ export function createOrdersRouter(
           });
         }
 
+        let appliedCouponId: number | null = null;
         let appliedCouponCode: string | null = null;
         let discountAmount = 0;
         if (typeof couponCode === 'string' && couponCode.trim()) {
@@ -159,10 +161,12 @@ export function createOrdersRouter(
           if (!coupon) {
             throw new Error('COUPON_INVALID:کد تخفیف معتبر نیست');
           }
-          const check = calculateCouponDiscount(subtotal, coupon);
+          const userUsedCount = couponRepo.countUserRedemptions(coupon.id, req.user!.id);
+          const check = calculateCouponDiscount(subtotal, coupon, Date.now(), userUsedCount);
           if (!check.valid) {
             throw new Error(`COUPON_INVALID:${check.error}`);
           }
+          appliedCouponId = coupon.id;
           appliedCouponCode = coupon.code;
           discountAmount = check.discountAmount;
           couponRepo.incrementUsage(coupon.id);
@@ -192,7 +196,7 @@ export function createOrdersRouter(
           });
         }
 
-        return orderRepo.createOrder({
+        const order = orderRepo.createOrder({
           orderNumber,
           userId: req.user!.id,
           customerName: cleanName,
@@ -209,6 +213,12 @@ export function createOrdersRouter(
           notes: typeof notes === 'string' && notes.trim() ? notes.trim().slice(0, 400) : null,
           items: resolvedItems,
         });
+
+        if (appliedCouponId !== null) {
+          couponRepo.recordRedemption(appliedCouponId, req.user!.id, order.id);
+        }
+
+        return order;
       });
 
       res.status(201).json({ order: createdOrder });

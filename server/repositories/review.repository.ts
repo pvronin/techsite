@@ -1,5 +1,11 @@
-import type { DatabaseSync } from 'node:sqlite';
-import type { Review } from '../../src/shared/types';
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type {
+  AdminReviewsQuery,
+  AdminReviewSortOption,
+  PaginatedResult,
+  Review,
+  ReviewModerationStatus,
+} from '../../src/shared/types';
 
 interface RawReviewRow {
   id: number;
@@ -14,6 +20,7 @@ interface RawReviewRow {
   pros_json: string;
   cons_json: string;
   is_approved: number;
+  moderation_status?: ReviewModerationStatus;
   created_at: string;
   updated_at: string;
 }
@@ -28,6 +35,15 @@ function safeParseList(raw: string): string[] {
 }
 
 function mapReview(row: RawReviewRow): Review {
+  const status: ReviewModerationStatus =
+    row.moderation_status === 'approved' ||
+    row.moderation_status === 'rejected' ||
+    row.moderation_status === 'pending'
+      ? row.moderation_status
+      : row.is_approved === 1
+      ? 'approved'
+      : 'pending';
+
   return {
     id: row.id,
     productId: row.product_id,
@@ -40,17 +56,25 @@ function mapReview(row: RawReviewRow): Review {
     comment: row.comment,
     pros: safeParseList(row.pros_json),
     cons: safeParseList(row.cons_json),
-    isApproved: row.is_approved === 1,
+    isApproved: status === 'approved',
+    moderationStatus: status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
+const REVIEW_ORDER_MAP: Record<AdminReviewSortOption, string> = {
+  newest: 'r.created_at DESC, r.id DESC',
+  oldest: 'r.created_at ASC, r.id ASC',
+  rating_desc: 'r.rating DESC, r.created_at DESC, r.id DESC',
+  rating_asc: 'r.rating ASC, r.created_at DESC, r.id DESC',
+};
+
 export class SqliteReviewRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   listByProduct(productId: number, includeHidden = false): Review[] {
-    const filter = includeHidden ? '' : 'AND r.is_approved = 1';
+    const filter = includeHidden ? '' : "AND r.moderation_status = 'approved'";
     const rows = this.db
       .prepare(
         `SELECT r.*, u.full_name as author_name, u.username as author_username
@@ -70,18 +94,91 @@ export class SqliteReviewRepository {
          FROM reviews r
          JOIN users u ON u.id = r.user_id
          JOIN products p ON p.id = r.product_id
-         ORDER BY r.created_at DESC`
+         ORDER BY r.created_at DESC, r.id DESC`
       )
       .all() as unknown as RawReviewRow[];
     return rows.map(mapReview);
   }
 
+  listPaginatedForAdmin(query: AdminReviewsQuery = {}): PaginatedResult<Review> {
+    const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 12));
+    const whereClauses: string[] = [];
+    const params: SQLInputValue[] = [];
+
+    const status = query.status ?? 'pending';
+    if (status !== 'all') {
+      whereClauses.push('r.moderation_status = ?');
+      params.push(status);
+    }
+
+    if (query.ratingBand === '1-2') {
+      whereClauses.push('r.rating >= 1 AND r.rating <= 2');
+    } else if (query.ratingBand === '2-3') {
+      whereClauses.push('r.rating >= 2 AND r.rating <= 3');
+    } else if (query.ratingBand === '3-4') {
+      whereClauses.push('r.rating >= 3 AND r.rating <= 4');
+    } else if (query.ratingBand === '4-5') {
+      whereClauses.push('r.rating >= 4 AND r.rating <= 5');
+    }
+
+    const search = typeof query.search === 'string' ? query.search.trim() : '';
+    if (search) {
+      const pattern = `%${search}%`;
+      whereClauses.push(
+        '(p.title LIKE ? OR u.full_name LIKE ? OR u.username LIKE ? OR r.title LIKE ? OR r.comment LIKE ?)'
+      );
+      params.push(pattern, pattern, pattern, pattern, pattern);
+    }
+
+    const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
+    const countRow = this.db
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM reviews r
+         JOIN users u ON u.id = r.user_id
+         JOIN products p ON p.id = r.product_id
+         ${whereSql}`
+      )
+      .get(...params) as { cnt: number };
+
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Number(query.page) || 1));
+    const offset = (page - 1) * pageSize;
+
+    const orderBy =
+      query.sort && query.sort in REVIEW_ORDER_MAP
+        ? REVIEW_ORDER_MAP[query.sort]
+        : REVIEW_ORDER_MAP.newest;
+
+    const rows = this.db
+      .prepare(
+        `SELECT r.*, u.full_name as author_name, u.username as author_username, p.title as product_title
+         FROM reviews r
+         JOIN users u ON u.id = r.user_id
+         JOIN products p ON p.id = r.product_id
+         ${whereSql}
+         ORDER BY ${orderBy}
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset) as unknown as RawReviewRow[];
+
+    return {
+      items: rows.map(mapReview),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
   findById(id: number): Review | null {
     const row = this.db
       .prepare(
-        `SELECT r.*, u.full_name as author_name, u.username as author_username
+        `SELECT r.*, u.full_name as author_name, u.username as author_username, p.title as product_title
          FROM reviews r
          JOIN users u ON u.id = r.user_id
+         JOIN products p ON p.id = r.product_id
          WHERE r.id = ? LIMIT 1`
       )
       .get(id) as RawReviewRow | undefined;
@@ -108,12 +205,18 @@ export class SqliteReviewRepository {
     comment: string;
     pros: string[];
     cons: string[];
+    moderationStatus?: ReviewModerationStatus;
   }): Review {
     const now = new Date().toISOString();
+    const status: ReviewModerationStatus = input.moderationStatus ?? 'pending';
+    const isApproved = status === 'approved' ? 1 : 0;
+
     const res = this.db
       .prepare(
-        `INSERT INTO reviews (product_id, user_id, rating, title, comment, pros_json, cons_json, is_approved, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+        `INSERT INTO reviews (
+          product_id, user_id, rating, title, comment, pros_json, cons_json,
+          is_approved, moderation_status, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.productId,
@@ -123,6 +226,8 @@ export class SqliteReviewRepository {
         input.comment,
         JSON.stringify(input.pros),
         JSON.stringify(input.cons),
+        isApproved,
+        status,
         now,
         now
       );
@@ -140,7 +245,8 @@ export class SqliteReviewRepository {
     this.db
       .prepare(
         `UPDATE reviews
-         SET rating = ?, title = ?, comment = ?, pros_json = ?, cons_json = ?, updated_at = ?
+         SET rating = ?, title = ?, comment = ?, pros_json = ?, cons_json = ?,
+             is_approved = 0, moderation_status = 'pending', updated_at = ?
          WHERE id = ?`
       )
       .run(
@@ -156,11 +262,16 @@ export class SqliteReviewRepository {
     return this.findById(id);
   }
 
-  setApproval(id: number, isApproved: boolean): Review | null {
+  setModerationStatus(id: number, status: ReviewModerationStatus): Review | null {
+    const isApproved = status === 'approved' ? 1 : 0;
     this.db
-      .prepare('UPDATE reviews SET is_approved = ? WHERE id = ?')
-      .run(isApproved ? 1 : 0, id);
+      .prepare('UPDATE reviews SET moderation_status = ?, is_approved = ? WHERE id = ?')
+      .run(status, isApproved, id);
     return this.findById(id);
+  }
+
+  setApproval(id: number, isApproved: boolean): Review | null {
+    return this.setModerationStatus(id, isApproved ? 'approved' : 'rejected');
   }
 
   delete(id: number): boolean {
@@ -170,6 +281,13 @@ export class SqliteReviewRepository {
 
   countAll(): number {
     const row = this.db.prepare('SELECT COUNT(*) as cnt FROM reviews').get() as { cnt: number };
+    return row.cnt;
+  }
+
+  countPending(): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) as cnt FROM reviews WHERE moderation_status = 'pending'")
+      .get() as { cnt: number };
     return row.cnt;
   }
 }

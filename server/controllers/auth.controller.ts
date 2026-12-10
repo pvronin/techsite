@@ -12,6 +12,7 @@ import {
 import {
   validateEmail,
   validatePasswordStrength,
+  validatePhone,
   validateUsername,
 } from '../../src/shared/validators';
 
@@ -51,9 +52,24 @@ export function createAuthRouter(
       nextPasswordHash = hashPassword(newPassword);
     }
 
+    let nextPhone = '';
+    if (typeof phone === 'string' && phone.trim()) {
+      const phoneCheck = validatePhone(phone);
+      if (!phoneCheck.valid) {
+        res.status(400).json({ error: phoneCheck.error });
+        return;
+      }
+      const phoneOwner = userRepo.findByPhone(phoneCheck.normalized);
+      if (phoneOwner && phoneOwner.id !== req.user!.id) {
+        res.status(409).json({ error: 'این شماره موبایل قبلاً در حساب دیگری ثبت شده است' });
+        return;
+      }
+      nextPhone = phoneCheck.normalized;
+    }
+
     const updated = userRepo.updateProfile(req.user!.id, {
       fullName: cleanFullName,
-      phone: typeof phone === 'string' ? phone.slice(0, 24) : '',
+      phone: nextPhone,
       city: typeof city === 'string' ? city.slice(0, 60) : '',
       address: typeof address === 'string' ? address.slice(0, 300) : '',
       postalCode: typeof postalCode === 'string' ? postalCode.slice(0, 20) : '',
@@ -193,7 +209,7 @@ export function createAuthRouter(
       return;
     }
 
-    const { username, email, fullName, password } = req.body || {};
+    const { username, email, fullName, phone, password, confirmPassword } = req.body || {};
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       res.status(400).json({ error: usernameCheck.error });
@@ -212,14 +228,33 @@ export function createAuthRouter(
       return;
     }
 
+    let cleanPhone = '';
+    if (typeof phone === 'string' && phone.trim()) {
+      const phoneCheck = validatePhone(phone);
+      if (!phoneCheck.valid) {
+        res.status(400).json({ error: phoneCheck.error });
+        return;
+      }
+      cleanPhone = phoneCheck.normalized;
+    }
+
     const pwCheck = validatePasswordStrength(password);
     if (!pwCheck.valid) {
       res.status(400).json({ error: pwCheck.errors[0], passwordErrors: pwCheck.errors });
       return;
     }
 
+    if (confirmPassword !== undefined && password !== confirmPassword) {
+      res.status(400).json({ error: 'رمز عبور و تکرار آن یکسان نیستند' });
+      return;
+    }
+
     if (userRepo.findByIdentifier(username) || userRepo.findByIdentifier(email)) {
       res.status(409).json({ error: 'نام کاربری یا ایمیل تکراری است' });
+      return;
+    }
+    if (cleanPhone && userRepo.findByPhone(cleanPhone)) {
+      res.status(409).json({ error: 'این شماره موبایل قبلاً ثبت شده است' });
       return;
     }
 
@@ -228,6 +263,7 @@ export function createAuthRouter(
       username,
       email,
       fullName: cleanFullName,
+      phone: cleanPhone,
       passwordHash,
       role: 'admin',
     });
@@ -244,7 +280,7 @@ export function createAuthRouter(
       return;
     }
 
-    const { username, email, fullName, password } = req.body || {};
+    const { username, email, fullName, phone, password, confirmPassword } = req.body || {};
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       res.status(400).json({ error: usernameCheck.error });
@@ -263,9 +299,20 @@ export function createAuthRouter(
       return;
     }
 
+    const phoneCheck = validatePhone(typeof phone === 'string' ? phone : '');
+    if (!phoneCheck.valid) {
+      res.status(400).json({ error: phoneCheck.error });
+      return;
+    }
+
     const pwCheck = validatePasswordStrength(password);
     if (!pwCheck.valid) {
       res.status(400).json({ error: pwCheck.errors[0], passwordErrors: pwCheck.errors });
+      return;
+    }
+
+    if (typeof confirmPassword === 'string' && password !== confirmPassword) {
+      res.status(400).json({ error: 'رمز عبور و تکرار آن یکسان نیستند' });
       return;
     }
 
@@ -277,12 +324,17 @@ export function createAuthRouter(
       res.status(409).json({ error: 'این ایمیل قبلاً ثبت شده است' });
       return;
     }
+    if (userRepo.findByPhone(phoneCheck.normalized)) {
+      res.status(409).json({ error: 'این شماره موبایل قبلاً ثبت شده است' });
+      return;
+    }
 
     const passwordHash = hashPassword(password);
     const user = userRepo.create({
       username,
       email,
       fullName: cleanFullName,
+      phone: phoneCheck.normalized,
       passwordHash,
       role: 'customer',
     });
@@ -295,13 +347,13 @@ export function createAuthRouter(
   router.post('/login', (req, res) => {
     const { identifier, password } = req.body || {};
     if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password) {
-      res.status(400).json({ error: 'نام کاربری/ایمیل و رمز عبور الزامی است' });
+      res.status(400).json({ error: 'نام کاربری، ایمیل یا شماره موبایل و رمز عبور الزامی است' });
       return;
     }
 
     const userRecord = userRepo.findByIdentifier(identifier);
     if (!userRecord || !verifyPassword(password, userRecord.passwordHash)) {
-      res.status(401).json({ error: 'نام کاربری/ایمیل یا رمز عبور اشتباه است' });
+      res.status(401).json({ error: 'نام کاربری/ایمیل/شماره موبایل یا رمز عبور اشتباه است' });
       return;
     }
 

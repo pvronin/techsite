@@ -302,11 +302,12 @@ export const HomeView: React.FC = () => {
         onPointerDown={(e) => {
           heroDragStart.current = e.clientX;
         }}
+        onDragStart={(e) => e.preventDefault()}
         onPointerUp={(e) => {
           if (heroDragStart.current === null) return;
           const dx = e.clientX - heroDragStart.current;
           heroDragStart.current = null;
-          if (Math.abs(dx) > 45) {
+          if (Math.abs(dx) > 40) {
             if (isEn) {
               if (dx < 0) goNextSlide();
               else goPrevSlide();
@@ -613,6 +614,9 @@ export const HomeView: React.FC = () => {
                   <img
                     src={previewImg}
                     alt={catLabel}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />

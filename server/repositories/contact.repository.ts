@@ -69,4 +69,11 @@ export class SqliteContactRepository {
   markRead(id: number): void {
     this.db.prepare("UPDATE contact_messages SET status = 'read' WHERE id = ?").run(id);
   }
+
+  countUnread(): number {
+    const row = this.db
+      .prepare("SELECT COUNT(*) as cnt FROM contact_messages WHERE status = 'new'")
+      .get() as { cnt: number };
+    return row.cnt;
+  }
 }
