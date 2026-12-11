@@ -20,7 +20,7 @@ import {
   Trash2,
   Truck,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import {
   formatCountdownParts,
@@ -82,24 +82,11 @@ const SPEC_LABELS: Record<LocaleCode, Record<string, string>> = {
 };
 
 export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) => {
-  const {
-    user,
-    categories,
-    bookmarkIds,
-    compareIds,
-    stockAlerts,
-    settings,
-    locale,
-    t,
-    navigate,
-    openAuthModal,
-    toggleBookmark,
-    toggleCompare,
-    toggleStockAlert,
-    addToCart,
-    refreshProducts,
-    showToast,
-  } = useStore();
+  const { user, bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
+  const { compareIds, toggleCompare, addToCart } = useCartStore();
+  const { refreshProducts } = useCatalogStore();
+  const { categories } = useTaxonomyStore();
+  const { settings, locale, t, navigate, openAuthModal, showToast } = useUiStore();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);

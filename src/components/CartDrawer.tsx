@@ -13,7 +13,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import {
   IRAN_CITIES,
@@ -31,24 +31,10 @@ import { validateNationalCode } from '../shared/validators';
 import { InvoiceModal } from './InvoiceModal';
 
 export const CartDrawer: React.FC = () => {
-  const {
-    user,
-    products,
-    addresses,
-    cart,
-    cartOpen,
-    settings,
-    locale,
-    t,
-    setCartOpen,
-    updateCartQuantity,
-    removeFromCart,
-    clearCart,
-    openAuthModal,
-    refreshProducts,
-    navigate,
-    showToast,
-  } = useStore();
+  const { user, addresses } = useAuthStore();
+  const { products, refreshProducts } = useCatalogStore();
+  const { cart, cartOpen, setCartOpen, updateCartQuantity, removeFromCart, clearCart } = useCartStore();
+  const { settings, locale, t, openAuthModal, navigate, showToast } = useUiStore();
 
   const [step, setStep] = useState<'cart' | 'checkout' | 'success'>('cart');
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
