@@ -11,7 +11,7 @@
     "clean": "node scripts/clean.mjs",
     "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts"
+    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
