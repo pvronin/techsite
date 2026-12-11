@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flame, Tag } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCatalogStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { useProductsByIds } from '../hooks/useProductsByIds';
 import type { Product } from '../shared/types';
@@ -12,7 +12,8 @@ import { ProductCard } from './ProductCard';
 import { SeoHead } from './SeoHead';
 
 export const DealsView: React.FC = () => {
-  const { campaigns, settings, locale, t, navigate } = useStore();
+  const { campaigns } = useCatalogStore();
+  const { settings, locale, t, navigate } = useUiStore();
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
 

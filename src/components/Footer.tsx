@@ -1,6 +1,6 @@
 import React from 'react';
 import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useUiStore } from '../context/StoreContext';
 import { getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import { OFFICIAL_SOCIAL_CHANNELS, PERSONAL_SUPPORT_ACCOUNTS } from '../shared/social';
@@ -8,7 +8,9 @@ import { BrandLogo } from './BrandLogo';
 import { SocialPlatformIcon } from './SocialPlatformIcon';
 
 export const Footer: React.FC = () => {
-  const { settings, categories, locale, t, navigate, user, openAuthModal } = useStore();
+  const { categories } = useCatalogStore();
+  const { settings, locale, t, navigate, openAuthModal } = useUiStore();
+  const { user } = useAuthStore();
   const isEn = locale === 'en';
   const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 
