@@ -6,9 +6,38 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --avatech-brand: #1d4ed8;
+    --avatech-brand-strong: #1e40af;
+    --avatech-text: #0f172a;
+    --avatech-muted: #64748b;
+    --avatech-border: #e2e8f0;
+    --avatech-surface: #ffffff;
+    --avatech-surface-subtle: #f8fafc;
+    --avatech-radius-card: 0.875rem;
+    --avatech-shadow-card: 0 1px 2px rgb(15 23 42 / 0.06);
+  }
+
   html {
     font-family: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
     scroll-behavior: smooth;
+    background: var(--avatech-surface-subtle);
+    color: var(--avatech-text);
+  }
+
+  body {
+    min-width: 320px;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--avatech-brand);
+    outline-offset: 2px;
   }
 
   .tabular-nums {
@@ -25,6 +54,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
