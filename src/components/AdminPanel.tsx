@@ -87,25 +87,13 @@ import type {
 import { CountdownTimer } from './CountdownTimer';
 import { InvoiceModal } from './InvoiceModal';
 import { StarRatingDisplay } from './StarRating';
-import { ADMIN_PAGE_SIZE, PaginationControls, emptyPage, useDebouncedValue } from './admin/AdminShared';
+import { PaginationControls } from './admin/AdminShared';
+import { useAdminRemoteData, type AdminSection } from './admin/useAdminRemoteData';
 import { AUDIT_ENTITY_LABELS, HERO_BANNER_PRESETS, SPEC_TYPE_LABELS, STUDIO_IMAGES } from '../shared/admin-constants';
 import { downloadCsv } from '../utils/downloadCsv';
 
 
-type AdminSection =
-  | 'overview'
-  | 'products'
-  | 'taxonomy'
-  | 'coupons'
-  | 'campaigns'
-  | 'banners'
-  | 'orders'
-  | 'users'
-  | 'reviews'
-  | 'messages'
-  | 'logs'
-  | 'audit'
-  | 'settings';
+
 
 export const AdminPanel: React.FC = () => {
   const {
@@ -118,103 +106,26 @@ export const AdminPanel: React.FC = () => {
     showToast,
   } = useStore();
 
-  const [section, setSection] = useState<AdminSection>('overview');
-  const [loading, setLoading] = useState(true);
-  const [overview, setOverview] = useState<AdminOverviewStats | null>(null);
-  const [storeConfig, setStoreConfig] = useState<StoreSettings | null>(null);
-
-  // Products server-backed query state
-  const [productsPageData, setProductsPageData] = useState<PaginatedResult<Product>>(emptyPage);
-  const [productsLoading, setProductsLoading] = useState(false);
-  const [prodSearch, setProdSearch] = useState('');
-  const debouncedProdSearch = useDebouncedValue(prodSearch, 250);
-  const [prodStockFilter, setProdStockFilter] = useState<AdminStockFilter>('all');
-  const [prodSortBy, setProdSortBy] = useState<AdminProductSortField>('createdAt');
-  const [prodSortDir, setProdSortDir] = useState<'asc' | 'desc'>('desc');
-  const [prodPage, setProdPage] = useState(1);
-
-  // Orders server-backed query state (always newest first)
-  const [ordersPageData, setOrdersPageData] = useState<PaginatedResult<Order>>(emptyPage);
-  const [ordersLoading, setOrdersLoading] = useState(false);
-  const [orderSearch, setOrderSearch] = useState('');
-  const debouncedOrderSearch = useDebouncedValue(orderSearch, 250);
-  const [orderStatusFilter, setOrderStatusFilter] = useState<OrderStatus | 'all'>('all');
-  const [orderPage, setOrderPage] = useState(1);
-
-  // Users server-backed query state
-  const [usersPageData, setUsersPageData] = useState<PaginatedResult<UserProfile>>(emptyPage);
-  const [usersLoading, setUsersLoading] = useState(false);
-  const [userSearch, setUserSearch] = useState('');
-  const debouncedUserSearch = useDebouncedValue(userSearch, 250);
-  const [userRoleFilter, setUserRoleFilter] = useState<UserRole | 'all'>('all');
-  const [userPage, setUserPage] = useState(1);
-
-  // Reviews server-backed query state (default: pending, newest first)
-  const [reviewsPageData, setReviewsPageData] = useState<PaginatedResult<Review>>(emptyPage);
-  const [reviewsLoading, setReviewsLoading] = useState(false);
-  const [reviewStatusFilter, setReviewStatusFilter] = useState<ReviewModerationStatus | 'all'>('pending');
-  const [reviewRatingBand, setReviewRatingBand] = useState<AdminReviewRatingBand>('all');
-  const [reviewSort, setReviewSort] = useState<AdminReviewSortOption>('newest');
-  const [reviewSearch, setReviewSearch] = useState('');
-  const debouncedReviewSearch = useDebouncedValue(reviewSearch, 250);
-  const [reviewPage, setReviewPage] = useState(1);
-
-  // Support tickets & contact messages (default: open unanswered tickets only)
-  const [supportPageData, setSupportPageData] = useState<PaginatedResult<SupportTicket>>(emptyPage);
-  const [supportLoading, setSupportLoading] = useState(false);
-  const [supportStatusFilter, setSupportStatusFilter] = useState<'open' | 'answered' | 'all'>('open');
-  const [supportSearch, setSupportSearch] = useState('');
-  const debouncedSupportSearch = useDebouncedValue(supportSearch, 250);
-  const [supportPage, setSupportPage] = useState(1);
-  const [messages, setMessages] = useState<ContactMessage[]>([]);
-  const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
-  const [replyingTicketId, setReplyingTicketId] = useState<number | null>(null);
-
-  // Inventory Logs date filters & pagination
-  const [logsPageData, setLogsPageData] = useState<PaginatedResult<InventoryLog>>(emptyPage);
-  const [logsLoading, setLogsLoading] = useState(false);
-  const [logExactDate, setLogExactDate] = useState('');
-  const [logFromDate, setLogFromDate] = useState('');
-  const [logToDate, setLogToDate] = useState('');
-  const [logSearch, setLogSearch] = useState('');
-  const debouncedLogSearch = useDebouncedValue(logSearch, 250);
-  const [logPage, setLogPage] = useState(1);
-
-  // Taxonomy, Coupons, Campaigns, Banners & Audit Logs
-  const [taxonomyCategories, setTaxonomyCategories] = useState<CategoryItem[]>([]);
-  const [taxonomyBrands, setTaxonomyBrands] = useState<BrandItem[]>([]);
-  const [taxonomySpecs, setTaxonomySpecs] = useState<SpecOption[]>([]);
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
-  const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
-  const [campaignCatalog, setCampaignCatalog] = useState<Product[]>([]);
-  const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('daily');
-
-  const [adminBanners, setAdminBanners] = useState<HeroBanner[]>([]);
-  const [bannersLoading, setBannersLoading] = useState(false);
-  const [editingBanner, setEditingBanner] = useState<HeroBanner | null>(null);
-  const [bannerTitle, setBannerTitle] = useState('');
-  const [bannerKicker, setBannerKicker] = useState('');
-  const [bannerSubtitle, setBannerSubtitle] = useState('');
-  const [bannerCtaLabel, setBannerCtaLabel] = useState('مشاهده پیشنهادها');
-  const [bannerCtaPath, setBannerCtaPath] = useState('/deals');
-  const [bannerImageUrl, setBannerImageUrl] = useState(HERO_BANNER_PRESETS[0].url);
-  const [bannerSortOrder, setBannerSortOrder] = useState('0');
-  const [bannerActive, setBannerActive] = useState(true);
-  const [bannerUploading, setBannerUploading] = useState(false);
-
-  const [auditPageData, setAuditPageData] = useState<PaginatedResult<AuditLog>>(emptyPage);
-  const [auditLoading, setAuditLoading] = useState(false);
-  const [auditEntityFilter, setAuditEntityFilter] = useState('all');
-  const [auditSearch, setAuditSearch] = useState('');
-  const debouncedAuditSearch = useDebouncedValue(auditSearch, 250);
-  const [auditPage, setAuditPage] = useState(1);
-
-  const products = productsPageData.items;
-  const orders = ordersPageData.items;
-  const users = usersPageData.items;
-  const reviews = reviewsPageData.items;
-  const supportTickets = supportPageData.items;
-  const logs = logsPageData.items;
+  const {
+    section, setSection, loading, overview, storeConfig, setStoreConfig,
+    productsPageData, productsLoading, prodSearch, setProdSearch, prodStockFilter, setProdStockFilter,
+    prodSortBy, setProdSortBy, prodSortDir, setProdSortDir, prodPage, setProdPage,
+    ordersPageData, ordersLoading, orderSearch, setOrderSearch, orderStatusFilter, setOrderStatusFilter, orderPage, setOrderPage,
+    usersPageData, usersLoading, userSearch, setUserSearch, userRoleFilter, setUserRoleFilter, userPage, setUserPage,
+    reviewsPageData, reviewsLoading, reviewStatusFilter, setReviewStatusFilter, reviewRatingBand, setReviewRatingBand,
+    reviewSort, setReviewSort, reviewSearch, setReviewSearch, reviewPage, setReviewPage,
+    supportPageData, supportLoading, supportStatusFilter, setSupportStatusFilter, supportSearch, setSupportSearch, supportPage, setSupportPage,
+    messages, replyDrafts, setReplyDrafts, replyingTicketId, setReplyingTicketId,
+    logsPageData, logsLoading, logExactDate, setLogExactDate, logFromDate, setLogFromDate, logToDate, setLogToDate,
+    logSearch, setLogSearch, logPage, setLogPage, taxonomyCategories, setTaxonomyCategories, taxonomyBrands, setTaxonomyBrands,
+    taxonomySpecs, setTaxonomySpecs, coupons, setCoupons, campaigns, setCampaigns, campaignCatalog, setCampaignCatalog,
+    adminBanners, bannersLoading, auditPageData, auditLoading, auditEntityFilter, setAuditEntityFilter,
+    auditSearch, setAuditSearch, auditPage, setAuditPage, orderTrackingDrafts,
+    products, orders, users, reviews, supportTickets, logs,
+    fetchOverviewAndTaxonomy, refreshOverviewCounts, fetchProductsSection, fetchCouponsSection,
+    fetchCampaignsSection, fetchOrdersSection, fetchUsersSection, fetchReviewsSection,
+    fetchSupportSection, fetchLogsSection, fetchBannersSection, fetchAuditSection,
+  } = useAdminRemoteData(showToast);
 
   // Taxonomy Creation Forms
   const [catSlug, setCatSlug] = useState('');
@@ -295,295 +206,6 @@ export const AdminPanel: React.FC = () => {
 
   const [orderTrackingDrafts, setOrderTrackingDrafts] = useState<Record<number, string>>({});
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
-
-  const fetchOverviewAndTaxonomy = useCallback(async () => {
-    const [ov, tx, st] = await Promise.all([
-      api.getAdminOverview(),
-      api.getAdminTaxonomy(),
-      api.getSettings(),
-    ]);
-    setOverview(ov.stats);
-    setTaxonomyCategories(tx.categories);
-    setTaxonomyBrands(tx.brands);
-    setTaxonomySpecs(tx.specOptions);
-    setStoreConfig(st.settings);
-  }, []);
-
-  const refreshOverviewCounts = useCallback(async () => {
-    try {
-      const ov = await api.getAdminOverview();
-      setOverview(ov.stats);
-    } catch {
-      // Ignore silent badge refresh error
-    }
-  }, []);
-
-  const fetchProductsSection = useCallback(async () => {
-    setProductsLoading(true);
-    try {
-      const res = await api.getAdminProducts({
-        search: debouncedProdSearch || undefined,
-        stockFilter: prodStockFilter,
-        sortBy: prodSortBy,
-        sortDir: prodSortDir,
-        page: prodPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setProductsPageData(res);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری محصولات', 'error');
-    } finally {
-      setProductsLoading(false);
-    }
-  }, [debouncedProdSearch, prodStockFilter, prodSortBy, prodSortDir, prodPage, showToast]);
-
-  const fetchCouponsSection = useCallback(async () => {
-    try {
-      const cp = await api.getAdminCoupons();
-      setCoupons(cp.coupons);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری کدهای تخفیف', 'error');
-    }
-  }, [showToast]);
-
-  const fetchCampaignsSection = useCallback(async () => {
-    try {
-      const [fm, cat] = await Promise.all([
-        api.getAdminCampaigns(),
-        api.getAdminProducts({ page: 1, pageSize: 100 }),
-      ]);
-      setCampaigns(fm.campaigns);
-      setCampaignCatalog(cat.items);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری جشنواره‌ها', 'error');
-    }
-  }, [showToast]);
-
-  const fetchOrdersSection = useCallback(async () => {
-    setOrdersLoading(true);
-    try {
-      const res = await api.getAdminOrders({
-        search: debouncedOrderSearch || undefined,
-        status: orderStatusFilter,
-        page: orderPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setOrdersPageData(res);
-      const drafts: Record<number, string> = {};
-      for (const o of res.items) {
-        drafts[o.id] = o.trackingCode || '';
-      }
-      setOrderTrackingDrafts((prev) => ({ ...prev, ...drafts }));
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری سفارش‌ها', 'error');
-    } finally {
-      setOrdersLoading(false);
-    }
-  }, [debouncedOrderSearch, orderStatusFilter, orderPage, showToast]);
-
-  const fetchUsersSection = useCallback(async () => {
-    setUsersLoading(true);
-    try {
-      const res = await api.getAdminUsers({
-        search: debouncedUserSearch || undefined,
-        role: userRoleFilter,
-        page: userPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setUsersPageData(res);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری کاربران', 'error');
-    } finally {
-      setUsersLoading(false);
-    }
-  }, [debouncedUserSearch, userRoleFilter, userPage, showToast]);
-
-  const fetchReviewsSection = useCallback(async () => {
-    setReviewsLoading(true);
-    try {
-      const res = await api.getAdminReviews({
-        status: reviewStatusFilter,
-        ratingBand: reviewRatingBand,
-        sort: reviewSort,
-        search: debouncedReviewSearch || undefined,
-        page: reviewPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setReviewsPageData(res);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری دیدگاه‌ها', 'error');
-    } finally {
-      setReviewsLoading(false);
-    }
-  }, [reviewStatusFilter, reviewRatingBand, reviewSort, debouncedReviewSearch, reviewPage, showToast]);
-
-  const fetchSupportSection = useCallback(async () => {
-    setSupportLoading(true);
-    try {
-      const [sp, ms] = await Promise.all([
-        api.getAdminSupportTickets({
-          status: supportStatusFilter,
-          search: debouncedSupportSearch || undefined,
-          page: supportPage,
-          pageSize: ADMIN_PAGE_SIZE,
-        }),
-        api.getAdminMessages(),
-      ]);
-      setSupportPageData(sp);
-      setMessages(ms.messages);
-      setReplyDrafts((prev) => {
-        const next = { ...prev };
-        for (const tk of sp.items) {
-          if (tk.adminReply && next[tk.id] === undefined) {
-            next[tk.id] = tk.adminReply;
-          }
-        }
-        return next;
-      });
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پیام‌های پشتیبانی', 'error');
-    } finally {
-      setSupportLoading(false);
-    }
-  }, [supportStatusFilter, debouncedSupportSearch, supportPage, showToast]);
-
-  const fetchLogsSection = useCallback(async () => {
-    setLogsLoading(true);
-    try {
-      const res = await api.getAdminLogs({
-        exactDate: logExactDate || undefined,
-        fromDate: !logExactDate && logFromDate ? logFromDate : undefined,
-        toDate: !logExactDate && logToDate ? logToDate : undefined,
-        search: debouncedLogSearch || undefined,
-        page: logPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setLogsPageData(res);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری گزارش گردش انبار', 'error');
-    } finally {
-      setLogsLoading(false);
-    }
-  }, [logExactDate, logFromDate, logToDate, debouncedLogSearch, logPage, showToast]);
-
-  const fetchBannersSection = useCallback(async () => {
-    setBannersLoading(true);
-    try {
-      const res = await api.getAdminBanners();
-      setAdminBanners(res.banners || []);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری بنرهای اسلایدر', 'error');
-    } finally {
-      setBannersLoading(false);
-    }
-  }, [showToast]);
-
-  const fetchAuditSection = useCallback(async () => {
-    setAuditLoading(true);
-    try {
-      const res = await api.getAdminAuditLogs({
-        entityType: auditEntityFilter,
-        search: debouncedAuditSearch || undefined,
-        page: auditPage,
-        pageSize: ADMIN_PAGE_SIZE,
-      });
-      setAuditPageData(res);
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری تاریخچه تغییرات', 'error');
-    } finally {
-      setAuditLoading(false);
-    }
-  }, [auditEntityFilter, debouncedAuditSearch, auditPage, showToast]);
-
-  // Initial mount: only lightweight overview, taxonomy, and settings
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      setLoading(true);
-      try {
-        await fetchOverviewAndTaxonomy();
-      } catch (err) {
-        if (active) {
-          showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پنل مدیریت', 'error');
-        }
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [fetchOverviewAndTaxonomy, showToast]);
-
-  // Reset pages on filter/search changes
-  useEffect(() => {
-    setProdPage(1);
-  }, [debouncedProdSearch, prodStockFilter, prodSortBy, prodSortDir]);
-
-  useEffect(() => {
-    setOrderPage(1);
-  }, [debouncedOrderSearch, orderStatusFilter]);
-
-  useEffect(() => {
-    setUserPage(1);
-  }, [debouncedUserSearch, userRoleFilter]);
-
-  useEffect(() => {
-    setReviewPage(1);
-  }, [reviewStatusFilter, reviewRatingBand, reviewSort, debouncedReviewSearch]);
-
-  useEffect(() => {
-    setSupportPage(1);
-  }, [supportStatusFilter, debouncedSupportSearch]);
-
-  useEffect(() => {
-    setLogPage(1);
-  }, [logExactDate, logFromDate, logToDate, debouncedLogSearch]);
-
-  useEffect(() => {
-    setAuditPage(1);
-  }, [auditEntityFilter, debouncedAuditSearch]);
-
-  // On-demand section loading
-  useEffect(() => {
-    if (section === 'products') void fetchProductsSection();
-  }, [section, fetchProductsSection]);
-
-  useEffect(() => {
-    if (section === 'coupons') void fetchCouponsSection();
-  }, [section, fetchCouponsSection]);
-
-  useEffect(() => {
-    if (section === 'campaigns') void fetchCampaignsSection();
-  }, [section, fetchCampaignsSection]);
-
-  useEffect(() => {
-    if (section === 'banners') void fetchBannersSection();
-  }, [section, fetchBannersSection]);
-
-  useEffect(() => {
-    if (section === 'orders') void fetchOrdersSection();
-  }, [section, fetchOrdersSection]);
-
-  useEffect(() => {
-    if (section === 'users') void fetchUsersSection();
-  }, [section, fetchUsersSection]);
-
-  useEffect(() => {
-    if (section === 'reviews') void fetchReviewsSection();
-  }, [section, fetchReviewsSection]);
-
-  useEffect(() => {
-    if (section === 'messages') void fetchSupportSection();
-  }, [section, fetchSupportSection]);
-
-  useEffect(() => {
-    if (section === 'logs') void fetchLogsSection();
-  }, [section, fetchLogsSection]);
-
-  useEffect(() => {
-    if (section === 'audit') void fetchAuditSection();
-  }, [section, fetchAuditSection]);
 
   const toggleProductSort = (field: AdminProductSortField) => {
     if (prodSortBy === field) {
