@@ -75,6 +75,24 @@ export function createProductsRouter(
     });
   });
 
+  router.post('/by-ids', (req, res) => {
+    const rawIds: unknown = req.body?.ids;
+    if (!Array.isArray(rawIds) || rawIds.length > 800) {
+      res.status(400).json({ error: 'فهرست شناسه محصولات نامعتبر یا بیش از حد مجاز است' });
+      return;
+    }
+
+    const ids = Array.from(
+      new Set(rawIds.filter((id): id is number => Number.isSafeInteger(id) && id > 0))
+    );
+    if (ids.length === 0) {
+      res.json({ products: [] });
+      return;
+    }
+
+    res.json({ products: productRepo.findManyByIds(ids, false) });
+  });
+
   router.get('/suggest', (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const limit = Number(req.query.limit) || 7;

@@ -399,6 +399,35 @@ export class SqliteProductRepository {
     return mapProduct(row, flashMap.get(row.id) || null);
   }
 
+  findManyByIds(ids: number[], includeInactive = false): Product[] {
+    const uniqueIds = Array.from(
+      new Set(ids.filter((id): id is number => Number.isSafeInteger(id) && id > 0))
+    );
+    if (uniqueIds.length === 0) return [];
+
+    const rows: RawProductRow[] = [];
+    const visibilityFilter = includeInactive ? '' : ' AND is_active = 1';
+
+    // Keep batches below SQLite's conservative bind-parameter limit.
+    for (let offset = 0; offset < uniqueIds.length; offset += 800) {
+      const batch = uniqueIds.slice(offset, offset + 800);
+      const placeholders = batch.map(() => '?').join(', ');
+      const batchRows = this.db
+        .prepare(`SELECT * FROM products WHERE id IN (${placeholders})${visibilityFilter}`)
+        .all(...batch) as unknown as RawProductRow[];
+      rows.push(...batchRows);
+    }
+
+    const rowsById = new Map(rows.map((row) => [row.id, row]));
+    const flashMap = this.getActiveFlashMap();
+
+    // Preserve the requested order (e.g. bookmark or campaign order), while dropping missing IDs.
+    return uniqueIds.flatMap((id) => {
+      const row = rowsById.get(id);
+      return row ? [mapProduct(row, flashMap.get(id) || null)] : [];
+    });
+  }
+
   findBySlugOrId(slugOrId: string): Product | null {
     const clean = slugOrId.trim();
     if (/^\d+$/.test(clean)) {
