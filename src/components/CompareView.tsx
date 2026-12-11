@@ -196,6 +196,8 @@ export const CompareView: React.FC = () => {
                               <img
                                 src={prod.images[0] || prod.imageUrl}
                                 alt={prod.title}
+                                loading="lazy"
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
                               />

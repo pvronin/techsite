@@ -393,6 +393,8 @@ export const Navbar: React.FC = () => {
                           <img
                             src={item.imageUrl}
                             alt={item.title}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-11 h-9 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
@@ -533,6 +535,8 @@ export const Navbar: React.FC = () => {
                           <img
                             src={alert.productImage}
                             alt={alert.productTitle}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
@@ -797,6 +801,8 @@ export const Navbar: React.FC = () => {
                         <img
                           src={item.imageUrl}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-10 h-8 rounded object-cover bg-slate-100 shrink-0"
                         />
