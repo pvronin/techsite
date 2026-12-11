@@ -58,6 +58,7 @@ export const Navbar: React.FC = () => {
     setMobileSearchOpen,
     searchLoading,
     suggestions,
+    setSuggestions,
     searchWrapperRef,
     mobileSearchWrapperRef,
     submitLiveSearch,
