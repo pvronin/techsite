@@ -107,7 +107,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                               <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50">
                                 <button
                                   type="button"
-                                  onClick={() => setChartMode('daily')}
+                                  onClick={() => onChartModeChange('daily')}
                                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                                     chartMode === 'daily'
                                       ? 'bg-slate-900 text-white'
@@ -118,7 +118,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setChartMode('monthly')}
+                                  onClick={() => onChartModeChange('monthly')}
                                   className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                                     chartMode === 'monthly'
                                       ? 'bg-slate-900 text-white'
@@ -330,7 +330,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSection('campaigns')}
+                        onClick={() => onSectionChange('campaigns')}
                         className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-red-700"
                       >
                         <Flame className="w-4 h-4" />
@@ -338,14 +338,14 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSection('taxonomy')}
+                        onClick={() => onSectionChange('taxonomy')}
                         className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50"
                       >
                         مدیریت دسته‌بندی، برند و ویژگی‌ها
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSection('coupons')}
+                        onClick={() => onSectionChange('coupons')}
                         className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50"
                       >
                         تعریف کد تخفیف
@@ -353,8 +353,8 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setSection('users');
-                          setUserModalOpen(true);
+                          onSectionChange('users');
+                          onCreateUser();
                         }}
                         className="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-slate-800"
                       >
