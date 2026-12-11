@@ -42,7 +42,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { generateProductSku } from '../shared/catalog';
 import {
@@ -107,15 +107,9 @@ import { downloadCsv } from '../utils/downloadCsv';
 
 
 export const AdminPanel: React.FC = () => {
-  const {
-    user: currentUser,
-    locale,
-    navigate,
-    refreshProducts,
-    refreshBanners,
-    refreshSettings,
-    showToast,
-  } = useStore();
+  const { user: currentUser } = useAuthStore();
+  const { refreshProducts, refreshBanners } = useCatalogStore();
+  const { locale, navigate, refreshSettings, showToast } = useUiStore();
 
   const {
     section, setSection, loading, overview, storeConfig, setStoreConfig,
