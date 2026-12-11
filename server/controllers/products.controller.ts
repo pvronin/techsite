@@ -5,6 +5,7 @@ import { SqliteBookmarkRepository } from '../repositories/bookmark.repository';
 import { SqliteTaxonomyRepository } from '../repositories/taxonomy.repository';
 import { SqliteCampaignRepository } from '../repositories/campaign.repository';
 import type { AuthenticatedRequest } from '../middleware/auth.middleware';
+import type { SortOption } from '../../src/shared/types';
 
 export function createProductsRouter(
   productRepo: SqliteProductRepository,
@@ -15,44 +16,61 @@ export function createProductsRouter(
 ): Router {
   const router = Router();
 
-  router.get('/', (_req, res) => {
-    const products = productRepo.listAll(false);
-    const categories = taxonomyRepo.listCategories(false);
+  router.get('/', (req, res) => {
+    const readArray = (value: unknown): string[] => {
+      const values = Array.isArray(value) ? value : typeof value === 'string' ? value.split(',') : [];
+      return values
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+    };
+    const readNumber = (value: unknown): number | undefined => {
+      if (typeof value !== 'string' || !value.trim()) return undefined;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : undefined;
+    };
+    const allowedSorts: SortOption[] = ['featured', 'newest', 'price_asc', 'price_desc', 'rating_desc'];
+    const requestedSort = typeof req.query.sort === 'string' ? req.query.sort as SortOption : 'featured';
+    const pageData = productRepo.listPaginatedForStorefront({
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      category: typeof req.query.category === 'string' ? req.query.category : 'all',
+      brands: readArray(req.query.brands),
+      minPrice: readNumber(req.query.minPrice),
+      maxPrice: readNumber(req.query.maxPrice),
+      inStockOnly: req.query.inStockOnly === 'true',
+      discountedOnly: req.query.discountedOnly === 'true',
+      minRating: readNumber(req.query.minRating),
+      rams: readArray(req.query.rams),
+      storages: readArray(req.query.storages),
+      sort: allowedSorts.includes(requestedSort) ? requestedSort : 'featured',
+      page: readNumber(req.query.page),
+      pageSize: readNumber(req.query.pageSize),
+    });
     const brandsList = taxonomyRepo.listBrands(false);
     const specOptions = taxonomyRepo.listSpecOptions();
-    const campaigns = campaignRepo.listActive();
-
-    const brands = Array.from(
-      new Set([
-        ...brandsList.map((b) => b.name),
-        ...products.map((p) => p.brand),
-      ])
-    ).sort();
-
-    const ramOptions = Array.from(
-      new Set([
-        ...specOptions.filter((s) => s.specType === 'ram').map((s) => s.value),
-        ...products.map((p) => p.specs.ram).filter((v): v is string => Boolean(v)),
-      ])
-    );
-
-    const storageOptions = Array.from(
-      new Set([
-        ...specOptions.filter((s) => s.specType === 'storage').map((s) => s.value),
-        ...products.map((p) => p.specs.storage).filter((v): v is string => Boolean(v)),
-      ])
-    );
+    const facets = productRepo.getStorefrontFacets();
 
     res.json({
-      products,
-      campaigns,
-      categories,
+      products: pageData.items,
+      page: pageData.page,
+      pageSize: pageData.pageSize,
+      total: pageData.total,
+      totalPages: pageData.totalPages,
+      campaigns: campaignRepo.listActive(),
+      categories: taxonomyRepo.listCategories(false),
       brandsList,
       specOptions,
       facets: {
-        brands,
-        ramOptions,
-        storageOptions,
+        brands: Array.from(new Set([...brandsList.map((brand) => brand.name), ...facets.brands])).sort(),
+        ramOptions: Array.from(new Set([
+          ...specOptions.filter((option) => option.specType === 'ram').map((option) => option.value),
+          ...facets.ramOptions,
+        ])),
+        storageOptions: Array.from(new Set([
+          ...specOptions.filter((option) => option.specType === 'storage').map((option) => option.value),
+          ...facets.storageOptions,
+        ])),
       },
     });
   });
