@@ -19,7 +19,10 @@ export const ENV = {
     process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
       ? process.env.APP_URL.replace(/\/+$/, '')
       : '',
-  SESSION_SECRET: configuredSessionSecret || ephemeralSessionSecret,
+  SESSION_SECRET:
+    configuredSessionSecret && configuredSessionSecret !== 'replace-with-a-long-random-secret'
+      ? configuredSessionSecret
+      : ephemeralSessionSecret,
   SQLITE_DB_PATH: path.resolve(process.cwd(), process.env.SQLITE_DB_PATH || 'data/store.sqlite'),
   SESSION_COOKIE_NAME: 'avatech_session',
   SESSION_TTL_MS: 7 * 24 * 60 * 60 * 1000,
