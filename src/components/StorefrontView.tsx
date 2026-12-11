@@ -579,8 +579,8 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
                 : '۰ کالا'
               : isEn
               ? `Showing ${catalogStartIndex}–${catalogEndIndex} of ${pagedProducts.total} products`
-              : `نمایش ${formatNumber(pagedProducts.startIndex, locale)} تا ${formatNumber(
-                  pagedProducts.endIndex,
+              : `نمایش ${formatNumber(catalogStartIndex, locale)} تا ${formatNumber(
+                  catalogEndIndex,
                   locale
                 )} از ${formatNumber(pagedProducts.total, locale)} کالا`}
           </span>
