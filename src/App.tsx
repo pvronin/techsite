@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { StoreProvider, useStore } from './context/StoreContext';
+import { StoreProvider, useAuthStore, useUiStore } from './context/StoreContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
@@ -93,7 +93,8 @@ const CenterTopToast: React.FC<{
 };
 
 const AppShell: React.FC = () => {
-  const { user, route, locale, t, toastMessage, navigate, openAuthModal } = useStore();
+  const { user } = useAuthStore();
+  const { route, locale, t, toastMessage, navigate, openAuthModal } = useUiStore();
   const isEn = locale === 'en';
 
   const isFullscreenPanel =

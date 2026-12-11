@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, FileText, Package } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order } from '../shared/types';
 import { InvoiceModal } from './InvoiceModal';
 
 export const OrdersView: React.FC = () => {
-  const { locale, t, navigate, showToast } = useStore();
+  const { locale, t, navigate, showToast } = useUiStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
