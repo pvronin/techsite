@@ -20,7 +20,6 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
-import { api } from '../services/api';
 import { getEffectivePrice } from '../shared/catalog';
 import {
   SUPPORTED_LOCALES,
