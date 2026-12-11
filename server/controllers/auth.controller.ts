@@ -1,4 +1,5 @@
-import { Router } from 'express';
+import { Router, type Request } from 'express';
+import { ENV } from '../config/env';
 import { hashPassword, signSessionToken, verifyPassword } from '../utils/crypto';
 import { SqliteUserRepository, toPublicUser } from '../repositories/user.repository';
 import { SqliteSettingsRepository } from '../repositories/settings.repository';
@@ -16,6 +17,26 @@ import {
   validatePhone,
   validateUsername,
 } from '../../src/shared/validators';
+
+function isLocalBootstrapRequest(req: Request): boolean {
+  const remoteAddress = (req.socket.remoteAddress || '').toLowerCase();
+  const remoteIsLoopback =
+    remoteAddress === '127.0.0.1' ||
+    remoteAddress === '::1' ||
+    remoteAddress === '::ffff:127.0.0.1' ||
+    remoteAddress.startsWith('::ffff:127.');
+
+  if (!remoteIsLoopback) return false;
+
+  try {
+    const hostname = new URL(`http://${req.get('host') || ''}`).hostname
+      .toLowerCase()
+      .replace(/^\\[|\\]$/g, '');
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
+  } catch {
+    return false;
+  }
+}
 
 export function createAuthRouter(
   userRepo: SqliteUserRepository,
@@ -227,6 +248,11 @@ export function createAuthRouter(
   });
 
   router.post('/bootstrap-admin', (req, res) => {
+    if (ENV.NODE_ENV === 'production' || !isLocalBootstrapRequest(req)) {
+      res.status(403).json({ error: 'راه‌اندازی اولیه مدیر فقط از طریق اجرای محلی توسعه مجاز است' });
+      return;
+    }
+
     if (userRepo.countAdmins() > 0) {
       res.status(403).json({ error: 'حساب مدیر سایت قبلاً راه‌اندازی شده است' });
       return;
@@ -292,15 +318,19 @@ export function createAuthRouter(
     }
 
     const passwordHash = hashPassword(password);
-    const adminUser = userRepo.create({
+    const adminUser = userRepo.createFirstAdmin({
       username,
       email,
       fullName: cleanFullName,
       phone: cleanPhone,
       nationalCode: ncCheck.normalized,
       passwordHash,
-      role: 'admin',
     });
+
+    if (!adminUser) {
+      res.status(403).json({ error: 'حساب مدیر سایت قبلاً راه‌اندازی شده است' });
+      return;
+    }
 
     const token = signSessionToken(adminUser.id, adminUser.role);
     setSessionCookie(res, token);
