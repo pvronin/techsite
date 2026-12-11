@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeftRight, Bell, BellRing, Bookmark, Cpu, Flame, ShoppingBag } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import {
   formatCountdownParts,
   getEffectivePrice,
@@ -17,19 +17,10 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const {
-    bookmarkIds,
-    compareIds,
-    stockAlerts,
-    categories,
-    toggleBookmark,
-    toggleCompare,
-    toggleStockAlert,
-    addToCart,
-    navigate,
-    locale,
-    t,
-  } = useStore();
+  const { bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
+  const { compareIds, toggleCompare, addToCart } = useCartStore();
+  const { categories } = useTaxonomyStore();
+  const { navigate, locale, t } = useUiStore();
   const [imgError, setImgError] = useState(false);
   const [secondaryImageVisible, setSecondaryImageVisible] = useState(false);
 

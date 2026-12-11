@@ -19,7 +19,7 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { getEffectivePrice } from '../shared/catalog';
 import {
@@ -37,26 +37,10 @@ const SUGGEST_CACHE_TTL_MS = 60_000;
 const suggestCache = new Map<string, { ts: number; items: ProductSuggestion[] }>();
 
 export const Navbar: React.FC = () => {
-  const {
-    user,
-    hasAdmin,
-    categories,
-    bookmarkIds,
-    stockAlerts,
-    unreadSupportCount,
-    compareIds,
-    cart,
-    settings,
-    locale,
-    t,
-    route,
-    setLocale,
-    navigate,
-    openAuthModal,
-    setCartOpen,
-    markAlertsRead,
-    logout,
-  } = useStore();
+  const { user, hasAdmin, bookmarkIds, stockAlerts, unreadSupportCount, markAlertsRead, logout } = useAuthStore();
+  const { compareIds, cart, setCartOpen } = useCartStore();
+  const { categories } = useTaxonomyStore();
+  const { settings, locale, t, route, setLocale, navigate, openAuthModal } = useUiStore();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPhase, setMenuPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>('closed');
