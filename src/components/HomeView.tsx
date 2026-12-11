@@ -13,6 +13,8 @@ import {
   Warehouse,
 } from 'lucide-react';
 import { useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import { api } from '../services/api';
+import { useProductsByIds } from '../hooks/useProductsByIds';
 import {
   formatCountdownParts,
   getEffectivePrice,
@@ -52,18 +54,27 @@ interface FullWidthHeroSlide {
 }
 
 export const HomeView: React.FC = () => {
-  const { products, campaigns, banners } = useCatalogStore();
+  const { campaigns, banners } = useCatalogStore();
   const { categories } = useTaxonomyStore();
   const { settings, locale, t, navigate } = useUiStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroAutoplayAllowed, setHeroAutoplayAllowed] = useState(false);
   const heroDragStart = useRef<number | null>(null);
+  const [homepageProducts, setHomepageProducts] = useState<Awaited<ReturnType<typeof api.getHomepageProducts>> | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api.getHomepageProducts(controller.signal)
+      .then((result) => setHomepageProducts(result))
+      .catch(() => {
+        if (!controller.signal.aborted) setHomepageProducts(null);
+      });
+    return () => controller.abort();
+  }, []);
 
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
-
-  const activeProducts = useMemo(() => products.filter((p) => p.isActive), [products]);
 
   const liveCampaign = useMemo(() => {
     const now = Date.now();
@@ -79,16 +90,21 @@ export const HomeView: React.FC = () => {
     );
   }, [campaigns]);
 
+  const campaignProductIds = useMemo(
+    () => Array.from(new Set(liveCampaign?.items.map((item) => item.productId) || [])),
+    [liveCampaign]
+  );
+  const fetchedCampaignProducts = useProductsByIds(campaignProductIds);
   const liveCampaignProducts = useMemo(() => {
     if (!liveCampaign) return [];
-    const byId = new Map(activeProducts.map((p) => [p.id, p]));
+    const byId = new Map(fetchedCampaignProducts.map((product) => [product.id, product]));
     return liveCampaign.items
       .map((item) => {
-        const prod = byId.get(item.productId);
-        if (!prod) return null;
+        const product = byId.get(item.productId);
+        if (!product) return null;
         return {
-          ...prod,
-          flashSale: prod.flashSale || {
+          ...product,
+          flashSale: product.flashSale || {
             campaignId: liveCampaign.id,
             campaignTitle: liveCampaign.title,
             endsAt: liveCampaign.endsAt,
@@ -96,30 +112,13 @@ export const HomeView: React.FC = () => {
           },
         };
       })
-      .filter((p): p is NonNullable<typeof p> => Boolean(p));
-  }, [liveCampaign, activeProducts]);
+      .filter((product): product is NonNullable<typeof product> => Boolean(product));
+  }, [liveCampaign, fetchedCampaignProducts]);
 
-  const featuredOrDiscounted = useMemo(() => {
-    const deals = activeProducts.filter(
-      (p) => getProductDiscountPercent(p) > 0 || p.isFeatured
-    );
-    return (deals.length > 0 ? deals : activeProducts).slice(0, 8);
-  }, [activeProducts]);
-
-  const laptopProducts = useMemo(
-    () => activeProducts.filter((p) => p.category === 'laptop'),
-    [activeProducts]
-  );
-
-  const mobileProducts = useMemo(
-    () => activeProducts.filter((p) => p.category === 'mobile'),
-    [activeProducts]
-  );
-
-  const accessoryProducts = useMemo(
-    () => activeProducts.filter((p) => p.category === 'accessory'),
-    [activeProducts]
-  );
+  const featuredOrDiscounted = homepageProducts?.featuredOrDiscounted || [];
+  const laptopProducts = homepageProducts?.laptopProducts || [];
+  const mobileProducts = homepageProducts?.mobileProducts || [];
+  const accessoryProducts = homepageProducts?.accessoryProducts || [];
 
   // Full-width top editorial campaign banners driven dynamically by admin-managed banners + live campaign countdown
   const heroSlides = useMemo<FullWidthHeroSlide[]>(() => {
@@ -131,7 +130,7 @@ export const HomeView: React.FC = () => {
     const maxCampaignPct =
       liveCampaignProducts.length > 0
         ? Math.max(...liveCampaignProducts.map((p) => getProductDiscountPercent(p)), 0)
-        : Math.max(...activeProducts.map((p) => getProductDiscountPercent(p)), 0);
+        : Math.max(...featuredOrDiscounted.map((p) => getProductDiscountPercent(p)), 0);
 
     if (activeDbBanners.length > 0) {
       return activeDbBanners.map((b, idx) => {
@@ -259,7 +258,7 @@ export const HomeView: React.FC = () => {
     banners,
     liveCampaign,
     liveCampaignProducts,
-    activeProducts,
+    featuredOrDiscounted,
     laptopProducts,
     accessoryProducts,
     isEn,
@@ -609,7 +608,7 @@ export const HomeView: React.FC = () => {
                 },
               ]
           ).map((cat) => {
-            const count = activeProducts.filter((p) => p.category === cat.slug).length;
+            const count = homepageProducts?.categoryTotals[cat.slug] || 0;
             const previewImg =
               CATEGORY_PREVIEW_IMAGE[cat.slug] ||
               '/src/assets/images/product_accessory_dock_1796758619786.jpg';

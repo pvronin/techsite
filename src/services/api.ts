@@ -252,6 +252,14 @@ export const api = {
       })}`,
       { signal }
     ),
+  getHomepageProducts: (signal?: AbortSignal) =>
+    request<{
+      featuredOrDiscounted: Product[];
+      laptopProducts: Product[];
+      mobileProducts: Product[];
+      accessoryProducts: Product[];
+      categoryTotals: Record<string, number>;
+    }>('/api/products/homepage', { signal }),
   getProductsByIds: (ids: number[]) =>
     request<{ products: Product[] }>('/api/products/by-ids', {
       method: 'POST',
