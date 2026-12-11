@@ -260,7 +260,7 @@ export class SqliteProductRepository {
     };
   }
 
-  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {
+  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {
     const clean = (queryText || '').trim();
     if (clean.length < 2) return [];
     const safeLimit = Math.min(10, Math.max(1, Math.round(limit) || 7));
