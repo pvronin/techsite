@@ -88,7 +88,11 @@ import { CountdownTimer } from './CountdownTimer';
 import { InvoiceModal } from './InvoiceModal';
 import { StarRatingDisplay } from './StarRating';
 import { PaginationControls } from './admin/AdminShared';
-import { AdminOverviewSection } from './admin/AdminOverviewSection';
+const AdminOverviewSection = React.lazy(() =>
+  import('./admin/AdminOverviewSection').then((module) => ({
+    default: module.AdminOverviewSection,
+  }))
+);
 import { useAdminRemoteData, type AdminSection } from './admin/useAdminRemoteData';
 import { AUDIT_ENTITY_LABELS, HERO_BANNER_PRESETS, SPEC_TYPE_LABELS, STUDIO_IMAGES } from '../shared/admin-constants';
 import { downloadCsv } from '../utils/downloadCsv';
@@ -973,19 +977,23 @@ export const AdminPanel: React.FC = () => {
           {loading ? (
             <div className="bg-white border border-slate-200 rounded-2xl h-96 animate-pulse" />
           ) : section === 'overview' && overview ? (
-            <AdminOverviewSection
-              overview={overview}
-              taxonomyCategories={taxonomyCategories}
-              locale={locale}
-              chartMode={chartMode}
-              onChartModeChange={setChartMode}
-              onSectionChange={setSection}
-              onCreateProduct={openCreateProduct}
-              onCreateUser={() => {
-                setSection('users');
-                setUserModalOpen(true);
-              }}
-            />
+            <React.Suspense
+              fallback={<div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />}
+            >
+              <AdminOverviewSection
+                overview={overview}
+                taxonomyCategories={taxonomyCategories}
+                locale={locale}
+                chartMode={chartMode}
+                onChartModeChange={setChartMode}
+                onSectionChange={setSection}
+                onCreateProduct={openCreateProduct}
+                onCreateUser={() => {
+                  setSection('users');
+                  setUserModalOpen(true);
+                }}
+              />
+            </React.Suspense>
           ) : section === 'products' ? (
             <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
               <div className="p-5 border-b border-slate-200 space-y-4">
