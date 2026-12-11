@@ -35,6 +35,17 @@ import { BrandLogo } from './BrandLogo';
 
 const SUGGEST_CACHE_TTL_MS = 60_000;
 const suggestCache = new Map<string, { ts: number; items: ProductSuggestion[] }>();
+const SUGGEST_CACHE_MAX_ENTRIES = 50;
+
+function cacheSuggestions(key: string, items: ProductSuggestion[]): void {
+  // Map preserves insertion order; refresh existing keys to keep the cache LRU-like.
+  suggestCache.delete(key);
+  if (suggestCache.size >= SUGGEST_CACHE_MAX_ENTRIES) {
+    const oldestKey = suggestCache.keys().next().value;
+    if (oldestKey !== undefined) suggestCache.delete(oldestKey);
+  }
+  suggestCache.set(key, { ts: Date.now(), items });
+}
 
 export const Navbar: React.FC = () => {
   const { user, hasAdmin, bookmarkIds, stockAlerts, unreadSupportCount, markAlertsRead, logout } = useAuthStore();
@@ -100,10 +111,13 @@ export const Navbar: React.FC = () => {
     const cacheKey = trimmed.toLowerCase();
     const cached = suggestCache.get(cacheKey);
     if (cached && Date.now() - cached.ts < SUGGEST_CACHE_TTL_MS) {
+      // Refresh insertion order when a cached query is reused.
+      cacheSuggestions(cacheKey, cached.items);
       setSuggestions(cached.items);
       setSearchLoading(false);
       return;
     }
+    if (cached) suggestCache.delete(cacheKey);
 
     const controller = new AbortController();
     setSearchLoading(true);
@@ -112,7 +126,7 @@ export const Navbar: React.FC = () => {
         const res = await api.suggestProducts(trimmed, controller.signal, 7);
         if (controller.signal.aborted) return;
         const items = res.suggestions || [];
-        suggestCache.set(cacheKey, { ts: Date.now(), items });
+        cacheSuggestions(cacheKey, items);
         setSuggestions(items);
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
