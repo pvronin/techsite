@@ -89,3 +89,20 @@ test('storefront repository applies server-side pagination, stock filters, searc
   assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
   db.close();
 });
+
+test('findManyByIds returns only active products in requested order without duplicate rows', () => {
+  const db = createMemoryDatabase();
+  seedInitialData(db);
+  const products = new SqliteProductRepository(db);
+  const active = products.listAll(false);
+  assert.ok(active.length >= 3);
+
+  const [first, second, third] = active;
+  const result = products.findManyByIds([third.id, first.id, third.id, -1, 0]);
+  assert.deepEqual(result.map((product) => product.id), [third.id, first.id]);
+
+  products.update(second.id, { isActive: false });
+  assert.deepEqual(products.findManyByIds([second.id]), []);
+  assert.deepEqual(products.findManyByIds([second.id], true).map((product) => product.id), [second.id]);
+  db.close();
+});
