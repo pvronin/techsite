@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Search, Trash2, X, XCircle } from 'lucide-react';
 import { StarRatingDisplay } from '../StarRating';
 import { PaginationControls } from './AdminShared';
 import { formatDate, formatNumber } from '../../shared/i18n';
@@ -26,7 +26,7 @@ interface AdminReviewsSectionProps {
   setReviewSearch: (value: string) => void;
   locale: LocaleCode;
   setReviewPage: (page: number) => void;
-  handleModerateReview: (reviewId: number, status: ReviewModerationStatus) => Promise<void>;
+  handleModerateReview: (review: Review, status: ReviewModerationStatus) => Promise<void>;
   handleDeleteReview: (review: Review) => Promise<void>;
 }
 
