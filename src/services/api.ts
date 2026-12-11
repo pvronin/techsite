@@ -340,12 +340,28 @@ export const api = {
 
   // Warehouse Keeper
   getWarehouseOverview: () =>
-    request<{
-      stats: WarehouseOverviewStats;
-      products: Product[];
-      orders: Order[];
-      logs: InventoryLog[];
-    }>('/api/warehouse/overview'),
+    request<{ stats: WarehouseOverviewStats; logs: InventoryLog[] }>('/api/warehouse/overview'),
+  getWarehouseProducts: (query: {
+    search?: string;
+    stockFilter?: 'all' | 'low' | 'out';
+    page?: number;
+    pageSize?: number;
+  } = {}) =>
+    request<PaginatedResult<Product>>(
+      `/api/warehouse/products${toQueryString({
+        search: query.search,
+        stockFilter: query.stockFilter,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
+  getWarehouseOrders: (query: { page?: number; pageSize?: number } = {}) =>
+    request<PaginatedResult<Order>>(
+      `/api/warehouse/orders${toQueryString({
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   updateWarehouseInventory: (
     productId: number,
     payload: {
