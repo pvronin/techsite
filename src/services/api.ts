@@ -22,6 +22,7 @@ import type {
   ProductCategory,
   ProductSpecs,
   ProductSuggestion,
+  StorefrontProductsQuery,
   Review,
   ReviewModerationStatus,
   SpecOption,
@@ -221,15 +222,36 @@ export const api = {
       `/api/products/suggest${toQueryString({ q, limit })}`,
       { signal }
     ),
-  getProducts: () =>
+  getProducts: (query: StorefrontProductsQuery = {}, signal?: AbortSignal) =>
     request<{
       products: Product[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
       campaigns?: FlashCampaign[];
       categories: CategoryItem[];
       brandsList: BrandItem[];
       specOptions: SpecOption[];
       facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
-    }>('/api/products'),
+    }>(
+      `/api/products${toQueryString({
+        search: query.search,
+        category: query.category,
+        brands: query.brands?.join(','),
+        minPrice: query.minPrice ?? undefined,
+        maxPrice: query.maxPrice ?? undefined,
+        inStockOnly: query.inStockOnly ? 'true' : undefined,
+        discountedOnly: query.discountedOnly ? 'true' : undefined,
+        minRating: query.minRating,
+        rams: query.rams?.join(','),
+        storages: query.storages?.join(','),
+        sort: query.sort,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`,
+      { signal }
+    ),
   getProductDetail: (slugOrId: string | number) =>
     request<{
       product: Product;
