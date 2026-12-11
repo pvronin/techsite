@@ -33,6 +33,8 @@ interface AdminTaxonomySectionProps {
   handleCreateBrand: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
   handleCreateSpecOption: (event: React.FormEvent<HTMLFormElement>) => Promise<void>;
   fetchOverviewAndTaxonomy: () => Promise<void>;
+  refreshProducts: () => Promise<void>;
+  showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
 export const AdminTaxonomySection: React.FC<AdminTaxonomySectionProps> = ({
@@ -59,6 +61,8 @@ export const AdminTaxonomySection: React.FC<AdminTaxonomySectionProps> = ({
   handleCreateBrand,
   handleCreateSpecOption,
   fetchOverviewAndTaxonomy,
+  refreshProducts,
+  showToast,
 }) => (
   <div className="space-y-6">
                 {/* Categories Management */}
