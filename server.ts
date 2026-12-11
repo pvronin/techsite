@@ -183,7 +183,7 @@ function injectSeoMeta(
 
 async function bootstrap() {
   const db = getDatabase();
-  seedInitialData(db);
+  seedInitialData(db, { includeDemoData: ENV.NODE_ENV !== 'production' });
 
   const userRepo = new SqliteUserRepository(db);
   const productRepo = new SqliteProductRepository(db);
@@ -218,10 +218,10 @@ async function bootstrap() {
     '/uploads',
     (_req, res, next) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
-      res.setHeader('Cache-Control', 'public, max-age=604800');
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
       next();
     },
-    express.static(uploadsDir, { maxAge: '7d' })
+    express.static(uploadsDir, { maxAge: '365d', immutable: true })
   );
 
   app.use('/api', csrfOriginGuard);
@@ -247,11 +247,12 @@ async function bootstrap() {
   );
   app.use(
     '/api/warehouse',
-    createWarehouseRouter(productRepo, inventoryRepo, orderRepo, alertRepo)
+    createWarehouseRouter(db, productRepo, inventoryRepo, orderRepo, alertRepo)
   );
   app.use(
     '/api/admin',
     createAdminRouter(
+      db,
       userRepo,
       productRepo,
       reviewRepo,
@@ -416,8 +417,9 @@ async function bootstrap() {
     });
   }
 
-  app.listen(ENV.PORT, '0.0.0.0', () => {
-    console.log(`AvaTech server listening on http://0.0.0.0:${ENV.PORT}`);
+  const bindHost = ENV.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1';
+  app.listen(ENV.PORT, bindHost, () => {
+    console.log(`AvaTech server listening on http://${bindHost}:${ENV.PORT}`);
   });
 }
 
