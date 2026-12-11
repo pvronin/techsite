@@ -109,6 +109,29 @@ export class SqliteUserRepository {
     return row.cnt;
   }
 
+  createFirstAdmin(input: {
+    username: string;
+    email: string;
+    fullName: string;
+    phone?: string;
+    nationalCode?: string;
+    passwordHash: string;
+  }): UserProfile | null {
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      if (this.countAdmins() > 0) {
+        this.db.exec('COMMIT;');
+        return null;
+      }
+      const created = this.create({ ...input, role: 'admin' });
+      this.db.exec('COMMIT;');
+      return created;
+    } catch (error) {
+      this.db.exec('ROLLBACK;');
+      throw error;
+    }
+  }
+
   countAll(): number {
     const row = this.db.prepare('SELECT COUNT(*) as cnt FROM users').get() as { cnt: number };
     return row.cnt;
