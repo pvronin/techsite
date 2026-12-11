@@ -19,6 +19,8 @@ import { SqliteAddressRepository } from './server/repositories/address.repositor
 import { SqliteAlertRepository } from './server/repositories/alert.repository';
 import { SqliteCampaignRepository } from './server/repositories/campaign.repository';
 import { SqliteSupportRepository } from './server/repositories/support.repository';
+import { SqliteBannerRepository } from './server/repositories/banner.repository';
+import { SqliteAuditRepository } from './server/repositories/audit.repository';
 import { createAuthMiddleware, csrfOriginGuard } from './server/middleware/auth.middleware';
 import { createAuthRouter } from './server/controllers/auth.controller';
 import { createProductsRouter } from './server/controllers/products.controller';
@@ -197,6 +199,8 @@ async function bootstrap() {
   const alertRepo = new SqliteAlertRepository(db);
   const campaignRepo = new SqliteCampaignRepository(db);
   const supportRepo = new SqliteSupportRepository(db);
+  const bannerRepo = new SqliteBannerRepository(db);
+  const auditRepo = new SqliteAuditRepository(db);
 
   const uploadsDir = path.resolve(process.cwd(), 'data/uploads');
   if (!fs.existsSync(uploadsDir)) {
@@ -214,6 +218,7 @@ async function bootstrap() {
     '/uploads',
     (_req, res, next) => {
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=604800');
       next();
     },
     express.static(uploadsDir, { maxAge: '7d' })
@@ -226,7 +231,7 @@ async function bootstrap() {
     res.json({ ok: true });
   });
 
-  app.use('/api', createPublicRouter(taxonomyRepo, contactRepo, campaignRepo));
+  app.use('/api', createPublicRouter(taxonomyRepo, contactRepo, campaignRepo, bannerRepo));
   app.use('/api', createAlertsRouter(alertRepo, productRepo));
   app.use('/api/support', createSupportRouter(supportRepo));
   app.use('/api/auth', createAuthRouter(userRepo, settingsRepo, addressRepo));
@@ -258,7 +263,9 @@ async function bootstrap() {
       contactRepo,
       alertRepo,
       campaignRepo,
-      supportRepo
+      supportRepo,
+      bannerRepo,
+      auditRepo
     )
   );
   app.use('/api/settings', createSettingsRouter(settingsRepo));
@@ -285,32 +292,61 @@ async function bootstrap() {
     const categories = taxonomyRepo.listCategories(false);
     const products = productRepo.listAll(false);
 
-    const staticUrls = ['/', '/shop', '/deals', '/compare', '/about', '/contact'].map((p) => ({
+    type SitemapUrl = {
+      loc: string;
+      priority: string;
+      lastmod: string;
+      images?: Array<{ loc: string; title: string }>;
+    };
+
+    const staticUrls: SitemapUrl[] = [
+      '/',
+      '/shop',
+      '/deals',
+      '/compare',
+      '/about',
+      '/contact',
+    ].map((p) => ({
       loc: `${baseUrl}${p}`,
       priority: p === '/' ? '1.0' : '0.8',
       lastmod: new Date().toISOString().slice(0, 10),
     }));
 
-    const catUrls = categories.map((c) => ({
+    const catUrls: SitemapUrl[] = categories.map((c) => ({
       loc: `${baseUrl}/category/${encodeURIComponent(c.slug)}`,
       priority: '0.8',
       lastmod: new Date().toISOString().slice(0, 10),
     }));
 
-    const prodUrls = products.map((p) => ({
+    const prodUrls: SitemapUrl[] = products.map((p) => ({
       loc: `${baseUrl}/product/${encodeURIComponent(p.slug)}`,
       priority: '0.9',
       lastmod: p.updatedAt.slice(0, 10),
+      images: (p.images.length > 0 ? p.images : [p.imageUrl])
+        .filter(Boolean)
+        .map((img) => ({
+          loc: img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`,
+          title: p.title,
+        })),
     }));
 
     const xmlItems = [...staticUrls, ...catUrls, ...prodUrls]
-      .map(
-        (u) =>
-          `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <priority>${u.priority}</priority>\n  </url>`
-      )
+      .map((u) => {
+        const imageTags =
+          u.images && u.images.length > 0
+            ? '\n' +
+              u.images
+                .map(
+                  (im) =>
+                    `    <image:image>\n      <image:loc>${escapeXml(im.loc)}</image:loc>\n      <image:title>${escapeXml(im.title)}</image:title>\n    </image:image>`
+                )
+                .join('\n')
+            : '';
+        return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <priority>${u.priority}</priority>${imageTags}\n  </url>`;
+      })
       .join('\n');
 
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${xmlItems}\n</urlset>`;
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${xmlItems}\n</urlset>`;
     res.type('application/xml').send(xml);
   });
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Calculator,
   CheckCircle2,
   FileText,
   MapPin,
@@ -21,7 +22,12 @@ import {
   isHalfShippingCity,
 } from '../shared/catalog';
 import { formatNumber, formatPrice } from '../shared/i18n';
+import {
+  type InstallmentTermMonths,
+  calculateAllInstallmentPlans,
+} from '../shared/installments';
 import type { DeliveryMethod, Order, PaymentMethod, UserAddress } from '../shared/types';
+import { validateNationalCode } from '../shared/validators';
 import { InvoiceModal } from './InvoiceModal';
 
 export const CartDrawer: React.FC = () => {
@@ -48,11 +54,13 @@ export const CartDrawer: React.FC = () => {
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
   const [customerName, setCustomerName] = useState(user?.fullName || '');
   const [customerPhone, setCustomerPhone] = useState(user?.phone || '');
+  const [customerNationalCode, setCustomerNationalCode] = useState(user?.nationalCode || '');
   const [shippingCity, setShippingCity] = useState(user?.city || 'تهران');
   const [shippingAddress, setShippingAddress] = useState(user?.address || '');
   const [postalCode, setPostalCode] = useState(user?.postalCode || '');
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('delivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('online');
+  const [installmentTerm, setInstallmentTerm] = useState<InstallmentTermMonths>(3);
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
@@ -183,6 +191,9 @@ export const CartDrawer: React.FC = () => {
       if (user.address) setShippingAddress(user.address);
       if (user.postalCode) setPostalCode(user.postalCode);
     }
+    if (user.nationalCode) {
+      setCustomerNationalCode(user.nationalCode);
+    }
     setStep('checkout');
   };
 
@@ -225,11 +236,17 @@ export const CartDrawer: React.FC = () => {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nidCheck = validateNationalCode(customerNationalCode, { required: false });
+    if (!nidCheck.valid) {
+      showToast(nidCheck.error || 'کد ملی معتبر نیست', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await api.createOrder({
         customerName,
         customerPhone,
+        customerNationalCode: nidCheck.normalized,
         deliveryMethod,
         shippingCity: deliveryMethod === 'in_person' ? 'تهران' : shippingCity,
         shippingAddress:
@@ -651,6 +668,21 @@ export const CartDrawer: React.FC = () => {
                     </>
                   )}
 
+                  <div>
+                    <label htmlFor="chk-national-code" className="block text-xs font-semibold text-slate-700 mb-1">
+                      {t.nationalCodeLabel}
+                    </label>
+                    <input
+                      id="chk-national-code"
+                      type="text"
+                      dir="ltr"
+                      value={customerNationalCode}
+                      onChange={(e) => setCustomerNationalCode(e.target.value)}
+                      placeholder={t.nationalCodePlaceholder}
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg font-mono"
+                    />
+                  </div>
+
                   {/* Coupon Input */}
                   <div className="pt-2 border-t border-slate-100 space-y-2">
                     <label htmlFor="chk-coupon" className="block text-xs font-semibold text-slate-700">
@@ -742,6 +774,61 @@ export const CartDrawer: React.FC = () => {
                       )}
                     </div>
                   </div>
+                  {/* In-Person Store Installment Calculator — Shown ONLY when deliveryMethod === 'in_person' */}
+                  {deliveryMethod === 'in_person' && (() => {
+                    const plans = calculateAllInstallmentPlans(total);
+                    const activePlan = plans.find((p) => p.months === installmentTerm) || plans[0];
+                    return (
+                      <div
+                        data-testid="cart-installment-calculator"
+                        className="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 space-y-2.5"
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-900">
+                          <Calculator className="w-3.5 h-3.5 text-blue-700 shrink-0" />
+                          <span>{t.installmentTitle}</span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {plans.map((plan) => {
+                            const selected = plan.months === activePlan.months;
+                            return (
+                              <button
+                                key={plan.months}
+                                type="button"
+                                onClick={() => setInstallmentTerm(plan.months)}
+                                aria-pressed={selected}
+                                className={`py-1.5 px-1.5 rounded-lg text-[11px] font-bold border transition-colors tabular-nums ${
+                                  selected
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                }`}
+                              >
+                                {formatNumber(plan.months, locale)} {t.installmentMonthsUnit} (+
+                                {formatNumber(plan.surchargePercent, locale)}
+                                {isEn ? '%' : '٪'})
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div className="bg-white border border-blue-100 rounded-lg p-2.5 space-y-1 text-[11px]">
+                          <div className="flex justify-between text-slate-600">
+                            <span>{t.installmentTotalLabel}</span>
+                            <span className="font-bold text-slate-900 tabular-nums">
+                              {formatPrice(activePlan.totalPayable, locale)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-blue-800 font-extrabold">
+                            <span>{t.installmentMonthlyLabel}</span>
+                            <span className="tabular-nums">
+                              {formatPrice(activePlan.monthlyPayment, locale)}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                          {t.installmentOnlyNote}
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </form>
               )}
             </div>

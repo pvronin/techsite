@@ -14,6 +14,8 @@ import { SqliteContactRepository } from '../repositories/contact.repository';
 import { SqliteAlertRepository } from '../repositories/alert.repository';
 import { SqliteCampaignRepository } from '../repositories/campaign.repository';
 import { SqliteSupportRepository } from '../repositories/support.repository';
+import { SqliteBannerRepository } from '../repositories/banner.repository';
+import { SqliteAuditRepository } from '../repositories/audit.repository';
 import { requireRole, type AuthenticatedRequest } from '../middleware/auth.middleware';
 import { hashPassword } from '../utils/crypto';
 import {
@@ -59,10 +61,31 @@ export function createAdminRouter(
   contactRepo: SqliteContactRepository,
   alertRepo: SqliteAlertRepository,
   campaignRepo: SqliteCampaignRepository,
-  supportRepo?: SqliteSupportRepository
+  supportRepo?: SqliteSupportRepository,
+  bannerRepo?: SqliteBannerRepository,
+  auditRepo?: SqliteAuditRepository
 ): Router {
   const router = Router();
   router.use(requireRole(['admin']));
+
+  const writeAudit = (
+    req: AuthenticatedRequest,
+    action: string,
+    entityType: string,
+    entityId: string | number | null,
+    summary: string
+  ) => {
+    if (!auditRepo || !req.user) return;
+    auditRepo.record({
+      actorId: req.user.id,
+      actorName: req.user.fullName || req.user.username,
+      actorUsername: req.user.username,
+      action,
+      entityType,
+      entityId,
+      summary,
+    });
+  };
 
   router.get('/overview', (_req, res) => {
     const productCounts = productRepo.getOverviewCounts();
@@ -248,6 +271,8 @@ export function createAdminRouter(
       reason: 'تعریف محصول جدید در پنل مدیریت',
     });
 
+    writeAudit(req, 'create', 'product', created.id, `ایجاد محصول جدید «${created.title}» (${created.sku})`);
+
     res.status(201).json({ product: created });
   });
 
@@ -324,22 +349,34 @@ export function createAdminRouter(
       }
     }
 
+    if (updated) {
+      writeAudit(req, 'update', 'product', updated.id, `ویرایش محصول «${updated.title}» (موجودی: ${updated.stock})`);
+    }
+
     res.json({ product: updated });
   });
 
-  router.delete('/products/:id', (req, res) => {
+  router.delete('/products/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'شناسه محصول نامعتبر است' });
       return;
     }
 
+    const existing = productRepo.findById(id);
     try {
       const deleted = productRepo.delete(id);
       if (!deleted) {
         res.status(404).json({ error: 'محصول یافت نشد' });
         return;
       }
+      writeAudit(
+        req,
+        'delete',
+        'product',
+        id,
+        `حذف محصول «${existing?.title || id}» (${existing?.sku || ''})`
+      );
       res.json({ ok: true });
     } catch {
       res.status(409).json({
@@ -485,6 +522,7 @@ export function createAdminRouter(
             : null,
         expiresAt: typeof expiresAt === 'string' && expiresAt.trim() ? expiresAt.trim() : null,
       });
+      writeAudit(req as AuthenticatedRequest, 'create', 'coupon', coupon.id, `ایجاد کد تخفیف «${coupon.code}»`);
       res.status(201).json({ coupon });
     } catch {
       res.status(409).json({ error: 'این کد تخفیف قبلاً ثبت شده است' });
@@ -559,22 +597,25 @@ export function createAdminRouter(
       items: cleanItems,
     });
 
+    writeAudit(req as AuthenticatedRequest, 'create', 'campaign', campaign.id, `ایجاد جشنواره تخفیف «${campaign.title}»`);
     res.status(201).json({ campaign });
   });
 
-  router.patch('/campaigns/:id', (req, res) => {
+  router.patch('/campaigns/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'شناسه جشنواره نامعتبر است' });
       return;
     }
     campaignRepo.toggleActive(id, Boolean(req.body?.isActive));
+    writeAudit(req, 'toggle', 'campaign', id, `تغییر وضعیت جشنواره شناسه ${id}`);
     res.json({ ok: true });
   });
 
-  router.delete('/campaigns/:id', (req, res) => {
+  router.delete('/campaigns/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     campaignRepo.delete(id);
+    writeAudit(req, 'delete', 'campaign', id, `حذف جشنواره شناسه ${id}`);
     res.json({ ok: true });
   });
 
@@ -629,6 +670,7 @@ export function createAdminRouter(
       res.status(404).json({ error: 'پیام پشتیبانی یافت نشد' });
       return;
     }
+    writeAudit(req, 'reply', 'support', id, `ثبت پاسخ پشتیبانی برای تیکت «${updated.subject}»`);
     res.json({ ticket: updated });
   });
 
@@ -679,6 +721,7 @@ export function createAdminRouter(
       role,
     });
 
+    writeAudit(req as AuthenticatedRequest, 'create', 'user', created.id, `ایجاد کاربر «${created.username}» با نقش ${created.role}`);
     res.status(201).json({ user: created });
   });
 
@@ -707,10 +750,17 @@ export function createAdminRouter(
     }
 
     const updated = userRepo.updateRoleAndStatus(id, { role, isActive, fullName });
+    writeAudit(
+      req,
+      'update',
+      'user',
+      id,
+      `ویرایش حساب «${target.username}» (نقش: ${updated?.role}, فعال: ${updated?.isActive ? 'بله' : 'خیر'})`
+    );
     res.json({ user: updated });
   });
 
-  router.post('/users/:id/reset-password', (req, res) => {
+  router.post('/users/:id/reset-password', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'شناسه کاربر نامعتبر است' });
@@ -730,6 +780,7 @@ export function createAdminRouter(
     }
 
     userRepo.updatePasswordHash(id, hashPassword(newPassword));
+    writeAudit(req, 'reset_password', 'user', id, `بازنشانی رمز عبور کاربر «${target.username}»`);
     res.json({ ok: true });
   });
 
@@ -748,7 +799,7 @@ export function createAdminRouter(
     res.json(result);
   });
 
-  router.patch('/orders/:id', (req, res) => {
+  router.patch('/orders/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     const existing = orderRepo.findById(id);
     if (!existing) {
@@ -768,6 +819,16 @@ export function createAdminRouter(
       nextStatus,
       typeof trackingCode === 'string' ? trackingCode.trim() || null : undefined
     );
+
+    if (updated) {
+      writeAudit(
+        req,
+        'update_status',
+        'order',
+        updated.orderNumber,
+        `تغییر وضعیت سفارش ${updated.orderNumber} از ${existing.status} به ${updated.status}`
+      );
+    }
 
     res.json({ order: updated });
   });
@@ -804,7 +865,7 @@ export function createAdminRouter(
     res.json(result);
   });
 
-  router.patch('/reviews/:id', (req, res) => {
+  router.patch('/reviews/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     const existing = reviewRepo.findById(id);
     if (!existing) {
@@ -829,10 +890,11 @@ export function createAdminRouter(
 
     const updated = reviewRepo.setModerationStatus(id, nextStatus);
     productRepo.recalculateRating(existing.productId);
+    writeAudit(req, 'moderate', 'review', id, `تغییر وضعیت دیدگاه #${id} به ${nextStatus}`);
     res.json({ review: updated });
   });
 
-  router.delete('/reviews/:id', (req, res) => {
+  router.delete('/reviews/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
     const existing = reviewRepo.findById(id);
     if (!existing) {
@@ -842,7 +904,110 @@ export function createAdminRouter(
 
     reviewRepo.delete(id);
     productRepo.recalculateRating(existing.productId);
+    writeAudit(req, 'delete', 'review', id, `حذف دیدگاه #${id}`);
     res.json({ ok: true });
+  });
+
+  // Hero Banners Management
+  router.get('/banners', (_req, res) => {
+    res.json({ banners: bannerRepo ? bannerRepo.listAll() : [] });
+  });
+
+  router.post('/banners', (req: AuthenticatedRequest, res) => {
+    if (!bannerRepo) {
+      res.status(501).json({ error: 'ماژول بنرهای اسلایدر فعال نیست' });
+      return;
+    }
+    const { title, subtitle, kicker, ctaLabel, ctaPath, imageUrl, sortOrder, isActive } = req.body || {};
+    const cleanTitle = typeof title === 'string' ? title.trim() : '';
+    if (cleanTitle.length < 3) {
+      res.status(400).json({ error: 'عنوان بنر باید حداقل ۳ کاراکتر باشد' });
+      return;
+    }
+    if (typeof imageUrl !== 'string' || !isSafeAssetUrl(imageUrl)) {
+      res.status(400).json({ error: 'آدرس تصویر بنر معتبر نیست' });
+      return;
+    }
+    const cleanPath = typeof ctaPath === 'string' && ctaPath.trim().startsWith('/') ? ctaPath.trim() : '/shop';
+
+    const banner = bannerRepo.create({
+      title: cleanTitle,
+      subtitle: typeof subtitle === 'string' ? subtitle : '',
+      kicker: typeof kicker === 'string' ? kicker : '',
+      ctaLabel: typeof ctaLabel === 'string' ? ctaLabel : 'مشاهده پیشنهادها',
+      ctaPath: cleanPath,
+      imageUrl: imageUrl.trim(),
+      sortOrder: Number.isFinite(Number(sortOrder)) ? Number(sortOrder) : 0,
+      isActive: isActive !== false,
+    });
+    writeAudit(req, 'create', 'banner', banner.id, `ایجاد بنر اسلایدر «${banner.title}»`);
+    res.status(201).json({ banner });
+  });
+
+  router.put('/banners/:id', (req: AuthenticatedRequest, res) => {
+    if (!bannerRepo) {
+      res.status(501).json({ error: 'ماژول بنرهای اسلایدر فعال نیست' });
+      return;
+    }
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'شناسه بنر نامعتبر است' });
+      return;
+    }
+    const body = req.body || {};
+    if (body.imageUrl !== undefined && (typeof body.imageUrl !== 'string' || !isSafeAssetUrl(body.imageUrl))) {
+      res.status(400).json({ error: 'آدرس تصویر بنر معتبر نیست' });
+      return;
+    }
+    const updated = bannerRepo.update(id, {
+      title: typeof body.title === 'string' ? body.title : undefined,
+      subtitle: typeof body.subtitle === 'string' ? body.subtitle : undefined,
+      kicker: typeof body.kicker === 'string' ? body.kicker : undefined,
+      ctaLabel: typeof body.ctaLabel === 'string' ? body.ctaLabel : undefined,
+      ctaPath:
+        typeof body.ctaPath === 'string' && body.ctaPath.trim().startsWith('/')
+          ? body.ctaPath.trim()
+          : undefined,
+      imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
+      sortOrder: body.sortOrder !== undefined ? Number(body.sortOrder) : undefined,
+      isActive: body.isActive !== undefined ? Boolean(body.isActive) : undefined,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'بنر یافت نشد' });
+      return;
+    }
+    writeAudit(req, 'update', 'banner', updated.id, `ویرایش بنر اسلایدر «${updated.title}»`);
+    res.json({ banner: updated });
+  });
+
+  router.delete('/banners/:id', (req: AuthenticatedRequest, res) => {
+    if (!bannerRepo) {
+      res.status(501).json({ error: 'ماژول بنرهای اسلایدر فعال نیست' });
+      return;
+    }
+    const id = Number(req.params.id);
+    const existing = bannerRepo.findById(id);
+    if (!bannerRepo.delete(id)) {
+      res.status(404).json({ error: 'بنر یافت نشد' });
+      return;
+    }
+    writeAudit(req, 'delete', 'banner', id, `حذف بنر اسلایدر «${existing?.title || id}»`);
+    res.json({ ok: true });
+  });
+
+  // Admin Audit Logs
+  router.get('/audit-logs', (req, res) => {
+    if (!auditRepo) {
+      res.json({ items: [], total: 0, page: 1, pageSize: 12, totalPages: 1 });
+      return;
+    }
+    const result = auditRepo.listPaginated({
+      entityType: typeof req.query.entityType === 'string' ? req.query.entityType : 'all',
+      search: typeof req.query.search === 'string' ? req.query.search : '',
+      page: Number(req.query.page) || 1,
+      pageSize: Number(req.query.pageSize) || 12,
+    });
+    res.json(result);
   });
 
   // Logs & Settings
@@ -862,8 +1027,9 @@ export function createAdminRouter(
     res.json({ settings: settingsRepo.getSettings() });
   });
 
-  router.put('/settings', (req, res) => {
+  router.put('/settings', (req: AuthenticatedRequest, res) => {
     const updated = settingsRepo.updateSettings(req.body || {});
+    writeAudit(req, 'update', 'settings', 'store_config', `بروزرسانی تنظیمات فروشگاه («${updated.storeName}»)`);
     res.json({ settings: updated });
   });
 

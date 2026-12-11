@@ -57,6 +57,17 @@ export function createProductsRouter(
     });
   });
 
+  router.get('/suggest', (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const limit = Number(req.query.limit) || 7;
+    if (q.length < 2) {
+      res.json({ suggestions: [] });
+      return;
+    }
+    const suggestions = productRepo.suggestActive(q, limit);
+    res.json({ suggestions });
+  });
+
   router.get('/:slugOrId', (req: AuthenticatedRequest, res) => {
     const product = productRepo.findBySlugOrId(req.params.slugOrId);
     if (!product || (!product.isActive && req.user?.role !== 'admin')) {

@@ -5,7 +5,7 @@ import type {
   UserProfile,
   UserRole,
 } from '../../src/shared/types';
-import { normalizePhone } from '../../src/shared/validators';
+import { normalizeNationalCode, normalizePhone } from '../../src/shared/validators';
 
 export interface UserRecord extends UserProfile {
   passwordHash: string;
@@ -17,6 +17,7 @@ interface RawUserRow {
   email: string;
   full_name: string;
   phone: string;
+  national_code: string;
   city: string;
   address: string;
   postal_code: string;
@@ -33,6 +34,7 @@ function mapRow(row: RawUserRow): UserRecord {
     email: row.email,
     fullName: row.full_name,
     phone: row.phone || '',
+    nationalCode: row.national_code || '',
     city: row.city || '',
     address: row.address || '',
     postalCode: row.postal_code || '',
@@ -50,6 +52,7 @@ export function toPublicUser(user: UserRecord): UserProfile {
     email: user.email,
     fullName: user.fullName,
     phone: user.phone,
+    nationalCode: user.nationalCode,
     city: user.city,
     address: user.address,
     postalCode: user.postalCode,
@@ -90,6 +93,15 @@ export class SqliteUserRepository {
     return row ? mapRow(row) : null;
   }
 
+  findByNationalCode(nationalCode: string): UserRecord | null {
+    const normalized = normalizeNationalCode(nationalCode);
+    if (!normalized) return null;
+    const row = this.db
+      .prepare("SELECT * FROM users WHERE national_code != '' AND national_code = ? LIMIT 1")
+      .get(normalized) as RawUserRow | undefined;
+    return row ? mapRow(row) : null;
+  }
+
   countAdmins(): number {
     const row = this.db
       .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'")
@@ -123,16 +135,24 @@ export class SqliteUserRepository {
     if (search) {
       const pattern = `%${search}%`;
       const normPhone = normalizePhone(search);
+      const normNc = normalizeNationalCode(search);
+      const clauses = [
+        'username LIKE ?',
+        'email LIKE ?',
+        'phone LIKE ?',
+        'national_code LIKE ?',
+        'full_name LIKE ?',
+      ];
+      params.push(pattern, pattern, pattern, pattern, pattern);
       if (normPhone && normPhone !== search) {
-        const normPattern = `%${normPhone}%`;
-        whereClauses.push(
-          '(username LIKE ? OR email LIKE ? OR phone LIKE ? OR phone LIKE ? OR full_name LIKE ?)'
-        );
-        params.push(pattern, pattern, pattern, normPattern, pattern);
-      } else {
-        whereClauses.push('(username LIKE ? OR email LIKE ? OR phone LIKE ? OR full_name LIKE ?)');
-        params.push(pattern, pattern, pattern, pattern);
+        clauses.push('phone LIKE ?');
+        params.push(`%${normPhone}%`);
       }
+      if (normNc && normNc !== search) {
+        clauses.push('national_code LIKE ?');
+        params.push(`%${normNc}%`);
+      }
+      whereClauses.push(`(${clauses.join(' OR ')})`);
     }
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
@@ -166,21 +186,24 @@ export class SqliteUserRepository {
     email: string;
     fullName: string;
     phone?: string;
+    nationalCode?: string;
     passwordHash: string;
     role: UserRole;
   }): UserProfile {
     const now = new Date().toISOString();
     const cleanPhone = input.phone ? normalizePhone(input.phone) : '';
+    const cleanNationalCode = input.nationalCode ? normalizeNationalCode(input.nationalCode) : '';
     const result = this.db
       .prepare(
-        `INSERT INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
-         VALUES (?, ?, ?, ?, '', '', '', ?, ?, 1, ?)`
+        `INSERT INTO users (username, email, full_name, phone, national_code, city, address, postal_code, password_hash, role, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, '', '', '', ?, ?, 1, ?)`
       )
       .run(
         input.username.trim(),
         input.email.trim().toLowerCase(),
         input.fullName.trim(),
         cleanPhone,
+        cleanNationalCode,
         input.passwordHash,
         input.role,
         now
@@ -198,6 +221,7 @@ export class SqliteUserRepository {
     updates: {
       fullName?: string;
       phone?: string;
+      nationalCode?: string;
       city?: string;
       address?: string;
       postalCode?: string;
@@ -207,15 +231,21 @@ export class SqliteUserRepository {
     const existing = this.findById(id);
     if (!existing) return null;
 
+    const nextNationalCode =
+      updates.nationalCode !== undefined
+        ? normalizeNationalCode(updates.nationalCode)
+        : existing.nationalCode;
+
     this.db
       .prepare(
         `UPDATE users
-         SET full_name = ?, phone = ?, city = ?, address = ?, postal_code = ?, password_hash = ?
+         SET full_name = ?, phone = ?, national_code = ?, city = ?, address = ?, postal_code = ?, password_hash = ?
          WHERE id = ?`
       )
       .run(
         updates.fullName !== undefined ? updates.fullName.trim() : existing.fullName,
         updates.phone !== undefined ? updates.phone.trim() : existing.phone,
+        nextNationalCode,
         updates.city !== undefined ? updates.city.trim() : existing.city,
         updates.address !== undefined ? updates.address.trim() : existing.address,
         updates.postalCode !== undefined ? updates.postalCode.trim() : existing.postalCode,

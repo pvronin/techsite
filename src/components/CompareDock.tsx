@@ -16,16 +16,16 @@ export const CompareDock: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-2xl bg-slate-900 text-white border border-slate-700 rounded-2xl shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+      className="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-2xl bg-slate-900 text-white border border-slate-700 rounded-2xl shadow-2xl px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
       role="region"
       aria-label={t.compareTitle}
     >
-      <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+      <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto sm:flex-1 min-w-0">
         <ArrowLeftRight className="w-4 h-4 text-blue-400 shrink-0" />
         {selectedProducts.map((p) => (
           <div
             key={p.id}
-            className="inline-flex items-center gap-2 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs max-w-[200px]"
+            className="inline-flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs max-w-[calc(50%-18px)] sm:max-w-[200px] min-w-0"
           >
             <span className="truncate font-medium">{p.title}</span>
             <button
@@ -40,11 +40,11 @@ export const CompareDock: React.FC = () => {
         ))}
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 w-full sm:w-auto pt-1 sm:pt-0 border-t border-slate-800 sm:border-t-0">
         <button
           type="button"
           onClick={clearCompare}
-          className="px-2.5 py-1.5 text-xs text-slate-300 hover:text-white"
+          className="px-2.5 py-1.5 text-xs text-slate-300 hover:text-white whitespace-nowrap"
         >
           {t.clearCompare}
         </button>

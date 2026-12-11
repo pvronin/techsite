@@ -17,6 +17,8 @@ import { SqliteAlertRepository } from './repositories/alert.repository';
 import { SqliteCampaignRepository } from './repositories/campaign.repository';
 import { SqliteSupportRepository } from './repositories/support.repository';
 import { SqliteInventoryRepository } from './repositories/inventory.repository';
+import { SqliteBannerRepository } from './repositories/banner.repository';
+import { SqliteAuditRepository } from './repositories/audit.repository';
 import { calculateCouponDiscount, getEffectivePrice } from '../src/shared/catalog';
 
 test('scrypt password hashing and HMAC session tokens round-trip cleanly', () => {
@@ -427,20 +429,29 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   assert.equal(specificOrder.total, 1);
   assert.equal(specificOrder.items[0].orderNumber, 'AVA-HIST-101');
 
-  // 3. Users search by email/username/phone and role filter
-  userRepo.create({
+  // 3. Users search by email/username/phone/nationalCode and role filter
+  const createdKeeper = userRepo.create({
     username: 'wh_keeper_test',
     email: 'wh_test@avatech.local',
     fullName: 'انباردار تست',
     phone: '09153214567',
+    nationalCode: '0499370899',
     passwordHash: hashPassword('StrongPass123'),
     role: 'warehouse_keeper',
   });
+  assert.equal(createdKeeper.nationalCode, '0499370899');
+  const ncUpdated = userRepo.updateProfile(createdKeeper.id, { nationalCode: '۰۴۹-۹۳۷۰۸۹۹' });
+  assert.equal(ncUpdated?.nationalCode, '0499370899');
+  const ncFound = userRepo.findByNationalCode('0499370899');
+  assert.equal(ncFound?.id, createdKeeper.id);
+  const ncSearch = userRepo.listPaginatedForAdmin({ search: '0499370899' });
+  assert.equal(ncSearch.total, 1);
+
   const usersPage = userRepo.listPaginatedForAdmin({ page: 1, pageSize: 12 });
   assert.equal(usersPage.items.length, 12);
   assert.ok(usersPage.total >= 14);
   const warehouseUsers = userRepo.listPaginatedForAdmin({ role: 'warehouse_keeper' });
-  assert.ok(warehouseUsers.total >= 1);
+  assert.ok(warehouseUsers.total >= 2);
   assert.ok(warehouseUsers.items.every((u) => u.role === 'warehouse_keeper'));
   const phoneLookup = userRepo.listPaginatedForAdmin({ search: '09153214567' });
   assert.equal(phoneLookup.total, 1);
@@ -464,10 +475,18 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   assert.ok(answeredTickets.total >= 1);
   assert.ok(answeredTickets.items.every((tk) => tk.status === 'answered'));
 
-  // 6. Inventory logs exact date & range filtering + pagination
+  // 6. Inventory logs exact date & range filtering + actor role attribution + pagination
   const allLogs = inventoryRepo.listLogsPaginated({ page: 1, pageSize: 12 });
   assert.equal(allLogs.items.length, 12);
   assert.ok(allLogs.total >= 16);
+  const fullLogsCheck = inventoryRepo.listLogsPaginated({ page: 1, pageSize: 50 });
+  const warehouseOpsLogs = fullLogsCheck.items.filter(
+    (l) => !l.reason.includes('سفارش مشتری')
+  );
+  assert.ok(warehouseOpsLogs.length >= 10);
+  assert.ok(
+    warehouseOpsLogs.every((l) => l.actorRole === 'warehouse_keeper' || l.actorRole === 'admin')
+  );
   const sampleDate = allLogs.items[0].createdAt.slice(0, 10);
   const exactDateLogs = inventoryRepo.listLogsPaginated({ exactDate: sampleDate, pageSize: 30 });
   assert.ok(exactDateLogs.total >= 1);
@@ -476,5 +495,109 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   const rangeLogs = inventoryRepo.listLogsPaginated({ fromDate: earliestDate, toDate: sampleDate, pageSize: 30 });
   assert.ok(rangeLogs.total >= exactDateLogs.total);
   assert.ok(rangeLogs.items.every((l) => l.createdAt.slice(0, 10) >= earliestDate && l.createdAt.slice(0, 10) <= sampleDate));
+});
+
+test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders work end-to-end', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON;');
+  initializeSchema(db);
+  seedInitialData(db);
+
+  const productRepo = new SqliteProductRepository(db);
+  const bannerRepo = new SqliteBannerRepository(db);
+  const auditRepo = new SqliteAuditRepository(db);
+  const orderRepo = new SqliteOrderRepository(db);
+  const userRepo = new SqliteUserRepository(db);
+
+  // Expanded catalog & reviews checks
+  const allProducts = productRepo.listAll(false);
+  assert.ok(allProducts.length >= 28);
+  const reviewedCount = allProducts.filter((p) => p.reviewCount > 0).length;
+  assert.ok(reviewedCount >= 22);
+
+  // Live search suggestions
+  assert.deepEqual(productRepo.suggestActive('a'), []);
+  const suggestions = productRepo.suggestActive('MacBook', 6);
+  assert.ok(suggestions.length >= 1);
+  assert.ok(suggestions.length <= 6);
+  assert.ok(suggestions.every((s) => s.title.toLowerCase().includes('macbook') || s.brand === 'Apple'));
+
+  // Hero Banners CRUD & sortOrder
+  const initialBanners = bannerRepo.listActive();
+  assert.ok(initialBanners.length >= 3);
+  const newBanner = bannerRepo.create({
+    title: 'کمپین ویژه بنر تست',
+    subtitle: 'تخفیف نمایشگرها',
+    kicker: 'تست',
+    ctaLabel: 'مشاهده',
+    ctaPath: '/deals',
+    imageUrl: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
+    sortOrder: -1,
+    isActive: true,
+  });
+  const ordered = bannerRepo.listActive();
+  assert.equal(ordered[0].id, newBanner.id);
+  bannerRepo.update(newBanner.id, { isActive: false });
+  assert.equal(bannerRepo.listActive().some((b) => b.id === newBanner.id), false);
+  assert.equal(bannerRepo.delete(newBanner.id), true);
+
+  // Order with customerNationalCode & postalCode
+  const customer = userRepo.listPaginatedForAdmin({ role: 'customer', pageSize: 1 }).items[0];
+  const sampleProd = allProducts[0];
+  const createdOrder = orderRepo.createOrder({
+    orderNumber: 'AVA-NC-9001',
+    userId: customer.id,
+    customerName: 'علی رضایی',
+    customerPhone: '09123456789',
+    customerNationalCode: '0499370899',
+    shippingCity: 'تهران',
+    shippingAddress: 'خیابان ولیعصر پلاک ۲۲',
+    postalCode: '1431654321',
+    paymentMethod: 'online',
+    deliveryMethod: 'delivery',
+    couponCode: null,
+    discountAmount: 0,
+    shippingCost: 0,
+    totalAmount: sampleProd.price,
+    notes: null,
+    items: [
+      {
+        productId: sampleProd.id,
+        productTitle: sampleProd.title,
+        productSku: sampleProd.sku,
+        unitPrice: sampleProd.price,
+        quantity: 1,
+      },
+    ],
+  });
+  assert.equal(createdOrder.customerNationalCode, '0499370899');
+  assert.equal(createdOrder.postalCode, '1431654321');
+  const orderSearch = orderRepo.listPaginatedForAdmin({ search: '0499370899' });
+  assert.equal(orderSearch.total, 1);
+
+  // Audit logs record & filter pagination
+  auditRepo.record({
+    actorId: customer.id,
+    actorName: customer.fullName,
+    actorUsername: customer.username,
+    action: 'create',
+    entityType: 'banner',
+    entityId: '1',
+    summary: 'ایجاد بنر تست برای اسلایدر',
+  });
+  auditRepo.record({
+    actorId: customer.id,
+    actorName: customer.fullName,
+    actorUsername: customer.username,
+    action: 'update',
+    entityType: 'product',
+    entityId: '2',
+    summary: 'تغییر قیمت محصول',
+  });
+  const bannerLogs = auditRepo.listPaginated({ entityType: 'banner' });
+  assert.equal(bannerLogs.total, 1);
+  assert.equal(bannerLogs.items[0].entityType, 'banner');
+  const searchLogs = auditRepo.listPaginated({ search: 'اسلایدر' });
+  assert.equal(searchLogs.total, 1);
 });
 

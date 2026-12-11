@@ -1,4 +1,5 @@
 import type {
+  AdminAuditLogsQuery,
   AdminLogsQuery,
   AdminOrdersQuery,
   AdminOverviewStats,
@@ -6,11 +7,13 @@ import type {
   AdminReviewsQuery,
   AdminSupportQuery,
   AdminUsersQuery,
+  AuditLog,
   BrandItem,
   CategoryItem,
   ContactMessage,
   Coupon,
   FlashCampaign,
+  HeroBanner,
   InventoryLog,
   Order,
   OrderStatus,
@@ -18,6 +21,7 @@ import type {
   Product,
   ProductCategory,
   ProductSpecs,
+  ProductSuggestion,
   Review,
   ReviewModerationStatus,
   SpecOption,
@@ -81,6 +85,7 @@ export const api = {
     email: string;
     fullName: string;
     phone?: string;
+    nationalCode?: string;
     password: string;
     confirmPassword?: string;
   }) =>
@@ -93,6 +98,7 @@ export const api = {
     email: string;
     fullName: string;
     phone: string;
+    nationalCode?: string;
     password: string;
     confirmPassword: string;
   }) =>
@@ -109,6 +115,7 @@ export const api = {
   updateProfile: (payload: {
     fullName: string;
     phone: string;
+    nationalCode?: string;
     city: string;
     address: string;
     postalCode: string;
@@ -179,6 +186,7 @@ export const api = {
   // Storefront Settings & Public Pages
   getSettings: () => request<{ settings: StoreSettings }>('/api/settings'),
   getCampaigns: () => request<{ campaigns: FlashCampaign[] }>('/api/campaigns'),
+  getBanners: () => request<{ banners: HeroBanner[] }>('/api/banners'),
   getTaxonomy: () =>
     request<{
       categories: CategoryItem[];
@@ -207,7 +215,12 @@ export const api = {
   markSupportRepliesRead: () =>
     request<{ ok: boolean }>('/api/support/mark-read', { method: 'POST' }),
 
-  // Catalog
+  // Catalog & Live Search Suggestions
+  suggestProducts: (q: string, signal?: AbortSignal, limit = 7) =>
+    request<{ suggestions: ProductSuggestion[] }>(
+      `/api/products/suggest${toQueryString({ q, limit })}`,
+      { signal }
+    ),
   getProducts: () =>
     request<{
       products: Product[];
@@ -280,6 +293,7 @@ export const api = {
   createOrder: (payload: {
     customerName: string;
     customerPhone: string;
+    customerNationalCode?: string;
     shippingCity: string;
     shippingAddress: string;
     postalCode: string;
@@ -566,6 +580,52 @@ export const api = {
     }),
   deleteAdminReview: (id: number) =>
     request<{ ok: boolean }>(`/api/admin/reviews/${id}`, { method: 'DELETE' }),
+  // Admin Hero Banners
+  getAdminBanners: () => request<{ banners: HeroBanner[] }>('/api/admin/banners'),
+  createAdminBanner: (payload: {
+    title: string;
+    subtitle: string;
+    kicker: string;
+    ctaLabel: string;
+    ctaPath: string;
+    imageUrl: string;
+    sortOrder: number;
+    isActive: boolean;
+  }) =>
+    request<{ banner: HeroBanner }>('/api/admin/banners', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminBanner: (
+    id: number,
+    payload: Partial<{
+      title: string;
+      subtitle: string;
+      kicker: string;
+      ctaLabel: string;
+      ctaPath: string;
+      imageUrl: string;
+      sortOrder: number;
+      isActive: boolean;
+    }>
+  ) =>
+    request<{ banner: HeroBanner }>(`/api/admin/banners/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminBanner: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/banners/${id}`, { method: 'DELETE' }),
+
+  // Admin Audit & Inventory Logs & Settings
+  getAdminAuditLogs: (query: AdminAuditLogsQuery = {}) =>
+    request<PaginatedResult<AuditLog>>(
+      `/api/admin/audit-logs${toQueryString({
+        entityType: query.entityType,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   getAdminLogs: (query: AdminLogsQuery = {}) =>
     request<PaginatedResult<InventoryLog>>(
       `/api/admin/logs${toQueryString({

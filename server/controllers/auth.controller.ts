@@ -11,6 +11,7 @@ import {
 } from '../middleware/auth.middleware';
 import {
   validateEmail,
+  validateNationalCode,
   validatePasswordStrength,
   validatePhone,
   validateUsername,
@@ -28,8 +29,16 @@ export function createAuthRouter(
   });
 
   router.put('/profile', requireAuth, (req: AuthenticatedRequest, res) => {
-    const { fullName, phone, city, address, postalCode, currentPassword, newPassword } =
-      req.body || {};
+    const {
+      fullName,
+      phone,
+      nationalCode,
+      city,
+      address,
+      postalCode,
+      currentPassword,
+      newPassword,
+    } = req.body || {};
 
     const cleanFullName = typeof fullName === 'string' ? fullName.trim() : '';
     if (cleanFullName.length < 2) {
@@ -67,9 +76,23 @@ export function createAuthRouter(
       nextPhone = phoneCheck.normalized;
     }
 
+    const ncCheck = validateNationalCode(typeof nationalCode === 'string' ? nationalCode : '');
+    if (!ncCheck.valid) {
+      res.status(400).json({ error: ncCheck.error });
+      return;
+    }
+    if (ncCheck.normalized) {
+      const ncOwner = userRepo.findByNationalCode(ncCheck.normalized);
+      if (ncOwner && ncOwner.id !== req.user!.id) {
+        res.status(409).json({ error: 'این کد ملی قبلاً در حساب دیگری ثبت شده است' });
+        return;
+      }
+    }
+
     const updated = userRepo.updateProfile(req.user!.id, {
       fullName: cleanFullName,
       phone: nextPhone,
+      nationalCode: ncCheck.normalized,
       city: typeof city === 'string' ? city.slice(0, 60) : '',
       address: typeof address === 'string' ? address.slice(0, 300) : '',
       postalCode: typeof postalCode === 'string' ? postalCode.slice(0, 20) : '',
@@ -209,7 +232,7 @@ export function createAuthRouter(
       return;
     }
 
-    const { username, email, fullName, phone, password, confirmPassword } = req.body || {};
+    const { username, email, fullName, phone, nationalCode, password, confirmPassword } = req.body || {};
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       res.status(400).json({ error: usernameCheck.error });
@@ -238,6 +261,12 @@ export function createAuthRouter(
       cleanPhone = phoneCheck.normalized;
     }
 
+    const ncCheck = validateNationalCode(typeof nationalCode === 'string' ? nationalCode : '');
+    if (!ncCheck.valid) {
+      res.status(400).json({ error: ncCheck.error });
+      return;
+    }
+
     const pwCheck = validatePasswordStrength(password);
     if (!pwCheck.valid) {
       res.status(400).json({ error: pwCheck.errors[0], passwordErrors: pwCheck.errors });
@@ -257,6 +286,10 @@ export function createAuthRouter(
       res.status(409).json({ error: 'این شماره موبایل قبلاً ثبت شده است' });
       return;
     }
+    if (ncCheck.normalized && userRepo.findByNationalCode(ncCheck.normalized)) {
+      res.status(409).json({ error: 'این کد ملی قبلاً ثبت شده است' });
+      return;
+    }
 
     const passwordHash = hashPassword(password);
     const adminUser = userRepo.create({
@@ -264,6 +297,7 @@ export function createAuthRouter(
       email,
       fullName: cleanFullName,
       phone: cleanPhone,
+      nationalCode: ncCheck.normalized,
       passwordHash,
       role: 'admin',
     });
@@ -280,7 +314,7 @@ export function createAuthRouter(
       return;
     }
 
-    const { username, email, fullName, phone, password, confirmPassword } = req.body || {};
+    const { username, email, fullName, phone, nationalCode, password, confirmPassword } = req.body || {};
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       res.status(400).json({ error: usernameCheck.error });
@@ -302,6 +336,12 @@ export function createAuthRouter(
     const phoneCheck = validatePhone(typeof phone === 'string' ? phone : '');
     if (!phoneCheck.valid) {
       res.status(400).json({ error: phoneCheck.error });
+      return;
+    }
+
+    const ncCheck = validateNationalCode(typeof nationalCode === 'string' ? nationalCode : '');
+    if (!ncCheck.valid) {
+      res.status(400).json({ error: ncCheck.error });
       return;
     }
 
@@ -328,6 +368,10 @@ export function createAuthRouter(
       res.status(409).json({ error: 'این شماره موبایل قبلاً ثبت شده است' });
       return;
     }
+    if (ncCheck.normalized && userRepo.findByNationalCode(ncCheck.normalized)) {
+      res.status(409).json({ error: 'این کد ملی قبلاً ثبت شده است' });
+      return;
+    }
 
     const passwordHash = hashPassword(password);
     const user = userRepo.create({
@@ -335,6 +379,7 @@ export function createAuthRouter(
       email,
       fullName: cleanFullName,
       phone: phoneCheck.normalized,
+      nationalCode: ncCheck.normalized,
       passwordHash,
       role: 'customer',
     });

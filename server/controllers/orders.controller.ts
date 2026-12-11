@@ -13,6 +13,7 @@ import {
   calculateShippingCost,
   getEffectivePrice,
 } from '../../src/shared/catalog';
+import { validateNationalCode } from '../../src/shared/validators';
 import type { DeliveryMethod, PaymentMethod } from '../../src/shared/types';
 
 export function createOrdersRouter(
@@ -65,6 +66,7 @@ export function createOrdersRouter(
     const {
       customerName,
       customerPhone,
+      customerNationalCode,
       shippingCity,
       shippingAddress,
       postalCode,
@@ -83,6 +85,16 @@ export function createOrdersRouter(
     const resolvedDelivery: DeliveryMethod = deliveryMethod === 'in_person' ? 'in_person' : 'delivery';
     const cleanName = typeof customerName === 'string' ? customerName.trim() : '';
     const cleanPhone = typeof customerPhone === 'string' ? customerPhone.trim() : '';
+    const rawNationalInput =
+      typeof customerNationalCode === 'string' && customerNationalCode.trim()
+        ? customerNationalCode
+        : req.user!.nationalCode || '';
+    const nationalCheck = validateNationalCode(rawNationalInput, { required: false });
+    if (!nationalCheck.valid) {
+      res.status(400).json({ error: nationalCheck.error });
+      return;
+    }
+
     const cleanCity =
       resolvedDelivery === 'in_person'
         ? (typeof shippingCity === 'string' && shippingCity.trim()) || 'مشهد (تحویل حضوری)'
@@ -201,9 +213,10 @@ export function createOrdersRouter(
           userId: req.user!.id,
           customerName: cleanName,
           customerPhone: cleanPhone,
+          customerNationalCode: nationalCheck.normalized,
           shippingCity: cleanCity,
           shippingAddress: cleanAddress,
-          postalCode: cleanPostal || '0000000000',
+          postalCode: cleanPostal,
           paymentMethod: method,
           deliveryMethod: resolvedDelivery,
           couponCode: appliedCouponCode,

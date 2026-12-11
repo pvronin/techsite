@@ -16,6 +16,7 @@ interface RawOrderRow {
   user_id: number;
   customer_name: string;
   customer_phone: string;
+  customer_national_code: string;
   shipping_city: string;
   shipping_address: string;
   postal_code: string;
@@ -68,6 +69,7 @@ export class SqliteOrderRepository {
         userId: row.user_id,
         customerName: row.customer_name,
         customerPhone: row.customer_phone,
+        customerNationalCode: row.customer_national_code || '',
         shippingCity: row.shipping_city,
         shippingAddress: row.shipping_address,
         postalCode: row.postal_code,
@@ -128,9 +130,9 @@ export class SqliteOrderRepository {
     if (search) {
       const pattern = `%${search}%`;
       whereClauses.push(
-        "(order_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR shipping_city LIKE ? OR COALESCE(tracking_code, '') LIKE ?)"
+        "(order_number LIKE ? OR customer_name LIKE ? OR customer_phone LIKE ? OR COALESCE(customer_national_code, '') LIKE ? OR postal_code LIKE ? OR shipping_city LIKE ? OR COALESCE(tracking_code, '') LIKE ?)"
       );
-      params.push(pattern, pattern, pattern, pattern, pattern);
+      params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
@@ -172,6 +174,7 @@ export class SqliteOrderRepository {
     userId: number;
     customerName: string;
     customerPhone: string;
+    customerNationalCode?: string;
     shippingCity: string;
     shippingAddress: string;
     postalCode: string;
@@ -194,16 +197,17 @@ export class SqliteOrderRepository {
     const orderRes = this.db
       .prepare(
         `INSERT INTO orders (
-          order_number, user_id, customer_name, customer_phone,
+          order_number, user_id, customer_name, customer_phone, customer_national_code,
           shipping_city, shipping_address, postal_code, payment_method, delivery_method,
           status, tracking_code, coupon_code, discount_amount, shipping_cost, total_amount, notes, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', NULL, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         input.orderNumber,
         input.userId,
         input.customerName,
         input.customerPhone,
+        (input.customerNationalCode || '').trim(),
         input.shippingCity,
         input.shippingAddress,
         input.postalCode,

@@ -10,6 +10,7 @@ import {
   Menu,
   MessageSquare,
   Package,
+  Search,
   ShieldCheck,
   ShoppingBag,
   Store,
@@ -19,15 +20,21 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { api } from '../services/api';
+import { getEffectivePrice } from '../shared/catalog';
 import {
   SUPPORTED_LOCALES,
   formatNumber,
+  formatPrice,
   getCategoryLabel,
   getRoleLabel,
 } from '../shared/i18n';
 import { type AppRoute, routeToPath } from '../shared/routing';
-import type { LocaleCode } from '../shared/types';
+import type { LocaleCode, ProductSuggestion } from '../shared/types';
 import { BrandLogo } from './BrandLogo';
+
+const SUGGEST_CACHE_TTL_MS = 60_000;
+const suggestCache = new Map<string, { ts: number; items: ProductSuggestion[] }>();
 
 export const Navbar: React.FC = () => {
   const {
@@ -60,6 +67,14 @@ export const Navbar: React.FC = () => {
   const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
 
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
+  const searchWrapperRef = useRef<HTMLDivElement | null>(null);
+  const mobileSearchWrapperRef = useRef<HTMLDivElement | null>(null);
+
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
   const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
@@ -89,6 +104,70 @@ export const Navbar: React.FC = () => {
 
   const menuVisible = menuPhase === 'open';
   const menuHidden = menuPhase === 'closed';
+
+  useEffect(() => {
+    const trimmed = searchTerm.trim();
+    if (trimmed.length < 2) {
+      setSuggestions([]);
+      setSearchLoading(false);
+      return;
+    }
+
+    const cacheKey = trimmed.toLowerCase();
+    const cached = suggestCache.get(cacheKey);
+    if (cached && Date.now() - cached.ts < SUGGEST_CACHE_TTL_MS) {
+      setSuggestions(cached.items);
+      setSearchLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setSearchLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.suggestProducts(trimmed, controller.signal, 7);
+        if (controller.signal.aborted) return;
+        const items = res.suggestions || [];
+        suggestCache.set(cacheKey, { ts: Date.now(), items });
+        setSuggestions(items);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) {
+          setSearchLoading(false);
+        }
+      }
+    }, 320);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchTerm]);
+
+  useEffect(() => {
+    const onDocPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inDesktop = searchWrapperRef.current?.contains(target);
+      const inMobile = mobileSearchWrapperRef.current?.contains(target);
+      if (!inDesktop && !inMobile) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocPointerDown);
+    return () => document.removeEventListener('mousedown', onDocPointerDown);
+  }, []);
+
+  const submitLiveSearch = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const q = searchTerm.trim();
+    setSearchFocused(false);
+    setMobileSearchOpen(false);
+    navigate(q ? { view: 'store', query: q } : { view: 'store' });
+  };
+
+  const showSuggestDropdown = searchFocused && searchTerm.trim().length > 0;
 
   const activeCategories =
     categories.length > 0
@@ -261,8 +340,131 @@ export const Navbar: React.FC = () => {
             </nav>
           </div>
 
-          {/* Zone 2: Minimal Utility Actions (Language + Alerts + Cart + Account Username) */}
+          {/* Center Zone: Optimized Live Search (Desktop) */}
+          <div ref={searchWrapperRef} className="hidden md:block relative flex-1 max-w-md mx-2">
+            <form onSubmit={submitLiveSearch} className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                role="combobox"
+                aria-expanded={showSuggestDropdown}
+                aria-controls="desktop-live-search-results"
+                aria-label={t.liveSearchPlaceholder}
+                value={searchTerm}
+                onFocus={() => setSearchFocused(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setSearchFocused(false);
+                }}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder={t.liveSearchPlaceholder}
+                className="w-full ps-9 pe-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600 transition-colors"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSuggestions([]);
+                  }}
+                  aria-label={t.close}
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </form>
+
+            {showSuggestDropdown && (
+              <div
+                id="desktop-live-search-results"
+                role="listbox"
+                className="absolute start-0 end-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden"
+              >
+                {searchTerm.trim().length < 2 ? (
+                  <p className="px-4 py-3 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
+                ) : searchLoading ? (
+                  <p className="px-4 py-3 text-xs text-slate-500">{t.liveSearchLoading}</p>
+                ) : suggestions.length === 0 ? (
+                  <p className="px-4 py-4 text-xs text-slate-500 text-center">
+                    {t.liveSearchEmpty}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                    {suggestions.map((item) => {
+                      const effective = getEffectivePrice(item);
+                      return (
+                        <a
+                          key={item.id}
+                          href={routeToPath({ view: 'product', slugOrId: item.slug })}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setSearchFocused(false);
+                            navigate({ view: 'product', slugOrId: item.slug });
+                          }}
+                          className="px-3.5 py-2.5 flex items-center gap-3 hover:bg-slate-50 transition-colors"
+                        >
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            referrerPolicy="no-referrer"
+                            className="w-11 h-9 rounded-lg object-cover bg-slate-100 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-xs font-bold text-slate-900 truncate">{item.title}</p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {item.brand} · {getCategoryLabel(item.category, categories, locale)}
+                            </p>
+                          </div>
+                          <div className="text-end shrink-0">
+                            <p className="text-xs font-extrabold text-slate-900 tabular-nums">
+                              {formatPrice(effective, locale)}
+                            </p>
+                            <p
+                              className={`text-[10px] font-semibold ${
+                                item.stock > 0 ? 'text-emerald-700' : 'text-red-600'
+                              }`}
+                            >
+                              {item.stock > 0 ? t.inStock : t.outOfStock}
+                            </p>
+                          </div>
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {searchTerm.trim().length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => submitLiveSearch()}
+                    className="w-full px-4 py-2.5 bg-slate-50 border-t border-slate-100 text-xs font-bold text-blue-700 hover:bg-blue-50 flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <span>{t.liveSearchViewAll}</span>
+                    <ForwardIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Zone 2: Minimal Utility Actions (Mobile Search + Language + Alerts + Cart + Account Username) */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSearchOpen((prev) => !prev);
+                setSearchFocused(true);
+              }}
+              aria-label={isEn ? 'Search store' : 'جستجو در فروشگاه'}
+              aria-expanded={mobileSearchOpen}
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+
             {settings.enabledLocales.length > 1 && (
               <select
                 aria-label={isEn ? 'Language switcher' : 'انتخاب زبان'}
@@ -547,6 +749,98 @@ export const Navbar: React.FC = () => {
             )}
           </div>
         </header>
+
+        {/* Mobile Expandable Live Search Row */}
+        {mobileSearchOpen && (
+          <div
+            ref={mobileSearchWrapperRef}
+            className="md:hidden border-t border-slate-200 bg-white px-4 py-2.5 relative"
+          >
+            <form onSubmit={submitLiveSearch} className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                autoFocus
+                aria-label={t.liveSearchPlaceholder}
+                value={searchTerm}
+                onFocus={() => setSearchFocused(true)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder={t.liveSearchPlaceholder}
+                className="w-full ps-9 pe-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSuggestions([]);
+                  }}
+                  aria-label={t.close}
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </form>
+
+            {showSuggestDropdown && (
+              <div className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+                {searchTerm.trim().length < 2 ? (
+                  <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
+                ) : searchLoading ? (
+                  <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchLoading}</p>
+                ) : suggestions.length === 0 ? (
+                  <p className="px-3 py-3 text-xs text-slate-500 text-center">
+                    {t.liveSearchEmpty}
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto">
+                    {suggestions.map((item) => (
+                      <a
+                        key={item.id}
+                        href={routeToPath({ view: 'product', slugOrId: item.slug })}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setSearchFocused(false);
+                          setMobileSearchOpen(false);
+                          navigate({ view: 'product', slugOrId: item.slug });
+                        }}
+                        className="px-3 py-2 flex items-center gap-2.5 hover:bg-slate-50"
+                      >
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="w-10 h-8 rounded object-cover bg-slate-100 shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-bold text-slate-900 truncate">{item.title}</p>
+                          <p className="text-[11px] text-slate-500 tabular-nums">
+                            {formatPrice(getEffectivePrice(item), locale)}
+                          </p>
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                {searchTerm.trim().length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() => submitLiveSearch()}
+                    className="w-full px-3 py-2 bg-slate-50 border-t border-slate-100 text-xs font-bold text-blue-700 flex items-center justify-center gap-1"
+                  >
+                    <span>{t.liveSearchViewAll}</span>
+                    <ForwardIcon className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Smooth Slide-Over Mobile / Tablet Navigation Drawer */}

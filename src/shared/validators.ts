@@ -96,6 +96,54 @@ export function validatePhone(phone: string): { valid: boolean; normalized: stri
   return { valid: true, normalized };
 }
 
+export function normalizeNationalCode(nationalCode: string): string {
+  return toAsciiDigits(nationalCode || '').replace(/[\s-]+/g, '');
+}
+
+export function validateNationalCode(
+  nationalCode: string,
+  options: { required?: boolean } = {}
+): { valid: boolean; normalized: string; error?: string } {
+  const normalized = normalizeNationalCode(nationalCode);
+  if (!normalized) {
+    if (options.required) {
+      return {
+        valid: false,
+        normalized: '',
+        error: 'لطفاً کد ملی ۱۰ رقمی خود را وارد کنید',
+      };
+    }
+    return { valid: true, normalized: '' };
+  }
+
+  if (!/^\d{10}$/.test(normalized) || /^(\d)\1{9}$/.test(normalized)) {
+    return {
+      valid: false,
+      normalized,
+      error: 'کد ملی معتبر نیست (کد ملی ۱۰ رقمی صحیح وارد کنید)',
+    };
+  }
+
+  let sum = 0;
+  for (let i = 0; i < 9; i += 1) {
+    sum += Number(normalized[i]) * (10 - i);
+  }
+  const rem = sum % 11;
+  const checkDigit = Number(normalized[9]);
+  const isValidChecksum =
+    (rem < 2 && checkDigit === rem) || (rem >= 2 && checkDigit === 11 - rem);
+
+  if (!isValidChecksum) {
+    return {
+      valid: false,
+      normalized,
+      error: 'کد ملی معتبر نیست (کد ملی ۱۰ رقمی صحیح وارد کنید)',
+    };
+  }
+
+  return { valid: true, normalized };
+}
+
 export function sanitizeProsConsList(items: unknown): string[] {
   if (!Array.isArray(items)) return [];
   const seen = new Set<string>();

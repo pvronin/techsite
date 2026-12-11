@@ -5,6 +5,7 @@ import {
   validateUsername,
   validateEmail,
   validatePhone,
+  validateNationalCode,
   validateReviewInput,
   isSafeAssetUrl,
 } from './validators';
@@ -36,6 +37,15 @@ test('validatePhone normalizes Iranian mobile numbers and rejects invalid format
   assert.equal(validatePhone('02188904510').valid, false);
   assert.deepEqual(validatePhone('۰۹۱۲۳۴۵۶۷۸۹'), { valid: true, normalized: '09123456789' });
   assert.deepEqual(validatePhone('+989151112233'), { valid: true, normalized: '09151112233' });
+});
+
+test('validateNationalCode normalizes digits and verifies 10-digit mod-11 checksum', () => {
+  assert.deepEqual(validateNationalCode(''), { valid: true, normalized: '' });
+  assert.equal(validateNationalCode('', { required: true }).valid, false);
+  assert.equal(validateNationalCode('1111111111').valid, false);
+  assert.equal(validateNationalCode('1234567890').valid, false);
+  assert.equal(validateNationalCode('12345').valid, false);
+  assert.deepEqual(validateNationalCode('۰۴۹-۹۳۷۰۸۹۹'), { valid: true, normalized: '0499370899' });
 });
 
 test('validateReviewInput validates 0-5 range and sanitizes pros/cons', () => {

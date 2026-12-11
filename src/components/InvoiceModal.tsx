@@ -99,6 +99,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
                   {order.customerPhone}
                 </span>
               </div>
+              <div>
+                <span className="text-slate-500">{t.nationalCodeInvoiceLabel}: </span>
+                <span dir="ltr" className="font-mono font-semibold tabular-nums">
+                  {order.customerNationalCode || t.notProvidedLabel}
+                </span>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -117,6 +123,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
                   <span>{order.shippingAddress}</span>
                 </div>
               )}
+              <div>
+                <span className="text-slate-500">{t.postalCodeInvoiceLabel}: </span>
+                <span dir="ltr" className="font-mono font-semibold tabular-nums">
+                  {order.postalCode || t.notProvidedLabel}
+                </span>
+              </div>
               {order.trackingCode && (
                 <div>
                   <span className="text-slate-500">{t.trackingCode}: </span>

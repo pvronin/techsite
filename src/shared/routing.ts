@@ -1,6 +1,6 @@
 export type AppRoute =
   | { view: 'home' }
-  | { view: 'store' }
+  | { view: 'store'; query?: string }
   | { view: 'deals' }
   | { view: 'category'; categorySlug: string }
   | { view: 'product'; slugOrId: string }
@@ -14,11 +14,17 @@ export type AppRoute =
   | { view: 'admin' }
   | { view: 'not_found'; path: string };
 
-export function parseUrlToRoute(pathname: string): AppRoute {
-  const clean = pathname.replace(/\/+$/, '') || '/';
+export function parseUrlToRoute(urlOrPathname: string): AppRoute {
+  const qIdx = urlOrPathname.indexOf('?');
+  const rawPath = qIdx >= 0 ? urlOrPathname.slice(0, qIdx) : urlOrPathname;
+  const rawSearch = qIdx >= 0 ? urlOrPathname.slice(qIdx) : '';
+  const clean = rawPath.replace(/\/+$/, '') || '/';
 
   if (clean === '/') return { view: 'home' };
-  if (clean === '/shop') return { view: 'store' };
+  if (clean === '/shop') {
+    const query = rawSearch ? new URLSearchParams(rawSearch).get('q')?.trim() : undefined;
+    return query ? { view: 'store', query } : { view: 'store' };
+  }
   if (clean === '/deals') return { view: 'deals' };
   if (clean === '/compare') return { view: 'compare' };
   if (clean === '/about') return { view: 'about' };
@@ -47,7 +53,7 @@ export function routeToPath(route: AppRoute): string {
     case 'home':
       return '/';
     case 'store':
-      return '/shop';
+      return route.query?.trim() ? `/shop?q=${encodeURIComponent(route.query.trim())}` : '/shop';
     case 'deals':
       return '/deals';
     case 'compare':

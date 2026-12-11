@@ -8,6 +8,7 @@ import type {
   CartItem,
   CategoryItem,
   FlashCampaign,
+  HeroBanner,
   LocaleCode,
   Product,
   SpecOption,
@@ -24,6 +25,7 @@ interface StoreContextValue {
   hasAdmin: boolean;
   products: Product[];
   campaigns: FlashCampaign[];
+  banners: HeroBanner[];
   categories: CategoryItem[];
   brandsList: BrandItem[];
   specOptions: SpecOption[];
@@ -51,6 +53,7 @@ interface StoreContextValue {
   setCartOpen: (open: boolean) => void;
   showToast: (text: string, type?: 'success' | 'error' | 'info') => void;
   refreshProducts: () => Promise<void>;
+  refreshBanners: () => Promise<void>;
   refreshAuth: () => Promise<void>;
   refreshSettings: () => Promise<void>;
   refreshAddresses: () => Promise<void>;
@@ -85,6 +88,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [hasAdmin, setHasAdmin] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
+  const [banners, setBanners] = useState<HeroBanner[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [brandsList, setBrandsList] = useState<BrandItem[]>([]);
   const [specOptions, setSpecOptions] = useState<SpecOption[]>([]);
@@ -126,7 +130,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   });
 
   const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined' ? parseUrlToRoute(window.location.pathname) : { view: 'home' }
+    typeof window !== 'undefined'
+      ? parseUrlToRoute(`${window.location.pathname}${window.location.search}`)
+      : { view: 'home' }
   );
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'bootstrap'>('login');
@@ -152,7 +158,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(parseUrlToRoute(window.location.pathname));
+      setRoute(parseUrlToRoute(`${window.location.pathname}${window.location.search}`));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -214,6 +220,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setProductsLoading(false);
     }
   }, [showToast, locale]);
+
+  const refreshBanners = useCallback(async () => {
+    try {
+      const data = await api.getBanners();
+      setBanners(data.banners || []);
+    } catch {
+      // keep current banners
+    }
+  }, []);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -339,8 +354,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     void refreshAuth();
     void refreshProducts();
+    void refreshBanners();
     void refreshSettings();
-  }, [refreshAuth, refreshProducts, refreshSettings]);
+  }, [refreshAuth, refreshProducts, refreshBanners, refreshSettings]);
 
   const setAuthenticatedUser = useCallback(
     async (nextUser: UserProfile | null) => {
@@ -358,7 +374,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const navigate = useCallback((next: AppRoute) => {
     const nextPath = routeToPath(next);
-    if (window.location.pathname !== nextPath) {
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== nextPath) {
       window.history.pushState({}, '', nextPath);
     }
     setRoute(next);
@@ -579,6 +596,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         hasAdmin,
         products,
         campaigns,
+        banners,
         categories,
         brandsList,
         specOptions,
@@ -606,6 +624,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setCartOpen,
         showToast,
         refreshProducts,
+        refreshBanners,
         refreshAuth,
         refreshSettings,
         refreshAddresses,

@@ -20,6 +20,7 @@ import {
   FileText,
   Flame,
   History,
+  Image as ImageIcon,
   ImagePlus,
   Inbox,
   KeyRound,
@@ -28,6 +29,7 @@ import {
   Plus,
   RefreshCw,
   Save,
+  ScrollText,
   Search,
   Settings,
   ShieldCheck,
@@ -53,17 +55,20 @@ import {
   getCategoryLabel,
 } from '../shared/i18n';
 import { isSafeAssetUrl, validatePasswordStrength } from '../shared/validators';
+import { optimizeImageFile } from '../utils/imageOptimize';
 import type {
   AdminOverviewStats,
   AdminProductSortField,
   AdminReviewRatingBand,
   AdminReviewSortOption,
   AdminStockFilter,
+  AuditLog,
   BrandItem,
   CategoryItem,
   ContactMessage,
   Coupon,
   FlashCampaign,
+  HeroBanner,
   InventoryLog,
   LocaleCode,
   Order,
@@ -109,8 +114,20 @@ const STUDIO_IMAGES = [
     url: '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
   },
   {
+    label: 'اولترابوک خاکستری مدرن (۴:۳)',
+    url: '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
+  },
+  {
+    label: 'تبلت حرفه‌ای و قلم دیجیتال (۴:۳)',
+    url: '/src/assets/images/product_pro_tablet_1797002143406.jpg',
+  },
+  {
     label: 'گوشی پرچمدار تیتانیوم',
     url: '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+  },
+  {
+    label: 'ساعت هوشمند تیتانیوم (۴:۳)',
+    url: '/src/assets/images/product_smartwatch_titanium_1797002144497.jpg',
   },
   {
     label: 'هدفون استودیویی بی‌سیم',
@@ -121,10 +138,55 @@ const STUDIO_IMAGES = [
     url: '/src/assets/images/product_accessory_dock_1796758619786.jpg',
   },
   {
+    label: 'کیبورد مکانیکال کامپکت (۴:۳)',
+    url: '/src/assets/images/product_mech_keyboard_1797002144996.jpg',
+  },
+  {
+    label: 'مانیتور اولد فوق‌عریض (۴:۳)',
+    url: '/src/assets/images/product_oled_monitor_1797002144928.jpg',
+  },
+  {
+    label: 'کیت شارژر GaN و SSD اکسترنال (۴:۳)',
+    url: '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+  },
+  {
     label: 'نمای استودیویی آواتک',
     url: '/src/assets/images/hero_tech_studio_1796758617619.jpg',
   },
 ];
+
+const HERO_BANNER_PRESETS = [
+  {
+    label: 'کمپین پرچمداران و گوشی‌های هوشمند',
+    url: '/src/assets/images/hero_campaign_flagships_1796999444243.jpg',
+  },
+  {
+    label: 'کمپین لپ‌تاپ‌های مهندسی و طراحی',
+    url: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
+  },
+  {
+    label: 'کمپین تجهیزات استودیویی و صوتی',
+    url: '/src/assets/images/hero_campaign_audio_1796999444045.jpg',
+  },
+  {
+    label: 'نمای استودیویی تجهیزات دیجیتال',
+    url: '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+  },
+];
+
+const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  all: 'همه بخش‌ها',
+  product: 'محصولات',
+  order: 'سفارش‌ها',
+  user: 'کاربران',
+  banner: 'بنرهای اسلایدر',
+  coupon: 'کدهای تخفیف',
+  campaign: 'جشنواره‌های فروش',
+  review: 'دیدگاه‌ها',
+  support: 'پشتیبانی',
+  settings: 'تنظیمات',
+  taxonomy: 'دسته و برند',
+};
 
 const SPEC_TYPE_LABELS: Record<SpecOptionType, string> = {
   processor: 'مدل پردازنده (CPU)',
@@ -140,11 +202,13 @@ type AdminSection =
   | 'taxonomy'
   | 'coupons'
   | 'campaigns'
+  | 'banners'
   | 'orders'
   | 'users'
   | 'reviews'
   | 'messages'
   | 'logs'
+  | 'audit'
   | 'settings';
 
 const ADMIN_PAGE_SIZE = 12;
@@ -257,6 +321,7 @@ export const AdminPanel: React.FC = () => {
     locale,
     navigate,
     refreshProducts,
+    refreshBanners,
     refreshSettings,
     showToast,
   } = useStore();
@@ -323,7 +388,7 @@ export const AdminPanel: React.FC = () => {
   const debouncedLogSearch = useDebouncedValue(logSearch, 250);
   const [logPage, setLogPage] = useState(1);
 
-  // Taxonomy, Coupons & Campaigns
+  // Taxonomy, Coupons, Campaigns, Banners & Audit Logs
   const [taxonomyCategories, setTaxonomyCategories] = useState<CategoryItem[]>([]);
   const [taxonomyBrands, setTaxonomyBrands] = useState<BrandItem[]>([]);
   const [taxonomySpecs, setTaxonomySpecs] = useState<SpecOption[]>([]);
@@ -331,6 +396,26 @@ export const AdminPanel: React.FC = () => {
   const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
   const [campaignCatalog, setCampaignCatalog] = useState<Product[]>([]);
   const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('daily');
+
+  const [adminBanners, setAdminBanners] = useState<HeroBanner[]>([]);
+  const [bannersLoading, setBannersLoading] = useState(false);
+  const [editingBanner, setEditingBanner] = useState<HeroBanner | null>(null);
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerKicker, setBannerKicker] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerCtaLabel, setBannerCtaLabel] = useState('مشاهده پیشنهادها');
+  const [bannerCtaPath, setBannerCtaPath] = useState('/deals');
+  const [bannerImageUrl, setBannerImageUrl] = useState(HERO_BANNER_PRESETS[0].url);
+  const [bannerSortOrder, setBannerSortOrder] = useState('0');
+  const [bannerActive, setBannerActive] = useState(true);
+  const [bannerUploading, setBannerUploading] = useState(false);
+
+  const [auditPageData, setAuditPageData] = useState<PaginatedResult<AuditLog>>(emptyPage);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditEntityFilter, setAuditEntityFilter] = useState('all');
+  const [auditSearch, setAuditSearch] = useState('');
+  const debouncedAuditSearch = useDebouncedValue(auditSearch, 250);
+  const [auditPage, setAuditPage] = useState(1);
 
   const products = productsPageData.items;
   const orders = ordersPageData.items;
@@ -589,6 +674,35 @@ export const AdminPanel: React.FC = () => {
     }
   }, [logExactDate, logFromDate, logToDate, debouncedLogSearch, logPage, showToast]);
 
+  const fetchBannersSection = useCallback(async () => {
+    setBannersLoading(true);
+    try {
+      const res = await api.getAdminBanners();
+      setAdminBanners(res.banners || []);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری بنرهای اسلایدر', 'error');
+    } finally {
+      setBannersLoading(false);
+    }
+  }, [showToast]);
+
+  const fetchAuditSection = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await api.getAdminAuditLogs({
+        entityType: auditEntityFilter,
+        search: debouncedAuditSearch || undefined,
+        page: auditPage,
+        pageSize: ADMIN_PAGE_SIZE,
+      });
+      setAuditPageData(res);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در بارگذاری تاریخچه تغییرات', 'error');
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [auditEntityFilter, debouncedAuditSearch, auditPage, showToast]);
+
   // Initial mount: only lightweight overview, taxonomy, and settings
   useEffect(() => {
     let active = true;
@@ -634,6 +748,10 @@ export const AdminPanel: React.FC = () => {
     setLogPage(1);
   }, [logExactDate, logFromDate, logToDate, debouncedLogSearch]);
 
+  useEffect(() => {
+    setAuditPage(1);
+  }, [auditEntityFilter, debouncedAuditSearch]);
+
   // On-demand section loading
   useEffect(() => {
     if (section === 'products') void fetchProductsSection();
@@ -646,6 +764,10 @@ export const AdminPanel: React.FC = () => {
   useEffect(() => {
     if (section === 'campaigns') void fetchCampaignsSection();
   }, [section, fetchCampaignsSection]);
+
+  useEffect(() => {
+    if (section === 'banners') void fetchBannersSection();
+  }, [section, fetchBannersSection]);
 
   useEffect(() => {
     if (section === 'orders') void fetchOrdersSection();
@@ -666,6 +788,10 @@ export const AdminPanel: React.FC = () => {
   useEffect(() => {
     if (section === 'logs') void fetchLogsSection();
   }, [section, fetchLogsSection]);
+
+  useEffect(() => {
+    if (section === 'audit') void fetchAuditSection();
+  }, [section, fetchAuditSection]);
 
   const toggleProductSort = (field: AdminProductSortField) => {
     if (prodSortBy === field) {
@@ -802,21 +928,27 @@ export const AdminPanel: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 2.5 * 1024 * 1024) {
-      showToast('حجم تصویر نباید بیشتر از ۲.۵ مگابایت باشد', 'error');
+    if (file.size > 10 * 1024 * 1024) {
+      showToast('حجم تصویر اولیه نباید بیشتر از ۱۰ مگابایت باشد', 'error');
       return;
     }
     setUploadingImage(true);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('خواندن فایل ناموفق بود'));
-        reader.readAsDataURL(file);
-      });
-      const res = await api.uploadProductImage(dataUrl);
+      const optimized = await optimizeImageFile(file, { maxDimension: 1600, quality: 0.82 });
+      if (optimized.optimizedBytes > 2.5 * 1024 * 1024) {
+        showToast('حجم تصویر حتی پس از فشرده‌سازی بیش از ۲.۵ مگابایت است', 'error');
+        return;
+      }
+      const res = await api.uploadProductImage(optimized.dataUrl);
       setProdImages((prev) => (prev.includes(res.url) ? prev : [...prev, res.url]));
-      showToast('تصویر با موفقیت آپلود و به گالری محصول اضافه شد', 'success');
+      const origKb = Math.max(1, Math.round(optimized.originalBytes / 1024));
+      const optKb = Math.max(1, Math.round(optimized.optimizedBytes / 1024));
+      showToast(
+        optKb < origKb
+          ? `تصویر بهینه (${formatNumber(origKb, locale)} ← ${formatNumber(optKb, locale)} کیلوبایت) و آپلود شد`
+          : 'تصویر با موفقیت آپلود و به گالری محصول اضافه شد',
+        'success'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در آپلود تصویر', 'error');
     } finally {
@@ -1242,6 +1374,78 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  const resetBannerForm = () => {
+    setEditingBanner(null);
+    setBannerTitle('');
+    setBannerKicker('');
+    setBannerSubtitle('');
+    setBannerCtaLabel('مشاهده پیشنهادها');
+    setBannerCtaPath('/deals');
+    setBannerImageUrl(HERO_BANNER_PRESETS[0].url);
+    setBannerSortOrder(String(adminBanners.length));
+    setBannerActive(true);
+  };
+
+  const handleEditBanner = (b: HeroBanner) => {
+    setEditingBanner(b);
+    setBannerTitle(b.title);
+    setBannerKicker(b.kicker);
+    setBannerSubtitle(b.subtitle);
+    setBannerCtaLabel(b.ctaLabel);
+    setBannerCtaPath(b.ctaPath);
+    setBannerImageUrl(b.imageUrl);
+    setBannerSortOrder(String(b.sortOrder));
+    setBannerActive(b.isActive);
+  };
+
+  const handleUploadBannerImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBannerUploading(true);
+    try {
+      const optimized = await optimizeImageFile(file, { maxDimension: 1800, quality: 0.84 });
+      if (optimized.optimizedBytes > 2.5 * 1024 * 1024) {
+        showToast('حجم تصویر بنر بیش از حد مجاز است', 'error');
+        return;
+      }
+      const res = await api.uploadProductImage(optimized.dataUrl);
+      setBannerImageUrl(res.url);
+      showToast('تصویر بنر بهینه‌سازی و آپلود شد', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در آپلود تصویر بنر', 'error');
+    } finally {
+      setBannerUploading(false);
+    }
+  };
+
+  const handleSaveBanner = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        title: bannerTitle,
+        kicker: bannerKicker,
+        subtitle: bannerSubtitle,
+        ctaLabel: bannerCtaLabel,
+        ctaPath: bannerCtaPath.trim().startsWith('/') ? bannerCtaPath.trim() : '/shop',
+        imageUrl: bannerImageUrl,
+        sortOrder: Number(bannerSortOrder) || 0,
+        isActive: bannerActive,
+      };
+      if (editingBanner) {
+        await api.updateAdminBanner(editingBanner.id, payload);
+        showToast('بنر اسلایدر ویرایش شد', 'success');
+      } else {
+        await api.createAdminBanner(payload);
+        showToast('بنر جدید به اسلایدر صفحه اصلی اضافه شد', 'success');
+      }
+      resetBannerForm();
+      await Promise.all([fetchBannersSection(), refreshBanners()]);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در ذخیره بنر', 'error');
+    }
+  };
+
   const unreadMessagesCount =
     (overview?.openSupportTickets ?? 0) + (overview?.unreadContactMessages ?? 0);
   const pendingReviewsCount = overview?.pendingReviews ?? 0;
@@ -1252,6 +1456,7 @@ export const AdminPanel: React.FC = () => {
     { id: 'taxonomy', label: 'دسته، برند و ویژگی‌ها', icon: <Layers className="w-4 h-4" /> },
     { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="w-4 h-4" /> },
     { id: 'campaigns', label: 'تخفیف‌های گروهی زمان‌دار', icon: <Flame className="w-4 h-4" /> },
+    { id: 'banners', label: 'بنرهای اسلایدر صفحه اصلی', icon: <ImageIcon className="w-4 h-4" /> },
     { id: 'orders', label: 'مدیریت سفارش‌ها', icon: <ClipboardList className="w-4 h-4" /> },
     { id: 'users', label: 'کاربران و نقش‌ها', icon: <Users className="w-4 h-4" /> },
     {
@@ -1271,6 +1476,7 @@ export const AdminPanel: React.FC = () => {
       icon: <Inbox className="w-4 h-4" />,
     },
     { id: 'logs', label: 'گزارش گردش انبار', icon: <History className="w-4 h-4" /> },
+    { id: 'audit', label: 'تاریخچه تغییرات مدیر', icon: <ScrollText className="w-4 h-4" /> },
     { id: 'settings', label: 'تنظیمات و زبان‌ها', icon: <Settings className="w-4 h-4" /> },
   ];
 
@@ -1862,6 +2068,7 @@ export const AdminPanel: React.FC = () => {
                             )}
                           </button>
                         </th>
+                        <th className="py-3 px-4 font-semibold">قفسه / آستانه هشدار</th>
                         <th className="py-3 px-4 font-semibold">
                           <button
                             type="button"
@@ -1885,9 +2092,7 @@ export const AdminPanel: React.FC = () => {
                         <tr key={p.id} className="hover:bg-slate-50/60">
                           <td className="py-3 px-4">
                             <div className="font-semibold text-slate-900">{p.title}</div>
-                            <div className="font-mono text-xs text-slate-400">
-                              {p.sku} · قفسه {p.warehouseLocation}
-                            </div>
+                            <div className="font-mono text-xs text-slate-400">{p.sku}</div>
                           </td>
                           <td className="py-3 px-4 text-xs text-slate-600">
                             {getCategoryLabel(p.category, taxonomyCategories)} · {p.brand}
@@ -1907,6 +2112,21 @@ export const AdminPanel: React.FC = () => {
                             >
                               {formatNumber(p.stock, locale)} عدد
                             </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <div className="flex flex-col gap-0.5">
+                              <span dir="ltr" className="font-mono font-bold text-slate-800 w-fit">
+                                {p.warehouseLocation || '—'}
+                              </span>
+                              <span className="text-[11px] text-slate-500 tabular-nums">
+                                آستانه: {formatNumber(p.lowStockThreshold, locale)}
+                                {p.stock === 0 ? (
+                                  <span className="text-red-600 font-semibold ms-1.5">· اتمام موجودی</span>
+                                ) : p.stock <= p.lowStockThreshold ? (
+                                  <span className="text-amber-700 font-semibold ms-1.5">· زیر آستانه</span>
+                                ) : null}
+                              </span>
+                            </div>
                           </td>
                           <td className="py-3 px-4 text-xs tabular-nums text-slate-700">
                             {p.reviewCount > 0 ? `${p.ratingAvg.toFixed(1)} (${formatNumber(p.reviewCount, locale)})` : '—'}
@@ -2722,21 +2942,314 @@ export const AdminPanel: React.FC = () => {
                 )}
               </div>
             </div>
-          ) : section === 'messages' ? (
+          ) : section === 'banners' ? (
             <div className="space-y-6">
+              <form
+                onSubmit={handleSaveBanner}
+                className="bg-white border border-slate-200 rounded-2xl p-6 space-y-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">
+                      {editingBanner ? 'ویرایش بنر اسلایدر' : 'افزودن بنر جدید به اسلایدر صفحه اصلی'}
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      تصاویر عریض ۱۶:۹ آپلودی به‌صورت خودکار بهینه‌سازی می‌شوند و مستقیم در اسلایدر بالای صفحه اصلی نمایش داده خواهند شد.
+                    </p>
+                  </div>
+                  {editingBanner && (
+                    <button
+                      type="button"
+                      onClick={resetBannerForm}
+                      className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    >
+                      انصراف از ویرایش
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="bn-title" className="block text-xs font-semibold text-slate-700 mb-1">
+                      عنوان اصلی بنر
+                    </label>
+                    <input
+                      id="bn-title"
+                      type="text"
+                      required
+                      value={bannerTitle}
+                      onChange={(e) => setBannerTitle(e.target.value)}
+                      placeholder="مثلاً: جشنواره فروش ویژه پرچمداران و تجهیزات استودیویی"
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bn-kicker" className="block text-xs font-semibold text-slate-700 mb-1">
+                      برچسب بالای تیتر (Kicker)
+                    </label>
+                    <input
+                      id="bn-kicker"
+                      type="text"
+                      value={bannerKicker}
+                      onChange={(e) => setBannerKicker(e.target.value)}
+                      placeholder="کمپین فصلی آواتک · تخفیف ویژه"
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="bn-subtitle" className="block text-xs font-semibold text-slate-700 mb-1">
+                    توضیح کوتاه بنر
+                  </label>
+                  <input
+                    id="bn-subtitle"
+                    type="text"
+                    value={bannerSubtitle}
+                    onChange={(e) => setBannerSubtitle(e.target.value)}
+                    placeholder="تخفیف‌های شگفت‌انگیز محدود همراه با ضمانت اصالت و ارسال سریع"
+                    className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label htmlFor="bn-cta-label" className="block text-xs font-semibold text-slate-700 mb-1">
+                      متن دکمه اقدام (CTA)
+                    </label>
+                    <input
+                      id="bn-cta-label"
+                      type="text"
+                      value={bannerCtaLabel}
+                      onChange={(e) => setBannerCtaLabel(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="bn-cta-path" className="block text-xs font-semibold text-slate-700 mb-1">
+                      مسیر مقصد لینک
+                    </label>
+                    <select
+                      id="bn-cta-path"
+                      value={bannerCtaPath}
+                      onChange={(e) => setBannerCtaPath(e.target.value)}
+                      className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg bg-white"
+                    >
+                      <option value="/deals">تخفیف‌های ویژه (/deals)</option>
+                      <option value="/shop">همه محصولات فروشگاه (/shop)</option>
+                      <option value="/category/laptop">لپ‌تاپ‌ها (/category/laptop)</option>
+                      <option value="/category/mobile">موبایل‌ها (/category/mobile)</option>
+                      <option value="/category/accessory">لوازم جانبی (/category/accessory)</option>
+                      <option value="/compare">مقایسه محصولات (/compare)</option>
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 items-end">
+                    <div>
+                      <label htmlFor="bn-sort" className="block text-xs font-semibold text-slate-700 mb-1">
+                        ترتیب نمایش
+                      </label>
+                      <input
+                        id="bn-sort"
+                        type="number"
+                        min={0}
+                        value={bannerSortOrder}
+                        onChange={(e) => setBannerSortOrder(e.target.value)}
+                        className="w-full px-3 py-2 text-xs sm:text-sm border border-slate-200 rounded-lg tabular-nums"
+                      />
+                    </div>
+                    <label className="inline-flex items-center gap-2 pb-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bannerActive}
+                        onChange={(e) => setBannerActive(e.target.checked)}
+                        className="w-4 h-4 accent-blue-700"
+                      />
+                      <span>فعال</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/50">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-900">تصویر پس‌زمینه بنر</span>
+                    <label className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 cursor-pointer inline-flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{bannerUploading ? 'در حال بهینه‌سازی...' : 'آپلود و بهینه‌سازی تصویر'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={bannerUploading}
+                        onChange={handleUploadBannerImage}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <div className="md:col-span-5 aspect-[16/9] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                      <img
+                        src={bannerImageUrl}
+                        alt="پیش‌نمایش بنر"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <div className="md:col-span-7 space-y-2.5">
+                      <div>
+                        <label htmlFor="bn-preset" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          انتخاب از تصاویر آماده استودیو
+                        </label>
+                        <select
+                          id="bn-preset"
+                          value={
+                            HERO_BANNER_PRESETS.some((x) => x.url === bannerImageUrl)
+                              ? bannerImageUrl
+                              : ''
+                          }
+                          onChange={(e) => {
+                            if (e.target.value) setBannerImageUrl(e.target.value);
+                          }}
+                          className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                        >
+                          <option value="">آدرس سفارشی / آپلودشده</option>
+                          {HERO_BANNER_PRESETS.map((p) => (
+                            <option key={p.url} value={p.url}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="bn-img-url" className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          آدرس مستقیم تصویر
+                        </label>
+                        <input
+                          id="bn-img-url"
+                          type="text"
+                          required
+                          dir="ltr"
+                          value={bannerImageUrl}
+                          onChange={(e) => setBannerImageUrl(e.target.value)}
+                          className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg bg-white"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-blue-700"
+                >
+                  {editingBanner ? 'ذخیره تغییرات بنر' : 'ثبت بنر جدید'}
+                </button>
+              </form>
+
               <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+                <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+                  <h3 className="text-base font-bold text-slate-900">بنرهای اسلایدر ثبت‌شده</h3>
+                  <span className="text-xs text-slate-500 tabular-nums">
+                    {formatNumber(adminBanners.length, locale)} بنر
+                  </span>
+                </div>
+                {bannersLoading ? (
+                  <div className="p-6 space-y-3">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                      <div key={i} className="h-24 bg-slate-100 rounded-xl animate-pulse" />
+                    ))}
+                  </div>
+                ) : adminBanners.length === 0 ? (
+                  <p className="p-8 text-center text-xs text-slate-500">
+                    هیچ بنری ثبت نشده است.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-slate-100">
+                    {adminBanners.map((b) => (
+                      <div
+                        key={b.id}
+                        className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                      >
+                        <div className="flex items-start gap-4 min-w-0 flex-1">
+                          <img
+                            src={b.imageUrl}
+                            alt={b.title}
+                            referrerPolicy="no-referrer"
+                            className="w-32 aspect-[16/9] rounded-lg object-cover bg-slate-100 shrink-0 border border-slate-200"
+                          />
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-bold text-slate-900">{b.title}</span>
+                              <span className="text-[11px] font-mono text-slate-400 tabular-nums">
+                                ترتیب: {formatNumber(b.sortOrder, locale)}
+                              </span>
+                            </div>
+                            {b.kicker && (
+                              <p className="text-[11px] font-semibold text-blue-700">{b.kicker}</p>
+                            )}
+                            <p className="text-xs text-slate-500 line-clamp-1">{b.subtitle}</p>
+                            <p className="text-[11px] text-slate-400 font-mono">
+                              {b.ctaLabel} → {b.ctaPath}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.updateAdminBanner(b.id, { isActive: !b.isActive });
+                              await Promise.all([fetchBannersSection(), refreshBanners()]);
+                            }}
+                            className={`px-3 py-1.5 rounded-lg border text-xs font-medium ${
+                              b.isActive
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                                : 'border-slate-200 text-slate-500'
+                            }`}
+                          >
+                            {b.isActive ? 'فعال' : 'غیرفعال'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEditBanner(b)}
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+                            aria-label={`ویرایش ${b.title}`}
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await api.deleteAdminBanner(b.id);
+                              await Promise.all([fetchBannersSection(), refreshBanners()]);
+                              showToast('بنر حذف شد', 'info');
+                            }}
+                            className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50"
+                            aria-label={`حذف ${b.title}`}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : section === 'messages' ? (
+            <div className="space-y-6 min-w-0">
+              <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden min-w-0">
                 <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h2 className="text-lg font-bold text-slate-900">
                         تیکت‌ها و پیام‌های پشتیبانی کاربران
                       </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5 break-words">
                         کاربران ثبت‌نام‌شده از بخش «تماس با ما» پیام ارسال می‌کنند و پاسخ شما مستقیم در
                         حساب کاربری آن‌ها ذخیره می‌شود.
                       </p>
                     </div>
-                    <span className="shrink-0 px-3 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 tabular-nums">
+                    <span className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 tabular-nums whitespace-nowrap">
                       {formatNumber(supportPageData.total, locale)} تیکت
                     </span>
                   </div>
@@ -2805,18 +3318,20 @@ export const AdminPanel: React.FC = () => {
                       {supportTickets.map((tk) => (
                         <div
                           key={tk.id}
-                          className={`border rounded-xl p-4 space-y-3 ${
+                          className={`border rounded-xl p-4 space-y-3 min-w-0 ${
                             tk.status === 'open'
                               ? 'border-blue-300 bg-blue-50/40'
                               : 'border-slate-200 bg-white'
                           }`}
                         >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-bold text-slate-900">{tk.subject}</span>
+                          <div className="flex flex-wrap items-start justify-between gap-2 min-w-0">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="text-sm font-bold text-slate-900 break-words">
+                                  {tk.subject}
+                                </span>
                                 <span
-                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md whitespace-nowrap ${
                                     tk.status === 'open'
                                       ? 'bg-amber-100 text-amber-800'
                                       : 'bg-emerald-100 text-emerald-800'
@@ -2825,7 +3340,7 @@ export const AdminPanel: React.FC = () => {
                                   {tk.status === 'open' ? 'منتظر پاسخ' : 'پاسخ داده‌شده'}
                                 </span>
                               </div>
-                              <div className="text-xs text-slate-500 mt-0.5">
+                              <div className="text-xs text-slate-500 mt-1 break-words">
                                 {tk.userFullName} ({tk.username}) · {tk.userEmail}
                                 {tk.userPhone ? ` · ${tk.userPhone}` : ''} ·{' '}
                                 {formatDate(tk.createdAt, locale)}
@@ -2833,30 +3348,30 @@ export const AdminPanel: React.FC = () => {
                             </div>
                           </div>
 
-                          <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+                          <div className="bg-white border border-slate-200 rounded-lg p-3 text-xs text-slate-800 leading-relaxed whitespace-pre-line break-words">
                             {tk.message}
                           </div>
 
                           {tk.adminReply && (
-                            <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-1">
+                            <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg p-3 space-y-1 min-w-0">
                               <div className="text-[11px] font-bold text-emerald-800">
                                 پاسخ ثبت‌شده ({tk.repliedByName || 'پشتیبانی'} ·{' '}
                                 {tk.repliedAt ? formatDate(tk.repliedAt, locale) : ''})
                               </div>
-                              <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+                              <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line break-words">
                                 {tk.adminReply}
                               </p>
                             </div>
                           )}
 
-                          <div className="space-y-2 pt-1">
+                          <div className="space-y-2 pt-1 min-w-0">
                             <label
                               htmlFor={`ticket-reply-${tk.id}`}
                               className="block text-[11px] font-semibold text-slate-600"
                             >
                               {tk.status === 'answered' ? 'ویرایش یا ارسال پاسخ جدید:' : 'ثبت پاسخ پشتیبانی:'}
                             </label>
-                            <div className="flex flex-col sm:flex-row gap-2">
+                            <div className="flex flex-col sm:flex-row gap-2 min-w-0">
                               <textarea
                                 id={`ticket-reply-${tk.id}`}
                                 rows={2}
@@ -2868,7 +3383,7 @@ export const AdminPanel: React.FC = () => {
                                   }))
                                 }
                                 placeholder="پاسخ کارشناس پشتیبانی را اینجا بنویسید..."
-                                className="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
+                                className="flex-1 min-w-0 w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white"
                               />
                               <button
                                 type="button"
@@ -3187,7 +3702,7 @@ export const AdminPanel: React.FC = () => {
                       aria-label="جستجو در کاربران"
                       value={userSearch}
                       onChange={(e) => setUserSearch(e.target.value)}
-                      placeholder="جستجو بر اساس ایمیل، نام کاربری (username)، شماره تماس یا نام کامل..."
+                      placeholder="جستجو بر اساس ایمیل، نام کاربری (username)، شماره تماس، کد ملی یا نام کامل..."
                       className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
                     />
                   </div>
@@ -3236,7 +3751,7 @@ export const AdminPanel: React.FC = () => {
                       <tr>
                         <th className="py-3 px-4 font-semibold">نام</th>
                         <th className="py-3 px-4 font-semibold">نام کاربری / ایمیل</th>
-                        <th className="py-3 px-4 font-semibold">شماره تماس</th>
+                        <th className="py-3 px-4 font-semibold">تماس / کد ملی</th>
                         <th className="py-3 px-4 font-semibold">نقش فعلی</th>
                         <th className="py-3 px-4 font-semibold">وضعیت</th>
                         <th className="py-3 px-4 font-semibold">عملیات</th>
@@ -3249,8 +3764,13 @@ export const AdminPanel: React.FC = () => {
                           <td className="py-3 px-4 text-xs text-slate-600 font-mono">
                             {u.username} · {u.email}
                           </td>
-                          <td className="py-3 px-4 text-xs text-slate-600 font-mono" dir="ltr">
-                            {u.phone || '—'}
+                          <td className="py-3 px-4 text-xs text-slate-600 font-mono tabular-nums">
+                            <div dir="ltr">{u.phone || '—'}</div>
+                            {u.nationalCode && (
+                              <div dir="ltr" className="text-[11px] text-slate-400">
+                                {u.nationalCode}
+                              </div>
+                            )}
                           </td>
                           <td className="py-3 px-4">
                             <select
@@ -3695,6 +4215,111 @@ export const AdminPanel: React.FC = () => {
                 onPageChange={setLogPage}
               />
             </div>
+          ) : section === 'audit' ? (
+            <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-slate-200 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">تاریخچه تغییرات و عملیات مدیران</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      ثبت خودکار تمامی تغییرات محصولات، سفارش‌ها، کاربران، بنرها، تخفیف‌ها و تنظیمات فروشگاه
+                    </p>
+                  </div>
+                  <span className="text-xs font-bold text-slate-600 tabular-nums">
+                    {formatNumber(auditPageData.total, locale)} رویداد
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-8 relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="search"
+                      aria-label="جستجو در تاریخچه تغییرات"
+                      value={auditSearch}
+                      onChange={(e) => setAuditSearch(e.target.value)}
+                      placeholder="جستجو بر اساس شرح تغییر، نام مدیر، نام کاربری یا شناسه..."
+                      className="w-full pr-9 pl-3 py-2 text-xs border border-slate-200 rounded-lg bg-slate-50/50 focus:bg-white focus:border-blue-600 outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-4">
+                    <select
+                      aria-label="فیلتر بخش تاریخچه تغییرات"
+                      value={auditEntityFilter}
+                      onChange={(e) => setAuditEntityFilter(e.target.value)}
+                      className="w-full px-3 py-2 text-xs border border-slate-200 rounded-lg bg-white font-semibold"
+                    >
+                      {Object.entries(AUDIT_ENTITY_LABELS).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {auditLoading ? (
+                <div className="p-8 space-y-3">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <div key={i} className="h-10 bg-slate-100 rounded-lg animate-pulse" />
+                  ))}
+                </div>
+              ) : auditPageData.items.length === 0 ? (
+                <p className="text-sm text-slate-500 py-10 text-center">
+                  رویدادی مطابق فیلتر انتخاب‌شده یافت نشد.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-right">
+                    <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <tr>
+                        <th className="py-3 px-4 font-semibold">تاریخ</th>
+                        <th className="py-3 px-4 font-semibold">مدیر انجام‌دهنده</th>
+                        <th className="py-3 px-4 font-semibold">بخش</th>
+                        <th className="py-3 px-4 font-semibold">عملیات</th>
+                        <th className="py-3 px-4 font-semibold">شرح تغییر</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {auditPageData.items.map((a) => (
+                        <tr key={a.id} className="hover:bg-slate-50/60">
+                          <td className="py-3 px-4 text-xs text-slate-500 whitespace-nowrap">
+                            {formatDate(a.createdAt, locale)}
+                          </td>
+                          <td className="py-3 px-4 text-xs">
+                            <span className="font-bold text-slate-900">{a.actorName}</span>
+                            <span className="block font-mono text-[11px] text-slate-400">
+                              {a.actorUsername}
+                            </span>
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-700 whitespace-nowrap">
+                            {AUDIT_ENTITY_LABELS[a.entityType] || a.entityType}
+                            {a.entityId && (
+                              <span className="font-mono text-[11px] text-slate-400 ms-1">
+                                #{a.entityId}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-xs font-mono font-semibold text-blue-700">
+                            {a.action}
+                          </td>
+                          <td className="py-3 px-4 text-xs text-slate-800">{a.summary}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <PaginationControls
+                page={auditPageData.page}
+                totalPages={auditPageData.totalPages}
+                total={auditPageData.total}
+                locale={locale}
+                onPageChange={setAuditPage}
+              />
+            </div>
           ) : (
             storeConfig && (
               <form
@@ -4064,8 +4689,8 @@ export const AdminPanel: React.FC = () => {
                 </div>
               </div>
 
-              {/* Price, Stock, Shelf Code */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Price, Stock, Threshold, Shelf Code */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">قیمت (تومان)</label>
                   <input
@@ -4099,8 +4724,19 @@ export const AdminPanel: React.FC = () => {
                   />
                 </div>
                 <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">آستانه هشدار</label>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={prodThreshold}
+                    onChange={(e) => setProdThreshold(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular-nums"
+                  />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    کد قفسه انبار (جایگاه فیزیکی)
+                    کد قفسه انبار
                   </label>
                   <input
                     type="text"

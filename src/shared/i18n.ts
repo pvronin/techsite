@@ -167,6 +167,33 @@ const FA_DICTIONARY = {
   noReviewsYet: 'هنوز دیدگاهی برای این محصول ثبت نشده است.',
   beFirstReview: 'اولین نفری باشید که درباره این کالا دیدگاه می‌نویسد.',
   loading: 'در حال بارگذاری...',
+  nationalCodeLabel: 'کد ملی (۱۰ رقمی)',
+  nationalCodePlaceholder: 'مثلاً 0499370899',
+  nationalCodeInvoiceLabel: 'کد ملی خریدار',
+  postalCodeInvoiceLabel: 'کد پستی',
+  notProvidedLabel: 'ثبت‌نشده',
+  liveSearchPlaceholder: 'جستجوی سریع نام کالا، برند یا مدل...',
+  liveSearchTypingHint: 'حداقل ۲ حرف برای جستجو وارد کنید',
+  liveSearchLoading: 'در حال جستجو...',
+  liveSearchEmpty: 'کالای هم‌نامی پیدا نشد',
+  liveSearchViewAll: 'مشاهده همه نتایج در فروشگاه',
+  deliveryCardTitle: 'وضعیت انبار و زمان تحویل تخمینی',
+  deliveryReadyDispatch: 'آماده پردازش و ارسال فوری از انبار مرکزی',
+  deliveryRestockWait: 'در انتظار تامین موجودی از انبار',
+  etaTehranLabel: 'تهران (پیک اختصاصی): همان روز کاری',
+  etaMashhadLabel: 'مشهد و نیشابور (۵۰٪ تخفیف ارسال): ۱ تا ۲ روز کاری',
+  etaNationwideLabel: 'سایر شهرها (پست / تیپاکس): ۲ تا ۴ روز کاری',
+  etaPickupLabel: 'تحویل حضوری در فروشگاه: آماده تحویل همان روز (رایگان)',
+  compareBestBadge: 'برتر',
+  compareSummaryLabel: 'جمع‌بندی برتری مشخصات',
+  compareSummaryTie: 'برتری مساوی در مشخصات قابل مقایسه',
+  installmentTitle: 'محاسبه‌گر خرید اقساطی (فقط حضوری)',
+  installmentOnlyNote: 'خرید اقساطی فقط به‌صورت مراجعه حضوری در فروشگاه انجام می‌شود و در پرداخت آنلاین فعال نیست.',
+  installmentMonthsUnit: 'ماهه',
+  installmentSurchargeLabel: 'کارمزد مصوب',
+  installmentTotalLabel: 'مبلغ کل بازپرداخت',
+  installmentMonthlyLabel: 'قسط ماهانه تخمینی',
+  installmentBaseLabel: 'مبلغ نقدی مبنا',
 };
 
 const EN_DICTIONARY: typeof FA_DICTIONARY = {
@@ -324,6 +351,33 @@ const EN_DICTIONARY: typeof FA_DICTIONARY = {
   noReviewsYet: 'No reviews yet for this product.',
   beFirstReview: 'Be the first to share your experience with this hardware.',
   loading: 'Loading...',
+  nationalCodeLabel: 'National Code (10 digits)',
+  nationalCodePlaceholder: 'e.g. 0499370899',
+  nationalCodeInvoiceLabel: 'Customer National ID',
+  postalCodeInvoiceLabel: 'Postal Code',
+  notProvidedLabel: 'Not provided',
+  liveSearchPlaceholder: 'Quick search product, brand, or model...',
+  liveSearchTypingHint: 'Type at least 2 characters to search',
+  liveSearchLoading: 'Searching...',
+  liveSearchEmpty: 'No matching products found',
+  liveSearchViewAll: 'View all results in shop',
+  deliveryCardTitle: 'Stock Status & Estimated Delivery',
+  deliveryReadyDispatch: 'Ready for immediate dispatch from central warehouse',
+  deliveryRestockWait: 'Awaiting warehouse restock',
+  etaTehranLabel: 'Tehran Express Courier: Same business day',
+  etaMashhadLabel: 'Mashhad & Neyshabur (50% Off): 1–2 business days',
+  etaNationwideLabel: 'Nationwide Post / Tipax: 2–4 business days',
+  etaPickupLabel: 'In-Person Store Pickup: Same day ready (Free)',
+  compareBestBadge: 'Best',
+  compareSummaryLabel: 'Specification Advantage Summary',
+  compareSummaryTie: 'Tied across comparable specifications',
+  installmentTitle: 'Installment Calculator (In-Person Only)',
+  installmentOnlyNote: 'Installment purchases are available strictly in-person at the store and cannot be paid online.',
+  installmentMonthsUnit: 'Months',
+  installmentSurchargeLabel: 'Total Markup',
+  installmentTotalLabel: 'Total Payable',
+  installmentMonthlyLabel: 'Est. Monthly Installment',
+  installmentBaseLabel: 'Cash Base Amount',
 };
 
 export type TranslationDict = typeof FA_DICTIONARY;
@@ -355,6 +409,33 @@ const AR_DICTIONARY: typeof FA_DICTIONARY = {
   freeShipping: 'مجاني',
   prosLabel: 'المزايا',
   consLabel: 'العيوب',
+  nationalCodeLabel: 'الرقم الوطني (١٠ أرقام)',
+  nationalCodePlaceholder: 'مثال 0499370899',
+  nationalCodeInvoiceLabel: 'الرقم الوطني للمشتري',
+  postalCodeInvoiceLabel: 'الرمز البريدي',
+  notProvidedLabel: 'غير مسجل',
+  liveSearchPlaceholder: 'بحث سريع عن منتج أو علامة تجارية...',
+  liveSearchTypingHint: 'أدخل حرفين على الأقل للبحث',
+  liveSearchLoading: 'جارٍ البحث...',
+  liveSearchEmpty: 'لم يتم العثور على منتجات مطابقة',
+  liveSearchViewAll: 'عرض جميع النتائج في المتجر',
+  deliveryCardTitle: 'حالة المخزون ووقت التوصيل التقديري',
+  deliveryReadyDispatch: 'جاهز للشحن الفوري من المستودع المركزي',
+  deliveryRestockWait: 'بانتظار إعادة التوريد',
+  etaTehranLabel: 'طهران (توصيل سريع): نفس يوم العمل',
+  etaMashhadLabel: 'مشهد ونيشابور (خصم ٥٠٪): ١ إلى ٢ يوم عمل',
+  etaNationwideLabel: 'باقي المدن: ٢ إلى ٤ أيام عمل',
+  etaPickupLabel: 'الاستلام الحضوري من المتجر: نفس اليوم (مجاناً)',
+  compareBestBadge: 'الأفضل',
+  compareSummaryLabel: 'ملخص الأفضلية الفنية',
+  compareSummaryTie: 'تعادل في المواصفات القابلة للمقارنة',
+  installmentTitle: 'حاسبة التقسيط (حضوري فقط)',
+  installmentOnlyNote: 'الشراء بالتقسيط متاح فقط بالحضور الشخصي للمتجر ولا يتوفر للدفع الإلكتروني.',
+  installmentMonthsUnit: 'أشهر',
+  installmentSurchargeLabel: 'إجمالي الزيادة',
+  installmentTotalLabel: 'المبلغ الإجمالي',
+  installmentMonthlyLabel: 'القسط الشهري التقديري',
+  installmentBaseLabel: 'السعر النقدي الأساسي',
 };
 
 export const TRANSLATIONS: Record<LocaleCode, typeof FA_DICTIONARY> = {
@@ -441,11 +522,29 @@ export function formatNumber(value: number, locale: LocaleCode = 'fa'): string {
 export function formatDate(isoString: string, locale: LocaleCode = 'fa'): string {
   try {
     const date = new Date(isoString);
-    return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'fa-IR', {
+    if (Number.isNaN(date.getTime())) return isoString;
+    if (locale === 'en') {
+      return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(date);
+    }
+    const formatter = new Intl.DateTimeFormat('fa-IR', {
       year: 'numeric',
-      month: 'short',
+      month: 'long',
       day: 'numeric',
-    }).format(date);
+    });
+    const parts = formatter.formatToParts(date);
+    const clean = (t: string) =>
+      (parts.find((p) => p.type === t)?.value || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+    const day = clean('day');
+    const month = clean('month');
+    const year = clean('year');
+    if (day && month && year) {
+      return `${day} ${month} ${year}`;
+    }
+    return formatter.format(date).replace(/[\u200e\u200f]/g, '');
   } catch {
     return isoString;
   }

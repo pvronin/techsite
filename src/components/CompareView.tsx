@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
-import { ArrowLeftRight, ShoppingBag, Trash2 } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, ShoppingBag, Trash2, Trophy } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { getEffectivePrice, getStockState } from '../shared/catalog';
+import { type CompareRowKey, type CompareWinner, compareTwoProducts } from '../shared/compare';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product } from '../shared/types';
@@ -60,6 +61,25 @@ export const CompareView: React.FC = () => {
     [leftProduct, rightProduct]
   );
 
+  const comparison = useMemo(() => {
+    if (!leftProduct || !rightProduct) return null;
+    return compareTwoProducts(leftProduct, rightProduct);
+  }, [leftProduct, rightProduct]);
+
+  const isCellWinner = (rowKey: CompareRowKey | string, idx: number): boolean => {
+    if (!comparison) return false;
+    const winner: CompareWinner | undefined =
+      comparison.winners[rowKey as CompareRowKey];
+    return (idx === 0 && winner === 'left') || (idx === 1 && winner === 'right');
+  };
+
+  const renderWinnerBadge = () => (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[11px] font-bold whitespace-nowrap shrink-0">
+      <CheckCircle2 className="w-3 h-3 shrink-0" />
+      <span>{t.compareBestBadge}</span>
+    </span>
+  );
+
   const getLabel = (fa: string, en: string, _loc: LocaleCode) => (_loc === 'en' ? en : fa);
 
   return (
@@ -105,7 +125,39 @@ export const CompareView: React.FC = () => {
           {t.noProductsFound}
         </div>
       ) : (
-        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <>
+          {comparison && leftProduct && rightProduct && (
+            <div
+              data-testid="compare-summary-banner"
+              className="bg-emerald-50/70 border border-emerald-200 rounded-xl px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm"
+            >
+              <div className="flex items-center gap-2 font-bold text-emerald-950">
+                <Trophy className="w-4 h-4 text-emerald-700 shrink-0" />
+                <span>{t.compareSummaryLabel}:</span>
+                <span className="font-semibold text-emerald-800">
+                  {comparison.leftAdvantages === comparison.rightAdvantages
+                    ? t.compareSummaryTie
+                    : comparison.leftAdvantages > comparison.rightAdvantages
+                    ? `${leftProduct.title} (${formatNumber(comparison.leftAdvantages, locale)} ${
+                        locale === 'en' ? 'metrics' : 'معیار برتر'
+                      })`
+                    : `${rightProduct.title} (${formatNumber(comparison.rightAdvantages, locale)} ${
+                        locale === 'en' ? 'metrics' : 'معیار برتر'
+                      })`}
+                </span>
+              </div>
+              <div className="flex items-center gap-4 text-xs font-semibold tabular-nums text-emerald-900">
+                <span>
+                  {leftProduct.brand}: {formatNumber(comparison.leftAdvantages, locale)}
+                </span>
+                <span>
+                  {rightProduct.brand}: {formatNumber(comparison.rightAdvantages, locale)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm border-collapse min-w-[680px]">
               <thead>
@@ -174,44 +226,62 @@ export const CompareView: React.FC = () => {
               <tbody className="divide-y divide-slate-100">
                 <tr>
                   <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">{t.salePrice}</td>
-                  {[leftProduct, rightProduct].map((prod, idx) => (
-                    <td key={idx} className="p-4 border-s border-slate-100">
-                      {prod ? (
-                        <div className="space-y-0.5">
-                          {prod.discountPrice && prod.discountPrice < prod.price && (
-                            <div className="text-xs text-slate-400 line-through tabular-nums">
-                              {formatPrice(prod.price, locale)}
+                  {[leftProduct, rightProduct].map((prod, idx) => {
+                    const wins = isCellWinner('price', idx);
+                    return (
+                      <td
+                        key={idx}
+                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
+                      >
+                        {prod ? (
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="space-y-0.5">
+                              {prod.discountPrice && prod.discountPrice < prod.price && (
+                                <div className="text-xs text-slate-400 line-through tabular-nums">
+                                  {formatPrice(prod.price, locale)}
+                                </div>
+                              )}
+                              <div className="text-base font-extrabold text-slate-900 tabular-nums">
+                                {formatPrice(getEffectivePrice(prod), locale)}
+                              </div>
                             </div>
-                          )}
-                          <div className="text-base font-extrabold text-slate-900 tabular-nums">
-                            {formatPrice(getEffectivePrice(prod), locale)}
+                            {wins && renderWinnerBadge()}
                           </div>
-                        </div>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  ))}
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
 
                 <tr>
                   <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
                     {locale === 'en' ? 'User Rating' : 'امتیاز کاربران'}
                   </td>
-                  {[leftProduct, rightProduct].map((prod, idx) => (
-                    <td key={idx} className="p-4 border-s border-slate-100">
-                      {prod ? (
-                        <StarRatingDisplay
-                          rating={prod.ratingAvg}
-                          count={prod.reviewCount}
-                          locale={locale}
-                          size="md"
-                        />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  ))}
+                  {[leftProduct, rightProduct].map((prod, idx) => {
+                    const wins = isCellWinner('rating', idx);
+                    return (
+                      <td
+                        key={idx}
+                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
+                      >
+                        {prod ? (
+                          <div className="flex items-center justify-between gap-2">
+                            <StarRatingDisplay
+                              rating={prod.ratingAvg}
+                              count={prod.reviewCount}
+                              locale={locale}
+                              size="md"
+                            />
+                            {wins && renderWinnerBadge()}
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
 
                 <tr>
@@ -221,21 +291,28 @@ export const CompareView: React.FC = () => {
                   {[leftProduct, rightProduct].map((prod, idx) => {
                     if (!prod) return <td key={idx} className="p-4 border-s border-slate-100">—</td>;
                     const st = getStockState(prod.stock, prod.lowStockThreshold);
+                    const wins = isCellWinner('stock', idx);
                     return (
-                      <td key={idx} className="p-4 border-s border-slate-100">
-                        <span
-                          className={`text-xs font-bold ${
-                            st === 'out_of_stock'
-                              ? 'text-red-600'
-                              : st === 'low_stock'
-                              ? 'text-amber-700'
-                              : 'text-emerald-700'
-                          }`}
-                        >
-                          {st === 'out_of_stock'
-                            ? t.outOfStock
-                            : `${t.inStock} (${formatNumber(prod.stock, locale)} ${t.unitsLabel})`}
-                        </span>
+                      <td
+                        key={idx}
+                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`text-xs font-bold ${
+                              st === 'out_of_stock'
+                                ? 'text-red-600'
+                                : st === 'low_stock'
+                                ? 'text-amber-700'
+                                : 'text-emerald-700'
+                            }`}
+                          >
+                            {st === 'out_of_stock'
+                              ? t.outOfStock
+                              : `${t.inStock} (${formatNumber(prod.stock, locale)} ${t.unitsLabel})`}
+                          </span>
+                          {wins && renderWinnerBadge()}
+                        </div>
                       </td>
                     );
                   })}
@@ -246,11 +323,25 @@ export const CompareView: React.FC = () => {
                     <td className="p-4 font-medium text-slate-600 bg-slate-50/40">
                       {getLabel(row.fa, row.en, locale)}
                     </td>
-                    {[leftProduct, rightProduct].map((prod, idx) => (
-                      <td key={idx} dir="auto" className="p-4 border-s border-slate-100 text-slate-900 font-medium">
-                        {prod?.specs?.[row.key] || '—'}
-                      </td>
-                    ))}
+                    {[leftProduct, rightProduct].map((prod, idx) => {
+                      const wins = isCellWinner(String(row.key), idx);
+                      return (
+                        <td
+                          key={idx}
+                          dir="auto"
+                          className={`p-4 border-s border-slate-100 text-slate-900 font-medium ${
+                            wins ? 'bg-emerald-50/60' : ''
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="min-w-0 break-words">
+                              {prod?.specs?.[row.key] || '—'}
+                            </span>
+                            {wins && renderWinnerBadge()}
+                          </div>
+                        </td>
+                      );
+                    })}
                   </tr>
                 ))}
 
@@ -282,6 +373,7 @@ export const CompareView: React.FC = () => {
             </table>
           </div>
         </section>
+        </>
       )}
     </main>
   );

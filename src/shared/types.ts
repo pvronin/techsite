@@ -21,6 +21,7 @@ export interface UserProfile {
   email: string;
   fullName: string;
   phone: string;
+  nationalCode: string;
   city: string;
   address: string;
   postalCode: string;
@@ -193,6 +194,7 @@ export interface Order {
   userId: number;
   customerName: string;
   customerPhone: string;
+  customerNationalCode: string;
   shippingCity: string;
   shippingAddress: string;
   postalCode: string;
@@ -409,4 +411,62 @@ export interface WarehouseOverviewStats {
   outOfStockCount: number;
   ordersToPack: number;
   shippedOrders: number;
+}
+
+export interface ProductSuggestion {
+  id: number;
+  slug: string;
+  title: string;
+  brand: string;
+  category: ProductCategory;
+  price: number;
+  discountPrice: number | null;
+  flashSale?: ProductFlashSaleInfo | null;
+  imageUrl: string;
+  stock: number;
+}
+
+export interface HeroBanner {
+  id: number;
+  title: string;
+  subtitle: string;
+  kicker: string;
+  ctaLabel: string;
+  ctaPath: string;
+  imageUrl: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AuditEntityType =
+  | 'product'
+  | 'order'
+  | 'user'
+  | 'banner'
+  | 'coupon'
+  | 'campaign'
+  | 'review'
+  | 'support'
+  | 'settings'
+  | 'taxonomy';
+
+export interface AuditLog {
+  id: number;
+  actorId: number;
+  actorName: string;
+  actorUsername: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  summary: string;
+  createdAt: string;
+}
+
+export interface AdminAuditLogsQuery {
+  search?: string;
+  entityType?: string;
+  page?: number;
+  pageSize?: number;
 }

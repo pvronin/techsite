@@ -4,7 +4,9 @@ import {
   Bell,
   BellRing,
   Bookmark,
+  Calculator,
   CheckCircle2,
+  Clock,
   Cpu,
   Edit3,
   Flame,
@@ -14,6 +16,7 @@ import {
   PlusCircle,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Trash2,
   Truck,
 } from 'lucide-react';
@@ -25,6 +28,10 @@ import {
   getProductDiscountPercent,
   getStockState,
 } from '../shared/catalog';
+import {
+  type InstallmentTermMonths,
+  calculateAllInstallmentPlans,
+} from '../shared/installments';
 import { formatDate, formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product, Review } from '../shared/types';
@@ -100,6 +107,7 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [qty, setQty] = useState(1);
+  const [selectedTerm, setSelectedTerm] = useState<InstallmentTermMonths>(3);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [imgError, setImgError] = useState(false);
 
@@ -650,6 +658,134 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
               </div>
             </div>
           </div>
+
+          {/* Stock Status & Estimated Delivery Mini-Card (Never exposes internal warehouse shelf location) */}
+          <div
+            data-testid="delivery-eta-mini-card"
+            className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                <Clock className="w-4 h-4 text-blue-700 shrink-0" />
+                <span>{t.deliveryCardTitle}</span>
+              </div>
+              <span
+                className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                  stockState === 'out_of_stock'
+                    ? 'bg-red-100 text-red-700'
+                    : stockState === 'low_stock'
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                {stockState === 'out_of_stock'
+                  ? t.outOfStock
+                  : stockState === 'low_stock'
+                  ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)} ${t.unitsLabel}`
+                  : t.inStock}
+              </span>
+            </div>
+
+            <p className="text-xs font-medium text-slate-700">
+              {product.stock > 0 ? t.deliveryReadyDispatch : t.deliveryRestockWait}
+            </p>
+
+            <ul className="space-y-1.5 text-[11px] text-slate-600 pt-2 border-t border-slate-200/80">
+              <li className="flex items-start gap-2">
+                <Truck className="w-3.5 h-3.5 text-blue-700 shrink-0 mt-0.5" />
+                <span>{t.etaTehranLabel}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Truck className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                <span>{t.etaMashhadLabel}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Truck className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
+                <span>{t.etaNationwideLabel}</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Store className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                <span>{t.etaPickupLabel}</span>
+              </li>
+            </ul>
+          </div>
+
+          {/* In-Person Store Installment Calculator */}
+          {(() => {
+            const baseCash = effectivePrice * Math.max(1, product.stock > 0 ? qty : 1);
+            const plans = calculateAllInstallmentPlans(baseCash);
+            const activePlan = plans.find((p) => p.months === selectedTerm) || plans[0];
+            return (
+              <div
+                data-testid="pdp-installment-calculator"
+                className="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+                    <Calculator className="w-4 h-4 text-blue-700 shrink-0" />
+                    <span>{t.installmentTitle}</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {plans.map((plan) => {
+                    const selected = plan.months === activePlan.months;
+                    return (
+                      <button
+                        key={plan.months}
+                        type="button"
+                        onClick={() => setSelectedTerm(plan.months)}
+                        aria-pressed={selected}
+                        className={`py-2 px-2 rounded-lg text-xs font-bold border transition-colors tabular-nums ${
+                          selected
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {formatNumber(plan.months, locale)} {t.installmentMonthsUnit} (+
+                        {formatNumber(plan.surchargePercent, locale)}
+                        {isEn ? '%' : '٪'})
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="bg-white border border-blue-100 rounded-lg p-3 space-y-1.5 text-xs">
+                  <div className="flex justify-between text-slate-500">
+                    <span>{t.installmentBaseLabel}</span>
+                    <span className="tabular-nums font-medium">
+                      {formatPrice(activePlan.baseAmount, locale)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>
+                      {t.installmentSurchargeLabel} (+{formatNumber(activePlan.surchargePercent, locale)}
+                      {isEn ? '%' : '٪'})
+                    </span>
+                    <span className="tabular-nums font-semibold">
+                      +{formatPrice(activePlan.surchargeAmount, locale)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-700">
+                    <span>{t.installmentTotalLabel}</span>
+                    <span className="tabular-nums font-bold text-slate-900">
+                      {formatPrice(activePlan.totalPayable, locale)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between pt-1.5 border-t border-slate-100 text-blue-800 font-extrabold">
+                    <span>{t.installmentMonthlyLabel}</span>
+                    <span className="tabular-nums">
+                      {formatPrice(activePlan.monthlyPayment, locale)}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-slate-600 leading-relaxed">
+                  {t.installmentOnlyNote}
+                </p>
+              </div>
+            );
+          })()}
 
           <div className="pt-4 border-t border-slate-100 space-y-2.5 text-xs text-slate-600">
             <div className="flex items-center gap-2.5">

@@ -2,12 +2,14 @@ import { Router } from 'express';
 import { SqliteContactRepository } from '../repositories/contact.repository';
 import { SqliteTaxonomyRepository } from '../repositories/taxonomy.repository';
 import { SqliteCampaignRepository } from '../repositories/campaign.repository';
+import { SqliteBannerRepository } from '../repositories/banner.repository';
 import { validateEmail } from '../../src/shared/validators';
 
 export function createPublicRouter(
   taxonomyRepo: SqliteTaxonomyRepository,
   contactRepo: SqliteContactRepository,
-  campaignRepo: SqliteCampaignRepository
+  campaignRepo: SqliteCampaignRepository,
+  bannerRepo?: SqliteBannerRepository
 ): Router {
   const router = Router();
 
@@ -21,6 +23,10 @@ export function createPublicRouter(
 
   router.get('/campaigns', (_req, res) => {
     res.json({ campaigns: campaignRepo.listActive() });
+  });
+
+  router.get('/banners', (_req, res) => {
+    res.json({ banners: bannerRepo ? bannerRepo.listActive() : [] });
   });
 
   router.post('/contact', (req, res) => {

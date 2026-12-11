@@ -1,7 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUpDown, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUpDown,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { filterAndSortProducts } from '../shared/catalog';
+import {
+  STOREFRONT_PAGE_SIZE,
+  buildPaginationPages,
+  filterAndSortProducts,
+  paginateItems,
+} from '../shared/catalog';
 import { formatNumber, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import type { ProductFilters, SortOption } from '../shared/types';
@@ -22,21 +35,62 @@ const INITIAL_FILTERS: ProductFilters = {
   sort: 'featured',
 };
 
-export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySlug }) => {
+export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: string }> = ({
+  categorySlug,
+  initialQuery,
+}) => {
   const { products, categories, facets, productsLoading, settings, locale, t, navigate } =
     useStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
 
-  const [filters, setFilters] = useState<ProductFilters>({
+  const getUrlSearchQuery = () => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('q')?.trim() || '';
+  };
+
+  const [filters, setFilters] = useState<ProductFilters>(() => ({
     ...INITIAL_FILTERS,
     category: activeCatSlug,
+    search: initialQuery?.trim() || getUrlSearchQuery(),
+  }));
+  const [currentPage, setCurrentPage] = useState<number>(() => {
+    if (typeof window === 'undefined') return 1;
+    const raw = Number(new URLSearchParams(window.location.search).get('page') || '1');
+    return Number.isInteger(raw) && raw > 0 ? raw : 1;
   });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const catalogSectionRef = useRef<HTMLElement | null>(null);
+  const prevCatSlugRef = useRef<string>(activeCatSlug);
+  const prevInitialQueryRef = useRef<string | undefined>(initialQuery);
 
   useEffect(() => {
     setFilters((prev) => ({ ...prev, category: activeCatSlug }));
+    if (prevCatSlugRef.current !== activeCatSlug) {
+      prevCatSlugRef.current = activeCatSlug;
+      setCurrentPage(1);
+    }
   }, [activeCatSlug]);
+
+  useEffect(() => {
+    if (prevInitialQueryRef.current !== initialQuery) {
+      prevInitialQueryRef.current = initialQuery;
+      setFilters((prev) => ({ ...prev, search: initialQuery?.trim() || '' }));
+      setCurrentPage(1);
+    }
+  }, [initialQuery]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const raw = Number(params.get('page') || '1');
+      const nextQ = params.get('q')?.trim() || '';
+      setCurrentPage(Number.isInteger(raw) && raw > 0 ? raw : 1);
+      setFilters((prev) => (prev.search === nextQ ? prev : { ...prev, search: nextQ }));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.slug === activeCatSlug) || null,
@@ -47,6 +101,47 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
     () => filterAndSortProducts(products, filters),
     [products, filters]
   );
+
+  const pagedProducts = useMemo(
+    () => paginateItems(filteredProducts, currentPage, STOREFRONT_PAGE_SIZE),
+    [filteredProducts, currentPage]
+  );
+
+  useEffect(() => {
+    if (pagedProducts.page !== currentPage) {
+      setCurrentPage(pagedProducts.page);
+    }
+  }, [pagedProducts.page, currentPage]);
+
+  const updateUrlPageParam = (page: number) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (page <= 1) {
+      url.searchParams.delete('page');
+    } else {
+      url.searchParams.set('page', String(page));
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  };
+
+  useEffect(() => {
+    updateUrlPageParam(pagedProducts.page);
+  }, [pagedProducts.page]);
+
+  const handlePageChange = (nextPage: number) => {
+    const clamped = Math.min(pagedProducts.totalPages, Math.max(1, nextPage));
+    setCurrentPage(clamped);
+    updateUrlPageParam(clamped);
+    catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const updateFilters = (updater: (prev: ProductFilters) => ProductFilters) => {
+    setFilters(updater);
+    setCurrentPage(1);
+  };
 
   const siteName = isEn ? t.brandName : settings.storeName || t.brandName;
   const activeCatLabel = getCategoryLabel(activeCatSlug, categories, locale);
@@ -89,7 +184,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
   );
 
   const toggleBrand = (brand: string) => {
-    setFilters((prev) => ({
+    updateFilters((prev) => ({
       ...prev,
       brands: prev.brands.includes(brand)
         ? prev.brands.filter((b) => b !== brand)
@@ -98,14 +193,14 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
   };
 
   const toggleRam = (ram: string) => {
-    setFilters((prev) => ({
+    updateFilters((prev) => ({
       ...prev,
       rams: prev.rams.includes(ram) ? prev.rams.filter((r) => r !== ram) : [...prev.rams, ram],
     }));
   };
 
   const toggleStorage = (storage: string) => {
-    setFilters((prev) => ({
+    updateFilters((prev) => ({
       ...prev,
       storages: prev.storages.includes(storage)
         ? prev.storages.filter((s) => s !== storage)
@@ -115,6 +210,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
 
   const resetFilters = () => {
     setFilters({ ...INITIAL_FILTERS });
+    setCurrentPage(1);
     if (activeCatSlug !== 'all') {
       navigate({ view: 'store' });
     }
@@ -198,7 +294,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
           <input
             type="checkbox"
             checked={filters.inStockOnly}
-            onChange={(e) => setFilters((prev) => ({ ...prev, inStockOnly: e.target.checked }))}
+            onChange={(e) => updateFilters((prev) => ({ ...prev, inStockOnly: e.target.checked }))}
             className="w-4 h-4 rounded accent-blue-700"
           />
         </label>
@@ -208,7 +304,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
           <input
             type="checkbox"
             checked={filters.discountedOnly}
-            onChange={(e) => setFilters((prev) => ({ ...prev, discountedOnly: e.target.checked }))}
+            onChange={(e) => updateFilters((prev) => ({ ...prev, discountedOnly: e.target.checked }))}
             className="w-4 h-4 rounded accent-blue-700"
           />
         </label>
@@ -220,7 +316,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
           <select
             id="min-rating-select"
             value={filters.minRating}
-            onChange={(e) => setFilters((prev) => ({ ...prev, minRating: Number(e.target.value) }))}
+            onChange={(e) => updateFilters((prev) => ({ ...prev, minRating: Number(e.target.value) }))}
             className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
           >
             <option value={0}>{isEn ? 'All Ratings' : 'همه امتیازها'}</option>
@@ -265,7 +361,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               {filters.rams.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setFilters((prev) => ({ ...prev, rams: [] }))}
+                  onClick={() => updateFilters((prev) => ({ ...prev, rams: [] }))}
                   className="text-[11px] text-blue-700 hover:underline"
                 >
                   {isEn ? 'Clear' : 'پاک کردن'}
@@ -302,7 +398,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               {filters.storages.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => setFilters((prev) => ({ ...prev, storages: [] }))}
+                  onClick={() => updateFilters((prev) => ({ ...prev, storages: [] }))}
                   className="text-[11px] text-blue-700 hover:underline"
                 >
                   {isEn ? 'Clear' : 'پاک کردن'}
@@ -349,7 +445,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               placeholder={isEn ? 'Min' : 'از قیمت'}
               value={filters.minPrice ?? ''}
               onChange={(e) =>
-                setFilters((prev) => ({
+                updateFilters((prev) => ({
                   ...prev,
                   minPrice: e.target.value ? Number(e.target.value) : null,
                 }))
@@ -369,7 +465,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               placeholder={isEn ? 'Max' : 'تا قیمت'}
               value={filters.maxPrice ?? ''}
               onChange={(e) =>
-                setFilters((prev) => ({
+                updateFilters((prev) => ({
                   ...prev,
                   maxPrice: e.target.value ? Number(e.target.value) : null,
                 }))
@@ -452,13 +548,22 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
             <p className="text-sm text-slate-600 mt-1 max-w-2xl">{pageDesc}</p>
           </div>
           <span className="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
-            {formatNumber(filteredProducts.length, locale)} {isEn ? 'products shown' : 'کالا در این نمایش'}
+            {pagedProducts.total === 0
+              ? isEn
+                ? '0 products'
+                : '۰ کالا'
+              : isEn
+              ? `Showing ${pagedProducts.startIndex}–${pagedProducts.endIndex} of ${pagedProducts.total} products`
+              : `نمایش ${formatNumber(pagedProducts.startIndex, locale)} تا ${formatNumber(
+                  pagedProducts.endIndex,
+                  locale
+                )} از ${formatNumber(pagedProducts.total, locale)} کالا`}
           </span>
         </div>
       </header>
 
       {/* Catalog Section with Sidebar Filters */}
-      <section id="catalog-section" className="space-y-6">
+      <section ref={catalogSectionRef} id="catalog-section" className="space-y-6 scroll-mt-24">
         {/* Top Search & Sort Toolbar */}
         <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-xl">
@@ -470,7 +575,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               id="catalog-search"
               type="search"
               value={filters.search}
-              onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+              onChange={(e) => updateFilters((prev) => ({ ...prev, search: e.target.value }))}
               placeholder={t.searchPlaceholder}
               className="w-full ps-10 pe-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-2 focus:outline-blue-600"
             />
@@ -494,7 +599,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
               <select
                 id="sort-select"
                 value={filters.sort}
-                onChange={(e) => setFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))}
+                onChange={(e) => updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))}
                 className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
               >
                 <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
@@ -550,13 +655,93 @@ export const StorefrontView: React.FC<{ categorySlug?: string }> = ({ categorySl
                 </button>
               </div>
             ) : (
-              <div
-                data-testid="product-grid"
-                className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
-              >
-                {filteredProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+              <div className="space-y-8">
+                <div
+                  data-testid="product-grid"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+                >
+                  {pagedProducts.items.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+
+                {pagedProducts.totalPages > 1 && (
+                  <nav
+                    aria-label={isEn ? 'Product pagination' : 'صفحه‌بندی محصولات'}
+                    className="bg-white border border-slate-200 rounded-xl px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3"
+                  >
+                    <p className="text-xs text-slate-500 tabular-nums">
+                      {isEn
+                        ? `Page ${pagedProducts.page} of ${pagedProducts.totalPages} · ${pagedProducts.total} items`
+                        : `صفحه ${formatNumber(pagedProducts.page, locale)} از ${formatNumber(
+                            pagedProducts.totalPages,
+                            locale
+                          )} · ${formatNumber(pagedProducts.total, locale)} کالا`}
+                    </p>
+
+                    <div className="flex flex-wrap items-center justify-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={pagedProducts.page <= 1}
+                        onClick={() => handlePageChange(pagedProducts.page - 1)}
+                        aria-label={isEn ? 'Previous page' : 'صفحه قبلی'}
+                        className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        {isEn ? (
+                          <ChevronLeft className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 shrink-0" />
+                        )}
+                        <span>{isEn ? 'Prev' : 'قبلی'}</span>
+                      </button>
+
+                      {buildPaginationPages(pagedProducts.page, pagedProducts.totalPages).map(
+                        (entry, idx) =>
+                          entry === 'ellipsis' ? (
+                            <span
+                              key={`ell-${idx}`}
+                              className="px-2 text-xs text-slate-400 select-none"
+                              aria-hidden="true"
+                            >
+                              …
+                            </span>
+                          ) : (
+                            <button
+                              key={entry}
+                              type="button"
+                              onClick={() => handlePageChange(entry)}
+                              aria-current={entry === pagedProducts.page ? 'page' : undefined}
+                              aria-label={
+                                isEn ? `Page ${entry}` : `صفحه ${formatNumber(entry, locale)}`
+                              }
+                              className={`min-w-[40px] min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold tabular-nums transition-colors border ${
+                                entry === pagedProducts.page
+                                  ? 'bg-slate-900 text-white border-slate-900'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {formatNumber(entry, locale)}
+                            </button>
+                          )
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={pagedProducts.page >= pagedProducts.totalPages}
+                        onClick={() => handlePageChange(pagedProducts.page + 1)}
+                        aria-label={isEn ? 'Next page' : 'صفحه بعدی'}
+                        className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <span>{isEn ? 'Next' : 'بعدی'}</span>
+                        {isEn ? (
+                          <ChevronRight className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <ChevronLeft className="w-4 h-4 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+                  </nav>
+                )}
               </div>
             )}
           </div>

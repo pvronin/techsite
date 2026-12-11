@@ -118,7 +118,7 @@ const AppShell: React.FC = () => {
       case 'home':
         return <HomeView />;
       case 'store':
-        return <StorefrontView />;
+        return <StorefrontView initialQuery={route.query} />;
       case 'category':
         return <StorefrontView categorySlug={route.categorySlug} />;
       case 'product':
@@ -209,7 +209,7 @@ const AppShell: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {!isFullscreenPanel && <Navbar />}
 
-      <div className="flex-1">
+      <div className="flex-1 min-w-0 w-full">
         <Suspense fallback={<RouteLoadingFallback />}>{renderMain()}</Suspense>
       </div>
 

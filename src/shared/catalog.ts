@@ -294,3 +294,59 @@ export function calculateCouponDiscount(
 
   return { valid: true, discountAmount: discount };
 }
+
+export const STOREFRONT_PAGE_SIZE = 12;
+
+export interface ClientPageResult<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+  startIndex: number;
+  endIndex: number;
+}
+
+export function paginateItems<T>(
+  items: T[],
+  requestedPage = 1,
+  pageSize = STOREFRONT_PAGE_SIZE
+): ClientPageResult<T> {
+  const safeSize = Math.max(1, Math.floor(pageSize) || STOREFRONT_PAGE_SIZE);
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / safeSize));
+  const safePage = Math.min(totalPages, Math.max(1, Math.floor(requestedPage) || 1));
+  const start = (safePage - 1) * safeSize;
+  const sliced = items.slice(start, start + safeSize);
+
+  return {
+    items: sliced,
+    page: safePage,
+    pageSize: safeSize,
+    total,
+    totalPages,
+    startIndex: total === 0 ? 0 : start + 1,
+    endIndex: total === 0 ? 0 : start + sliced.length,
+  };
+}
+
+export function buildPaginationPages(
+  currentPage: number,
+  totalPages: number
+): Array<number | 'ellipsis'> {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+  const pages: Array<number | 'ellipsis'> = [1];
+  const left = Math.max(2, currentPage - 1);
+  const right = Math.min(totalPages - 1, currentPage + 1);
+
+  if (left > 2) pages.push('ellipsis');
+  for (let p = left; p <= right; p += 1) {
+    pages.push(p);
+  }
+  if (right < totalPages - 1) pages.push('ellipsis');
+  pages.push(totalPages);
+
+  return pages;
+}

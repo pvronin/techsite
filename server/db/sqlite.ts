@@ -37,6 +37,7 @@ export function initializeSchema(db: DatabaseSync): void {
       email TEXT NOT NULL UNIQUE COLLATE NOCASE,
       full_name TEXT NOT NULL,
       phone TEXT NOT NULL DEFAULT '',
+      national_code TEXT NOT NULL DEFAULT '',
       city TEXT NOT NULL DEFAULT '',
       address TEXT NOT NULL DEFAULT '',
       postal_code TEXT NOT NULL DEFAULT '',
@@ -280,6 +281,33 @@ export function initializeSchema(db: DatabaseSync): void {
       FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS hero_banners (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL DEFAULT '',
+      kicker TEXT NOT NULL DEFAULT '',
+      cta_label TEXT NOT NULL DEFAULT '',
+      cta_path TEXT NOT NULL DEFAULT '/shop',
+      image_url TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor_id INTEGER NOT NULL,
+      actor_name TEXT NOT NULL,
+      actor_username TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT,
+      summary TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
     CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
     CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug);
@@ -296,10 +324,14 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_coupon_redemptions_lookup ON coupon_redemptions(coupon_id, user_id);
     CREATE INDEX IF NOT EXISTS idx_support_messages_user ON support_messages(user_id, created_at);
     CREATE INDEX IF NOT EXISTS idx_support_messages_status_updated ON support_messages(status, updated_at);
+    CREATE INDEX IF NOT EXISTS idx_hero_banners_active_order ON hero_banners(is_active, sort_order, id);
+    CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, created_at DESC);
   `);
 
   // Safe migrations for existing databases
   ensureColumn(db, 'users', 'phone', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'users', 'national_code', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'users', 'city', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'users', 'address', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'users', 'postal_code', "TEXT NOT NULL DEFAULT ''");
@@ -309,6 +341,7 @@ export function initializeSchema(db: DatabaseSync): void {
   ensureColumn(db, 'orders', 'discount_amount', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'orders', 'delivery_method', "TEXT NOT NULL DEFAULT 'delivery'");
   ensureColumn(db, 'orders', 'shipping_cost', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'orders', 'customer_national_code', "TEXT NOT NULL DEFAULT ''");
 
   const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as unknown as Array<{ name: string }>;
   if (!reviewCols.some((c) => c.name === 'moderation_status')) {

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  STOREFRONT_PAGE_SIZE,
+  buildPaginationPages,
   calculateAverageRating,
   calculateCouponDiscount,
   calculateDiscountPercent,
@@ -12,6 +14,7 @@ import {
   getProductDiscountPercent,
   getStockState,
   isHalfShippingCity,
+  paginateItems,
 } from './catalog';
 import { parseUrlToRoute, routeToPath } from './routing';
 import type { Coupon, Product, ProductFilters } from './types';
@@ -250,4 +253,32 @@ test('getEffectivePrice, getProductDiscountPercent, and formatCountdownParts han
 
   const past = new Date(now - 5000).toISOString();
   assert.equal(formatCountdownParts(past, now).expired, true);
+});
+
+test('paginateItems slices 12 items per page with clamped page bounds and page ranges', () => {
+  assert.equal(STOREFRONT_PAGE_SIZE, 12);
+  const mockItems = Array.from({ length: 26 }, (_, idx) => idx + 1);
+
+  const page1 = paginateItems(mockItems, 1, STOREFRONT_PAGE_SIZE);
+  assert.equal(page1.page, 1);
+  assert.equal(page1.total, 26);
+  assert.equal(page1.totalPages, 3);
+  assert.equal(page1.items.length, 12);
+  assert.equal(page1.startIndex, 1);
+  assert.equal(page1.endIndex, 12);
+
+  const page3 = paginateItems(mockItems, 99, STOREFRONT_PAGE_SIZE);
+  assert.equal(page3.page, 3);
+  assert.deepEqual(page3.items, [25, 26]);
+  assert.equal(page3.startIndex, 25);
+  assert.equal(page3.endIndex, 26);
+
+  const emptyPage = paginateItems([], 2, STOREFRONT_PAGE_SIZE);
+  assert.equal(emptyPage.page, 1);
+  assert.equal(emptyPage.totalPages, 1);
+  assert.equal(emptyPage.startIndex, 0);
+  assert.equal(emptyPage.endIndex, 0);
+
+  assert.deepEqual(buildPaginationPages(1, 3), [1, 2, 3]);
+  assert.deepEqual(buildPaginationPages(5, 10), [1, 'ellipsis', 4, 5, 6, 'ellipsis', 10]);
 });

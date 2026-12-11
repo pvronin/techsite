@@ -7,6 +7,7 @@ import type {
   ProductCategory,
   ProductFlashSaleInfo,
   ProductSpecs,
+  ProductSuggestion,
 } from '../../src/shared/types';
 
 interface RawProductRow {
@@ -135,6 +136,59 @@ export class SqliteProductRepository {
     const rows = this.db.prepare(query).all() as unknown as RawProductRow[];
     const flashMap = this.getActiveFlashMap();
     return rows.map((row) => mapProduct(row, flashMap.get(row.id) || null));
+  }
+
+  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {
+    const clean = (queryText || '').trim();
+    if (clean.length < 2) return [];
+    const safeLimit = Math.min(10, Math.max(1, Math.round(limit) || 7));
+    const pattern = `%${clean}%`;
+    const rows = this.db
+      .prepare(
+        `SELECT id, slug, title, brand, category, price, discount_price, stock, image_url, images_json
+         FROM products
+         WHERE is_active = 1
+           AND (title LIKE ? OR subtitle LIKE ? OR brand LIKE ? OR sku LIKE ? OR category LIKE ? OR specs_json LIKE ?)
+         ORDER BY is_featured DESC, CASE WHEN stock > 0 THEN 0 ELSE 1 END ASC, rating_avg DESC, id DESC
+         LIMIT ?`
+      )
+      .all(pattern, pattern, pattern, pattern, pattern, pattern, safeLimit) as unknown as Array<{
+      id: number;
+      slug: string;
+      title: string;
+      brand: string;
+      category: ProductCategory;
+      price: number;
+      discount_price: number | null;
+      stock: number;
+      image_url: string;
+      images_json: string;
+    }>;
+
+    const flashMap = this.getActiveFlashMap();
+    return rows.map((r) => {
+      let primaryImage = r.image_url;
+      try {
+        const parsed = JSON.parse(r.images_json || '[]');
+        if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0].trim()) {
+          primaryImage = parsed[0];
+        }
+      } catch {
+        // ignore malformed json
+      }
+      return {
+        id: r.id,
+        slug: r.slug,
+        title: r.title,
+        brand: r.brand,
+        category: r.category,
+        price: r.price,
+        discountPrice: r.discount_price,
+        flashSale: flashMap.get(r.id) || null,
+        imageUrl: primaryImage,
+        stock: r.stock,
+      };
+    });
   }
 
   getOverviewCounts(): {

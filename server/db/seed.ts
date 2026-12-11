@@ -38,6 +38,7 @@ const SEED_BRANDS = [
   { slug: 'keychron', name: 'Keychron', skuCode: 'KEY' },
   { slug: 'logitech', name: 'Logitech', skuCode: 'LOG' },
   { slug: 'anker', name: 'Anker', skuCode: 'ANK' },
+  { slug: 'google', name: 'Google', skuCode: 'GGL' },
 ];
 
 const SEED_SPEC_OPTIONS: Array<{ specType: SpecOptionType; value: string; sortOrder: number }> = [
@@ -159,8 +160,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'A-07',
     images: [
+      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
       '/src/assets/images/product_laptop_pro_1796758619144.jpg',
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -221,7 +222,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-11',
     images: [
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
       '/src/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
@@ -252,7 +253,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-12',
     images: [
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
       '/src/assets/images/product_laptop_pro_1796758619144.jpg',
     ],
     specs: {
@@ -429,8 +430,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-06',
     images: [
+      '/src/assets/images/product_mech_keyboard_1797002144996.jpg',
       '/src/assets/images/product_accessory_dock_1796758619786.jpg',
-      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
     ],
     specs: {
       connectivity: 'Bluetooth 5.1 + USB-C سیمی',
@@ -481,8 +482,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'C-10',
     images: [
+      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
       '/src/assets/images/product_accessory_dock_1796758619786.jpg',
-      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
     ],
     specs: {
       connectivity: '2× USB-C (140W) + 1× USB-A (65W)',
@@ -507,7 +508,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-14',
     images: [
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
       '/src/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
@@ -711,14 +712,301 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'C-16',
     images: [
+      '/src/assets/images/product_mech_keyboard_1797002144996.jpg',
       '/src/assets/images/product_accessory_dock_1796758619786.jpg',
-      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
     ],
     specs: {
       connectivity: 'Logi Bolt + Bluetooth Low Energy',
       battery: 'تا ۱۰ روز با نور روشن / ۵ ماه بدون نور',
       weight: '810 گرم',
       warranty: '۲۴ ماه گارانتی اسپیرو',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'LAP-APL-24G-15M3',
+    slug: 'macbook-air-15-m3-24gb',
+    title: 'لپ‌تاپ اپل MacBook Air 15 M3',
+    subtitle: 'نمایشگر ۱۵.۳ اینچ Liquid Retina · رم ۲۴ گیگابایت · ۵۱۲ گیگ SSD',
+    description:
+      'نسخه ۱۵ اینچی مک‌بوک ایر با فضای کاری وسیع‌تر برای کدنویسی و تدوین سبک در کنار بدنه فوق باریک و شارژدهی تمام‌روز بدون فن.',
+    category: 'laptop',
+    brand: 'Apple',
+    price: 89500000,
+    discountPrice: 85900000,
+    stock: 9,
+    lowStockThreshold: 4,
+    warehouseLocation: 'A-18',
+    images: [
+      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+    ],
+    specs: {
+      processor: 'Apple M3 8-Core',
+      ram: '24GB',
+      storage: '512GB SSD',
+      display: '15.3" Liquid Retina IPS',
+      gpu: '10-Core Apple GPU',
+      battery: '66.5Wh (تا ۱۸ ساعت)',
+      weight: '1.51 کیلوگرم',
+      os: 'macOS Sequoia',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'LAP-ASU-32G-PX16',
+    slug: 'asus-proart-p16-oled-creator',
+    title: 'لپ‌تاپ مهندسی ایسوس ProArt P16 OLED',
+    subtitle: 'Core Ultra 9 · RTX 4070 8GB · رم ۳۲ گیگابایت · کالیبره Pantone',
+    description:
+      'ایستگاه کاری همراه برای تدوین‌گران، معماران و رنگ‌آمیزان ویدیو با نمایشگر 4K OLED لمسی، دکمه گردان DialPad و سیستم خنک‌کننده کم‌صدا.',
+    category: 'laptop',
+    brand: 'ASUS',
+    price: 136500000,
+    discountPrice: 131900000,
+    stock: 5,
+    lowStockThreshold: 3,
+    warehouseLocation: 'A-19',
+    images: [
+      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/src/assets/images/product_oled_monitor_1797002144928.jpg',
+    ],
+    specs: {
+      processor: 'Intel Core Ultra 9 185H',
+      ram: '32GB',
+      storage: '2TB SSD',
+      display: '16" 4K OLED 120Hz Touch',
+      gpu: 'NVIDIA RTX 4070 8GB',
+      battery: '90Wh',
+      weight: '1.85 کیلوگرم',
+      os: 'Windows 11 Pro',
+      warranty: '۲۴ ماه گارانتی سازگار',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'LAP-HPX-16G-EL840',
+    slug: 'hp-elitebook-840-g11',
+    title: 'لپ‌تاپ اداری اچ‌پی EliteBook 840 G11',
+    subtitle: 'Core Ultra 7 · رم ۱۶ گیگابایت DDR5 · حافظه ۵۱۲ گیگ SSD · وزن ۱.۴ کیلو',
+    description:
+      'انتخاب استاندارد شرکت‌ها و تیم‌های نرم‌افزاری با کیبورد مقاوم در برابر پاشش آب، پورت دوگانه Thunderbolt 4 و دوام بالای شاسی آلومینیومی.',
+    category: 'laptop',
+    brand: 'HP',
+    price: 63900000,
+    discountPrice: 59900000,
+    stock: 13,
+    lowStockThreshold: 4,
+    warehouseLocation: 'A-20',
+    images: [
+      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Intel Core Ultra 7 155U',
+      ram: '16GB',
+      storage: '512GB SSD',
+      display: '14" WUXGA IPS Anti-Glare',
+      gpu: 'Intel Graphics',
+      battery: '56Wh',
+      weight: '1.41 کیلوگرم',
+      os: 'Windows 11 Pro',
+      warranty: '۱۸ ماه گارانتی رسمی',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'MOB-APL-16G-IPADP',
+    slug: 'apple-ipad-pro-13-m4-512',
+    title: 'تبلت پرچمدار اپل iPad Pro 13 M4',
+    subtitle: 'نمایشگر Tandem OLED 120Hz · ظرفیت ۵۱۲ گیگابایت · تراشه M4',
+    description:
+      'باریک‌ترین محصول تاریخ اپل با ضخامت ۵.۱ میلی‌متر، نمایشگر فوق‌روشن Tandem OLED و قدرت پردازشی M4 برای طراحی حرفه‌ای و تدوین.',
+    category: 'mobile',
+    brand: 'Apple',
+    price: 92500000,
+    discountPrice: 88900000,
+    stock: 7,
+    lowStockThreshold: 3,
+    warehouseLocation: 'B-09',
+    images: [
+      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Apple M4 Pro 12-Core',
+      ram: '16GB',
+      storage: '512GB',
+      display: '13" Ultra Retina XDR OLED 120Hz',
+      camera: '12MP Wide + LiDAR Scanner',
+      battery: '10290mAh (تا ۱۰ ساعت)',
+      connectivity: 'Wi-Fi 6E · Thunderbolt / USB 4',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'MOB-SAM-12G-TAB10',
+    slug: 'samsung-galaxy-tab-s10-ultra',
+    title: 'تبلت سامسونگ Galaxy Tab S10 Ultra',
+    subtitle: 'نمایشگر ۱۴.۶ اینچ AMOLED 120Hz · قلم S-Pen داخل جعبه · ۵۱۲ گیگ',
+    description:
+      'تبلت بزرگ ۱۴.۶ اینچی با پوشش ضدبازتاب نور، استاندارد مقاومت IP68 و قابلیت Samsung DeX برای تبدیل به ایستگاه کاری کامل.',
+    category: 'mobile',
+    brand: 'Samsung',
+    price: 73800000,
+    discountPrice: 69900000,
+    stock: 8,
+    lowStockThreshold: 3,
+    warehouseLocation: 'B-10',
+    images: [
+      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
+      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+    ],
+    specs: {
+      processor: 'Snapdragon 8 Elite for Galaxy',
+      ram: '12GB',
+      storage: '512GB',
+      display: '14.6" Dynamic AMOLED 2X 120Hz',
+      camera: '13MP + 8MP Ultrawide',
+      battery: '11200mAh شارژ سریع ۴۵ وات',
+      connectivity: '5G · Wi-Fi 7 · USB-C',
+      warranty: '۱۸ ماه گارانتی داریا همراه',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'MOB-GGL-16G-P9PXL',
+    slug: 'google-pixel-9-pro-xl-256',
+    title: 'گوشی موبایل گوگل Pixel 9 Pro XL',
+    subtitle: 'ظرفیت ۲۵۶ گیگابایت · رم ۱۶ گیگابایت · دوربین تله‌فوتو ۴۸ مگاپیکسل',
+    description:
+      'تجربه خالص اندروید با پردازشگر اختصاصی، ۷ سال آپدیت مستقیم گوگل و عکاسی محاسباتی کم‌نظیر در شب و پرتره.',
+    category: 'mobile',
+    brand: 'Google',
+    price: 68500000,
+    discountPrice: null,
+    stock: 6,
+    lowStockThreshold: 3,
+    warehouseLocation: 'B-11',
+    images: [
+      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      processor: 'Snapdragon 8 Elite',
+      ram: '16GB',
+      storage: '256GB',
+      display: '6.8" LTPO Super Actua OLED 120Hz',
+      camera: '50MP + 48MP + 48MP 5x Optical',
+      battery: '5060mAh شارژ سریع ۳۷ وات',
+      connectivity: '5G · Wi-Fi 7 · NFC',
+      warranty: '۱۸ ماه گارانتی + رجیستری',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'ACC-APL-WATCHU2',
+    slug: 'apple-watch-ultra-2-titanium',
+    title: 'ساعت هوشمند اپل Watch Ultra 2 Titanium',
+    subtitle: 'بدنه تیتانیوم ۴۹ میلی‌متر · جی‌پی‌اس دوفرکانسه · بند Alpine Loop',
+    description:
+      'ساعت حرفه‌ای ورزش‌های استقامتی و کاربری روزمره با روشنایی ۳۰۰۰ نیت، شیشه یاقوت کبود و شارژدهی تا ۷۲ ساعت در حالت کم‌مصرف.',
+    category: 'accessory',
+    brand: 'Apple',
+    price: 49800000,
+    discountPrice: 46900000,
+    stock: 11,
+    lowStockThreshold: 4,
+    warehouseLocation: 'C-18',
+    images: [
+      '/src/assets/images/product_smartwatch_titanium_1797002144497.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      display: '1.92" LTPO OLED Sapphire 3000 nits',
+      battery: 'تا ۳۶ ساعت عادی / ۷۲ ساعت Low Power',
+      connectivity: 'GPS L1+L5 · Bluetooth 5.3 · LTE',
+      weight: '61.4 گرم',
+      warranty: '۱۸ ماه گارانتی آواتک',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'ACC-ASU-PA32OLED',
+    slug: 'asus-proart-32-4k-oled-monitor',
+    title: 'مانیتور استودیویی ایسوس ProArt Display 32 4K OLED',
+    subtitle: 'پنل ۳۲ اینچ 4K QD-OLED · پوشش ۹۹٪ DCI-P3 · ورودی USB-C 96W',
+    description:
+      'مانیتور مرجع طراحی گرافیک، کالرگریدینگ و توسعه نرم‌افزار با کنتراست بی‌نهایت OLED، هاب USB داخلی و انتقال تصویر و شارژ با یک کابل USB-C.',
+    category: 'accessory',
+    brand: 'ASUS',
+    price: 78500000,
+    discountPrice: 74900000,
+    stock: 5,
+    lowStockThreshold: 3,
+    warehouseLocation: 'C-20',
+    images: [
+      '/src/assets/images/product_oled_monitor_1797002144928.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      display: '31.5" 4K UHD QD-OLED 120Hz',
+      connectivity: 'USB-C 96W PD · HDMI 2.1 · DisplayPort 1.4',
+      weight: '8.2 کیلوگرم',
+      warranty: '۳۶ ماه گارانتی رسمی',
+    },
+    isFeatured: 1,
+  },
+  {
+    sku: 'ACC-SAM-T9SSD-2TB',
+    slug: 'samsung-t9-portable-ssd-2tb',
+    title: 'هارد اکسترنال SSD سامسونگ T9 ظرفیت ۲ ترابایت',
+    subtitle: 'سرعت انتقال ۲۰۰۰ مگابایت بر ثانیه · مقاوم در برابر ضربه · USB 3.2 Gen 2x2',
+    description:
+      'درایو NVMe اکسترنال فوق سریع برای تدوین مستقیم ویدیوهای ProRes از روی آیفون و مک‌بوک با بدنه سیلیکونی ضدلغزش و کنترل دمای هوشمند.',
+    category: 'accessory',
+    brand: 'Samsung',
+    price: 16400000,
+    discountPrice: 15200000,
+    stock: 18,
+    lowStockThreshold: 5,
+    warehouseLocation: 'C-21',
+    images: [
+      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+    ],
+    specs: {
+      storage: '2TB SSD',
+      connectivity: 'USB-C 20Gbps + کابل Type-C و Type-A',
+      weight: '122 گرم',
+      warranty: '۳۶ ماه گارانتی معتبر',
+    },
+    isFeatured: 0,
+  },
+  {
+    sku: 'ACC-ANK-GAN140W',
+    slug: 'anker-ganprime-140w-charger-kit',
+    title: 'شارژر دیواری انکر GaNPrime 140W به همراه کابل ۲۴۰ واتی',
+    subtitle: '۳ پورت USB-C پرسرعت + ۱ پورت USB-A · تکنولوژی خنک‌کننده ActiveShield',
+    description:
+      'جایگزین سبک و همه‌کاره برای آداپتورهای بزرگ مک‌بوک و گوشی؛ شارژ هم‌زمان دو لپ‌تاپ یا لپ‌تاپ و تبلت با تقسیم هوشمند توان.',
+    category: 'accessory',
+    brand: 'Anker',
+    price: 5450000,
+    discountPrice: 4990000,
+    stock: 21,
+    lowStockThreshold: 5,
+    warehouseLocation: 'C-22',
+    images: [
+      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+    ],
+    specs: {
+      connectivity: '3× USB-C (PD 3.1 140W) + 1× USB-A',
+      weight: '285 گرم',
+      warranty: '۱۸ ماه گارانتی فارس',
     },
     isFeatured: 0,
   },
@@ -1151,6 +1439,293 @@ const SEED_REVIEWS: Array<{
     daysAgo: 8,
     moderationStatus: 'rejected',
   },
+  // Expanded approved reviews across nearly all catalog items
+  {
+    productSlug: 'macbook-air-13-m3-16gb',
+    username: 'kian_gamer',
+    rating: 2,
+    title: 'برای کارهای سبک خوبه ولی رندر سنگین بدون فن محدوده',
+    comment: 'در پروژه‌های تدوین ۱۰ دقیقه‌ای به بالا فرکانس کمی افت می‌کند چون فن ندارد، اما برای کدنویسی فوق‌العاده است.',
+    pros: ['باتری بی‌نظیر', 'وزن بسیار سبک'],
+    cons: ['نداشتن خنک‌کننده فعال'],
+    daysAgo: 2,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'dell-xps-15-creator-edition',
+    username: 'reza_arch',
+    rating: 5,
+    title: 'نمایشگر لمسی OLED بی‌نظیر برای اتوکد و رویت',
+    comment: 'ترکیب گرافیک RTX 4060 با شاسی تمام فلزی دل تجربه کار در دفتر معماری را کاملاً متحول کرده است.',
+    pros: ['نمایشگر InfinityEdge شفاف', 'کارت گرافیک 8GB'],
+    cons: ['تنها ۳ پورت تایپ‌سی روی بدنه'],
+    daysAgo: 6,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'dell-xps-15-creator-edition',
+    username: 'pouya_video',
+    rating: 4,
+    title: 'خروجی داوینچی ریزالو بسیار روان',
+    comment: 'رندر ویدیوهای ۴K روان انجام می‌شود و کیفیت اسپیکرهای رو به بالا شگفت‌انگیز است.',
+    pros: ['رم ۳۲ گیگابایت سریع', 'دقت رنگ بالا'],
+    cons: ['وزن نزدیک به ۲ کیلوگرم'],
+    daysAgo: 3,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'hp-spectre-x360-14-oled',
+    username: 'parisa_ui',
+    rating: 5,
+    title: 'طراحی جواهرنشان و قلم نوری بسیار دقیق',
+    comment: 'برای اسکیس سریع در جلسات طراحی صنعتی چرخش ۳۶۰ درجه و قلم داخل جعبه عالی عمل می‌کند.',
+    pros: ['چندحالته و لمسی', 'قلم داخل جعبه'],
+    cons: ['سطح براق صفحه در نور مستقیم'],
+    daysAgo: 5,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'hp-spectre-x360-14-oled',
+    username: 'elham_pm',
+    rating: 4,
+    title: 'وب‌کم ۹ مگاپیکسلی عالی برای جلسات آنلاین',
+    comment: 'کیفیت تصویر و میکروفون در گوگل میت و زوم از همه لپ‌تاپ‌های قبلی‌ام بهتر است.',
+    pros: ['وب‌کم شفاف', 'شاسی محکم'],
+    cons: ['قیمت کمی بالاتر از مدل‌های غیردوکاره'],
+    daysAgo: 2,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'asus-zenbook-14-oled-ux3405',
+    username: 'omid_cloud',
+    rating: 5,
+    title: 'سبک‌ترین الترابوک OLED در این رده قیمتی',
+    comment: 'با وزن ۱.۲ کیلوگرم و شارژدهی بالای ۱۰ ساعت، بهترین همراه سفرهای کاری است.',
+    pros: ['وزن خیلی کم', 'باتری ۷۵ وات‌ساعت'],
+    cons: ['ارتقای رم امکان‌پذیر نیست'],
+    daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'lenovo-legion-pro-5-rtx4070',
+    username: 'shima_data',
+    rating: 5,
+    title: 'عالی برای آموزش شبکه‌های عصبی و بازی',
+    comment: 'خنک‌کننده ColdFront واقعاً اجازه می‌دهد طولانی‌مدت با GPU کار کنید بدون افت فریم.',
+    pros: ['سیستم خنک‌کننده قوی', 'پورت‌های کامل پشت دستگاه'],
+    cons: ['وزن زیاد برای حمل روزانه'],
+    daysAgo: 5,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'dell-latitude-7450-business',
+    username: 'milad_net',
+    rating: 4,
+    title: 'پایداری بالا برای شبکه و کاربری سازمانی',
+    comment: 'کیفیت کیبورد و پورت‌های متنوع برای اتصال به تجهیزات شبکه بسیار کاربردی است.',
+    pros: ['بدنه سبک منیزیمی', 'دوام باتری مناسب'],
+    cons: ['نرخ نوسازی ۶۰ هرتز صفحه'],
+    daysAgo: 8,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'samsung-galaxy-s24-fe-256',
+    username: 'tara_mobile',
+    rating: 5,
+    title: 'ارزش خرید فوق‌العاده با امکانات پرچمدار',
+    comment: 'ضدآب IP68، شارژ بی‌سیم و دوربین ۵۰ مگاپیکسلی در این بازه قیمتی واقعاً کم‌رقیب است.',
+    pros: ['طراحی نزدیک به S24', 'آپدیت طولانی‌مدت'],
+    cons: ['حاشیه صفحه کمی ضخیم‌تر از S25'],
+    daysAgo: 7,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'xiaomi-15-pro-512',
+    username: 'navid_studio',
+    rating: 5,
+    title: 'رنگ‌پردازی لنز لایکا در نور کم فوق‌العاده است',
+    comment: 'باتری ۶۱۰۰ میلی‌آمپری یک روز و نیم کار سنگین را جواب می‌دهد و دوربین پرتره بی‌نظیر است.',
+    pros: ['باتری غول‌پیکر', 'شارژ سریع ۹۰ وات', 'اپتیک لایکا'],
+    cons: ['ماژول دوربین کمی برجسته است'],
+    daysAgo: 9,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'iphone-16-128-ultramarine',
+    username: 'parisa_ui',
+    rating: 5,
+    title: 'رنگ اولترامارین در واقعیت خیلی زیباتر است',
+    comment: 'خوش‌دست و سبک، سرعت عالی و رجیستری قانونی بدون هیچ مشکلی ثبت شد.',
+    pros: ['ارگونومی عالی و وزن کم', 'رنگ جذاب'],
+    cons: ['صفحه‌نمایش ۶۰ هرتز'],
+    daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'xiaomi-14t-pro-256',
+    username: 'amir_dev',
+    rating: 5,
+    title: 'سرعت شارژ و صفحه‌نمایش ۱۴۴ هرتز فوق‌العاده',
+    comment: 'نسبت به قیمت واقعاً فراتر از انتظار ظاهر می‌شود و اجرای بازی‌ها بدون لگ است.',
+    pros: ['شارژر ۱۲۰ وات داخل جعبه', 'روشنایی بالای پنل'],
+    cons: ['فاقد پشتیبانی از eSIM در برخی پارت‌ها'],
+    daysAgo: 3,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'keychron-k2-pro-mx-kit',
+    username: 'omid_cloud',
+    rating: 5,
+    title: 'تایپ نرم و کیفیت بدنه آلومینیوم عالی',
+    comment: 'سوییچ‌های خطی بسیار خوش‌صدا هستند و اتصال هم‌زمان به مک و لینوکس با یک کلید انجام می‌شود.',
+    pros: ['پشتیبانی QMK/VIA', 'کیبورد + ماوس یکجا'],
+    cons: ['کمی سنگین'],
+    daysAgo: 6,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'anker-prime-27650-powerbank',
+    username: 'milad_net',
+    rating: 5,
+    title: 'مک‌بوک پرو را در قطار به‌طور کامل شارژ کرد',
+    comment: 'نمایشگر دیجیتال میزان وات ورودی و خروجی بسیار دقیق است و دوام باتری عالی دارد.',
+    pros: ['توان خروجی واقعی ۲۵۰ وات', 'صفحه‌نمایش هوشمند'],
+    cons: ['کمی بزرگ‌تر از پاوربانک‌های گوشی'],
+    daysAgo: 5,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'apple-airpods-pro-2-usbc',
+    username: 'tara_mobile',
+    rating: 5,
+    title: 'حذف نویز نسل جدید واقعاً آرامش‌بخش است',
+    comment: 'پاسخ فرکانسی متعادل و انتقال یکپارچه بین آیفون و مک‌بوک بدون نیاز به تنظیمات دستی.',
+    pros: ['حذف نویز قوی', 'کیفیت میکروفون در باد'],
+    cons: ['قیمت بالا'],
+    daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'logitech-mx-keys-s-graphite',
+    username: 'saeed_tech',
+    rating: 5,
+    title: 'بی‌صدا، شیک و دقیق برای تایپ طولانی',
+    comment: 'سنسور نور پس‌زمینه قبل از رسیدن انگشتان روشن می‌شود و تا هفته‌ها نیاز به شارژ نیست.',
+    pros: ['تایپ بسیار نرم', 'ساخت باکیفیت'],
+    cons: ['بدون استراحتگاه مچ در جعبه'],
+    daysAgo: 10,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'macbook-air-15-m3-24gb',
+    username: 'negin_design',
+    rating: 5,
+    title: 'نمایشگر بزرگ ۱۵ اینچ با وزن فوق سبک',
+    comment: '۲۴ گیگابایت رم باعث می‌شود فتوشاپ و فیگما هم‌زمان با سرعت نور کار کنند.',
+    pros: ['اسپیکر ۶تایی شفاف', 'رم ۲۴ گیگابایتی'],
+    cons: ['نرخ نوسازی ۶۰ هرتز'],
+    daysAgo: 3,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'asus-proart-p16-oled-creator',
+    username: 'pouya_video',
+    rating: 5,
+    title: 'بهترین جایگزین ویندوزی برای استودیوی تدوین',
+    comment: 'حافظه ۲ ترابایتی و پورت SD تمام‌قد بدون نیاز به دانگل خیلی به کار تدوین‌گرها می‌آید.',
+    pros: ['کالیبراسیون کارخانه‌ای دقیق', 'کارت‌خوان SD سریع'],
+    cons: ['قیمت رده‌بالا'],
+    daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'hp-elitebook-840-g11',
+    username: 'elham_pm',
+    rating: 4,
+    title: 'مطمئن و بادوام برای استفاده اداری و سفر',
+    comment: 'شارژدهی عالی و کیبورد فارسی حک لیزری بسیار تمیز داشت.',
+    pros: ['کیبورد عالی', 'درگاه‌های کامل'],
+    cons: ['روشنایی صفحه متوسط'],
+    daysAgo: 6,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'apple-ipad-pro-13-m4-512',
+    username: 'parisa_ui',
+    rating: 5,
+    title: 'ضخامت باورنکردنی و نمایشگر بی‌رقیب',
+    comment: 'طراحی با Procreate روی این پنل Tandem OLED فوق‌العاده روان و بدون تاخیر است.',
+    pros: ['نازک و سبک', 'نمایشگر دو لایه OLED'],
+    cons: ['قلم باید جداگانه تهیه شود'],
+    daysAgo: 2,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'samsung-galaxy-tab-s10-ultra',
+    username: 'reza_arch',
+    rating: 5,
+    title: 'مانیتور دوم و تبلت نقشه مهندسی در یک دستگاه',
+    comment: 'نشان دادن پلان‌های اتوکد به کارفرما روی صفحه ۱۴.۶ اینچ با قلم S-Pen بسیار حرفه‌ای است.',
+    pros: ['قلم رایگان داخل جعبه', 'صفحه‌نمایش عظیم و ضدبازتاب'],
+    cons: ['ابعاد بزرگ برای مطالعه روی تخت'],
+    daysAgo: 5,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'google-pixel-9-pro-xl-256',
+    username: 'tara_mobile',
+    rating: 5,
+    title: 'دوربین و رنگ عکس‌های واقعی بدون اغراق',
+    comment: 'عکس‌های شب و پوست صورت کاملاً طبیعی است و تجربه اندروید خالص بسیار لذت‌بخش.',
+    pros: ['کیفیت بالای دوربین‌ها', 'فریم متوازن'],
+    cons: ['سرعت شارژ ۳۷ واتی'],
+    daysAgo: 3,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'apple-watch-ultra-2-titanium',
+    username: 'kian_gamer',
+    rating: 5,
+    title: 'ضدضربه واقعی و شارژدهی ۳ روزه',
+    comment: 'در کوهنوردی و استخر کوچک‌ترین خط و خشی روی شیشه یاقوت نیفتاد و GPS بسیار دقیق است.',
+    pros: ['شیشه تخت یاقوت کبود', 'دکمه Action کاربردی'],
+    cons: ['اندازه ۴۹ میلی‌متری برای مچ‌های خیلی باریک'],
+    daysAgo: 4,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'asus-proart-32-4k-oled-monitor',
+    username: 'navid_studio',
+    rating: 5,
+    title: 'تغییر کامل کیفیت کالرگریدینگ در استودیو',
+    comment: 'فقط با یک کابل USB-C هم تصویر 4K می‌گیرد و هم مک‌بوک را با توان ۹۶ وات شارژ می‌کند.',
+    pros: ['سیاهی مطلق OLED', 'تک‌کابل USB-C'],
+    cons: ['قیمت تخصصی'],
+    daysAgo: 2,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'samsung-t9-portable-ssd-2tb',
+    username: 'pouya_video',
+    rating: 5,
+    title: 'تدوین بی‌وقفه ویدیوهای 4K مستقیم از هارد',
+    comment: 'بیش از نیم ترابایت فایل را در چند دقیقه منتقل کردم و هیچ افت سرعتی نداشت.',
+    pros: ['سرعت واقعی ۲۰۰۰ مگابایت', 'بدنه ضدضربه خوش‌دست'],
+    cons: ['برای حداکثر سرعت نیاز به پورت 20Gbps دارید'],
+    daysAgo: 1,
+    moderationStatus: 'approved',
+  },
+  {
+    productSlug: 'anker-ganprime-140w-charger-kit',
+    username: 'amir_dev',
+    rating: 5,
+    title: 'جایگزین همه‌کاره تمام آداپتورهای داخل کوله',
+    comment: 'هم مک‌بوک پرو و هم گوشی و هدفون را هم‌زمان و بدون داغ شدن غیرعادی شارژ می‌کند.',
+    pros: ['۴ پورت پرقدرت', 'کابل بافته مقاوم همراه'],
+    cons: ['کمی سنگین روی پریزهای شل دیواری'],
+    daysAgo: 2,
+    moderationStatus: 'approved',
+  },
 ];
 
 export function seedInitialData(db: DatabaseSync): void {
@@ -1273,9 +1848,9 @@ export function seedInitialData(db: DatabaseSync): void {
     ).run('AVA10', 'percent', 10, 5000000, 3000000, 100, now);
   }
 
-  // Seed realistic customer reviewers & reviews once when reviews table is empty
+  // Seed realistic customer reviewers & reviews idempotently across catalog
   const reviewCount = db.prepare('SELECT COUNT(*) as cnt FROM reviews').get() as { cnt: number };
-  if (reviewCount.cnt === 0) {
+  if (reviewCount.cnt < SEED_REVIEWS.length) {
     const reviewerPasswordHash = hashPassword('AvaCustomer2026!');
     const insertUserStmt = db.prepare(`
       INSERT OR IGNORE INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
@@ -1306,7 +1881,7 @@ export function seedInitialData(db: DatabaseSync): void {
       const modStatus = rev.moderationStatus || 'approved';
       const isApproved = modStatus === 'approved' ? 1 : 0;
       const createdAt = new Date(Date.now() - rev.daysAgo * 86400_000).toISOString();
-      insertRevStmt.run(
+      const info = insertRevStmt.run(
         prodRow.id,
         userRow.id,
         rev.rating,
@@ -1319,7 +1894,9 @@ export function seedInitialData(db: DatabaseSync): void {
         createdAt,
         createdAt
       );
-      touchedProductIds.add(prodRow.id);
+      if (Number(info.changes) > 0) {
+        touchedProductIds.add(prodRow.id);
+      }
     }
 
     const statsStmt = db.prepare(
@@ -1332,6 +1909,51 @@ export function seedInitialData(db: DatabaseSync): void {
       const row = statsStmt.get(productId) as { avg_rating: number; cnt: number };
       const rounded = row.cnt > 0 ? Math.round((row.avg_rating || 0) * 10) / 10 : 0;
       updProdRatingStmt.run(rounded, row.cnt || 0, productId);
+    }
+  }
+
+  // Seed default Hero Banners when empty
+  const bannerCount = db.prepare('SELECT COUNT(*) as cnt FROM hero_banners').get() as { cnt: number };
+  if (bannerCount.cnt === 0) {
+    const insBanner = db.prepare(
+      `INSERT INTO hero_banners (
+        title, subtitle, kicker, cta_label, cta_path, image_url, sort_order, is_active, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`
+    );
+    const defaultBanners = [
+      {
+        title: 'جشنواره ویژه سخت‌افزارهای حرفه‌ای و الترابوک‌های ۱۴۰۴',
+        subtitle:
+          'جدیدترین مک‌بوک‌ها، لپ‌تاپ‌های مهندسی و نمایشگرهای OLED با گارانتی یکپارچه، موجودی لحظه‌ای و تخفیف زمان‌دار.',
+        kicker: 'جشنواره ویژه فروش آواتک · تخفیف محدود',
+        ctaLabel: 'مشاهده پیشنهادهای تخفیف‌دار',
+        ctaPath: '/deals',
+        imageUrl: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
+        sortOrder: 0,
+      },
+      {
+        title: 'نسل جدید پرچمداران موبایل و تبلت با رجیستری قانونی',
+        subtitle:
+          'iPhone 16 Pro Max، Galaxy S25 Ultra و تبلت‌های M4 همراه با کد فعال‌سازی همتا و ارسال رایگان بالای ۳۰ میلیون.',
+        kicker: 'گوشی‌ها و تبلت‌های پرچمدار · رجیستر شده',
+        ctaLabel: 'خرید موبایل و تبلت',
+        ctaPath: '/category/mobile',
+        imageUrl: '/src/assets/images/hero_campaign_flagships_1796999444243.jpg',
+        sortOrder: 1,
+      },
+      {
+        title: 'تجهیز میز کار استودیویی؛ صدا، کیبورد مکانیکال و شارژر GaN',
+        subtitle:
+          'هدفون‌های حذف نویز سونی، مانیتورهای QD-OLED و لوازم جانبی حرفه‌ای با تحویل حضوری یا ۵۰٪ تخفیف ارسال در مشهد و نیشابور.',
+        kicker: 'تجهیزات استودیویی و میز کار دیجیتال',
+        ctaLabel: 'مشاهده لوازم جانبی',
+        ctaPath: '/category/accessory',
+        imageUrl: '/src/assets/images/hero_campaign_audio_1796999444045.jpg',
+        sortOrder: 2,
+      },
+    ];
+    for (const b of defaultBanners) {
+      insBanner.run(b.title, b.subtitle, b.kicker, b.ctaLabel, b.ctaPath, b.imageUrl, b.sortOrder, now, now);
     }
   }
 
@@ -1567,24 +2189,47 @@ export function seedInitialData(db: DatabaseSync): void {
     }
   }
 
-  // Seed multi-day inventory logs so inventory log filtering & pagination showcase cleanly
+  // Seed a warehouse keeper account (non-admin) & multi-day inventory logs cleanly
   const logCount = db.prepare('SELECT COUNT(*) as cnt FROM inventory_logs').get() as { cnt: number };
   if (logCount.cnt === 0) {
-    const actor = db
-      .prepare('SELECT id FROM users ORDER BY id ASC LIMIT 1')
+    let warehouseActor = db
+      .prepare("SELECT id FROM users WHERE role = 'warehouse_keeper' ORDER BY id ASC LIMIT 1")
       .get() as { id: number } | undefined;
+
+    if (!warehouseActor) {
+      const whPassHash = hashPassword('AvaWarehouse2026!');
+      db.prepare(
+        `INSERT OR IGNORE INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
+         VALUES (?, ?, ?, ?, ?, '', '', ?, 'warehouse_keeper', 1, ?)`
+      ).run(
+        'warehouse_lead',
+        'warehouse@avatech.ir',
+        'حسین رضایی',
+        '09129876543',
+        'تهران',
+        whPassHash,
+        now
+      );
+      warehouseActor = db
+        .prepare("SELECT id FROM users WHERE role = 'warehouse_keeper' ORDER BY id ASC LIMIT 1")
+        .get() as { id: number } | undefined;
+    }
+
+    const customerActors = db
+      .prepare("SELECT id FROM users WHERE role = 'customer' ORDER BY id ASC LIMIT 5")
+      .all() as unknown as Array<{ id: number }>;
+
     const prodRows = db
       .prepare('SELECT id, stock FROM products ORDER BY id ASC LIMIT 10')
       .all() as unknown as Array<{ id: number; stock: number }>;
 
-    if (actor && prodRows.length > 0) {
+    if (warehouseActor && prodRows.length > 0) {
       const insLog = db.prepare(`
         INSERT INTO inventory_logs (product_id, actor_id, previous_stock, new_stock, delta, reason, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `);
-      const reasons = [
+      const warehouseReasons = [
         'شارژ اولیه محموله وارداتی انبار مرکزی',
-        'کسر خودکار بابت ثبت سفارش مشتری',
         'شمارش دوره‌ای انبار و تطبیق قفسه',
         'بروزرسانی موجودی تامین‌کننده رسمی',
         'رزرو ارسال مرسوله تیپاکس',
@@ -1593,18 +2238,18 @@ export function seedInitialData(db: DatabaseSync): void {
 
       dayOffsets.forEach((daysAgo, idx) => {
         const p = prodRows[idx % prodRows.length];
-        const prev = Math.max(0, p.stock + (idx % 3 === 0 ? -2 : 2));
+        const isOrderDeduction = idx % 5 === 1 && customerActors.length > 0;
+        const actorId = isOrderDeduction
+          ? customerActors[idx % customerActors.length].id
+          : warehouseActor!.id;
+        const delta = isOrderDeduction ? -1 : idx % 3 === 0 ? 4 : 2;
         const next = Math.max(0, p.stock);
+        const prev = Math.max(0, next - delta);
         const ts = new Date(Date.now() - daysAgo * 86400_000 - idx * 600_000).toISOString();
-        insLog.run(
-          p.id,
-          actor.id,
-          prev,
-          next,
-          next - prev,
-          reasons[idx % reasons.length],
-          ts
-        );
+        const reason = isOrderDeduction
+          ? `کسر خودکار بابت ثبت سفارش مشتری AVA-HIST-${101 + idx}`
+          : warehouseReasons[idx % warehouseReasons.length];
+        insLog.run(p.id, actorId, prev, next, next - prev, reason, ts);
       });
     }
   }

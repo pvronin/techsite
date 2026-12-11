@@ -19,7 +19,7 @@ import { useStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { IRAN_CITIES, isHalfShippingCity } from '../shared/catalog';
 import { formatNumber, getRoleLabel } from '../shared/i18n';
-import { validatePasswordStrength } from '../shared/validators';
+import { validateNationalCode, validatePasswordStrength } from '../shared/validators';
 import type { UserAddress } from '../shared/types';
 import { SeoHead } from './SeoHead';
 
@@ -42,6 +42,7 @@ export const ProfileView: React.FC = () => {
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [nationalCode, setNationalCode] = useState(user?.nationalCode || '');
   const [city, setCity] = useState(user?.city || '');
   const [address, setAddress] = useState(user?.address || '');
   const [postalCode, setPostalCode] = useState(user?.postalCode || '');
@@ -68,6 +69,7 @@ export const ProfileView: React.FC = () => {
     if (user) {
       setFullName(user.fullName);
       setPhone(user.phone || '');
+      setNationalCode(user.nationalCode || '');
       setCity(user.city || '');
       setAddress(user.address || '');
       setPostalCode(user.postalCode || '');
@@ -80,6 +82,16 @@ export const ProfileView: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const ncCheck = validateNationalCode(nationalCode);
+    if (!ncCheck.valid) {
+      showToast(
+        isEn
+          ? 'Please enter a valid 10-digit Iranian National Code'
+          : ncCheck.error || 'کد ملی معتبر نیست',
+        'error'
+      );
+      return;
+    }
     if (newPassword) {
       const check = validatePasswordStrength(newPassword);
       if (!check.valid) {
@@ -92,12 +104,14 @@ export const ProfileView: React.FC = () => {
       const res = await api.updateProfile({
         fullName,
         phone,
+        nationalCode: ncCheck.normalized,
         city,
         address,
         postalCode,
         ...(newPassword ? { currentPassword, newPassword } : {}),
       });
       updateUserLocal(res.user);
+      setNationalCode(res.user.nationalCode || '');
       setCurrentPassword('');
       setNewPassword('');
       showToast(
@@ -624,7 +638,7 @@ export const ProfileView: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label htmlFor="prof-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
               {isEn ? 'Full Name' : 'نام و نام خانوادگی'}
@@ -649,7 +663,23 @@ export const ProfileView: React.FC = () => {
               placeholder="09120000000"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular-nums"
+            />
+          </div>
+          <div>
+            <label htmlFor="prof-national-code" className="block text-xs font-semibold text-slate-700 mb-1">
+              {t.nationalCodeLabel}
+            </label>
+            <input
+              id="prof-national-code"
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              maxLength={12}
+              placeholder={t.nationalCodePlaceholder}
+              value={nationalCode}
+              onChange={(e) => setNationalCode(e.target.value)}
+              className="w-full px-3 py-2 text-sm font-mono border border-slate-200 rounded-lg tabular-nums"
             />
           </div>
         </div>
