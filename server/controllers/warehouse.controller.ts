@@ -110,6 +110,16 @@ export function createWarehouseRouter(
       return;
     }
 
+    const existing = orderRepo.findById(orderId);
+    if (!existing) {
+      res.status(404).json({ error: 'سفارش یافت نشد' });
+      return;
+    }
+    if (existing.status === 'cancelled') {
+      res.status(409).json({ error: 'سفارش لغوشده قابل پردازش در انبار نیست' });
+      return;
+    }
+
     const cleanTracking =
       typeof trackingCode === 'string' ? trackingCode.trim().slice(0, 64) || null : undefined;
 
