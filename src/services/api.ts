@@ -252,6 +252,11 @@ export const api = {
       })}`,
       { signal }
     ),
+  getProductsByIds: (ids: number[]) =>
+    request<{ products: Product[] }>('/api/products/by-ids', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
   getProductDetail: (slugOrId: string | number) =>
     request<{
       product: Product;
