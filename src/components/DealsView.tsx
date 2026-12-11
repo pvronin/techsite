@@ -1,6 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Flame, Tag } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { api } from '../services/api';
+import { useProductsByIds } from '../hooks/useProductsByIds';
+import type { Product } from '../shared/types';
 import { formatCountdownParts, getProductDiscountPercent } from '../shared/catalog';
 import { formatNumber } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
@@ -9,7 +12,7 @@ import { ProductCard } from './ProductCard';
 import { SeoHead } from './SeoHead';
 
 export const DealsView: React.FC = () => {
-  const { campaigns, products, settings, locale, t, navigate } = useStore();
+  const { campaigns, settings, locale, t, navigate } = useStore();
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
 
@@ -23,28 +26,37 @@ export const DealsView: React.FC = () => {
     });
   }, [campaigns]);
 
-  const productMap = useMemo(() => {
-    const map = new Map<number, (typeof products)[number]>();
-    for (const p of products) {
-      map.set(p.id, p);
-    }
-    return map;
-  }, [products]);
+  const campaignProductIds = useMemo(
+    () => Array.from(new Set(liveCampaigns.flatMap((campaign) => campaign.items.map((item) => item.productId)))),
+    [liveCampaigns]
+  );
+  const campaignProducts = useProductsByIds(campaignProductIds);
+  const productMap = useMemo(
+    () => new Map<number, Product>(campaignProducts.map((product) => [product.id, product])),
+    [campaignProducts]
+  );
 
-  const otherDiscountedProducts = useMemo(() => {
-    const campaignProductIds = new Set<number>();
-    for (const c of liveCampaigns) {
-      for (const item of c.items) {
-        campaignProductIds.add(item.productId);
-      }
-    }
-    return products.filter(
-      (p) =>
-        p.isActive &&
-        !campaignProductIds.has(p.id) &&
-        getProductDiscountPercent(p) > 0
-    );
-  }, [products, liveCampaigns]);
+  const [discountedProducts, setDiscountedProducts] = useState<Product[]>([]);
+  useEffect(() => {
+    let active = true;
+    api
+      .getProducts({ discountedOnly: true, page: 1, pageSize: 48, sort: 'price_asc' })
+      .then((result) => {
+        if (active) setDiscountedProducts(result.products);
+      })
+      .catch(() => {
+        if (active) setDiscountedProducts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const campaignProductIdSet = useMemo(() => new Set(campaignProductIds), [campaignProductIds]);
+  const otherDiscountedProducts = useMemo(
+    () => discountedProducts.filter((product) => product.isActive && !campaignProductIdSet.has(product.id)),
+    [discountedProducts, campaignProductIdSet]
+  );
 
   const siteName = isEn ? t.brandName : settings.storeName || t.brandName;
 

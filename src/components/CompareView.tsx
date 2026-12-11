@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ArrowLeftRight, CheckCircle2, ShoppingBag, Trash2, Trophy } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { useProductsByIds } from '../hooks/useProductsByIds';
 import { getEffectivePrice, getStockState } from '../shared/catalog';
 import { type CompareRowKey, type CompareWinner, compareTwoProducts } from '../shared/compare';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
@@ -37,7 +38,14 @@ export const CompareView: React.FC = () => {
     t,
   } = useStore();
 
-  const activeProducts = useMemo(() => products.filter((p) => p.isActive), [products]);
+  const selectedProducts = useProductsByIds(compareIds);
+  const activeProducts = useMemo(() => {
+    const productsById = new Map<number, Product>();
+    for (const product of [...products, ...selectedProducts]) {
+      if (product.isActive) productsById.set(product.id, product);
+    }
+    return Array.from(productsById.values());
+  }, [products, selectedProducts]);
 
   const leftProduct = useMemo(
     () => activeProducts.find((p) => p.id === compareIds[0]) || activeProducts[0] || null,
