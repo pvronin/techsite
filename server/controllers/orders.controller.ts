@@ -29,8 +29,13 @@ export function createOrdersRouter(
   router.use(requireAuth);
 
   router.get('/my', (req: AuthenticatedRequest, res) => {
-    const orders = orderRepo.listByUser(req.user!.id);
-    res.json({ orders });
+    const page = Number(req.query.page);
+    const pageSize = Number(req.query.pageSize);
+    const result = orderRepo.listPaginatedByUser(req.user!.id, {
+      page: Number.isFinite(page) ? page : 1,
+      pageSize: Number.isFinite(pageSize) ? pageSize : 10,
+    });
+    res.json(result);
   });
 
   router.post('/validate-coupon', (req: AuthenticatedRequest, res) => {

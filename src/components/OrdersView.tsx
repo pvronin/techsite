@@ -3,12 +3,16 @@ import { ArrowLeft, ArrowRight, FileText, Package } from 'lucide-react';
 import { useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
-import type { Order } from '../shared/types';
+import type { Order, PaginatedResult } from '../shared/types';
 import { InvoiceModal } from './InvoiceModal';
 
 export const OrdersView: React.FC = () => {
   const { locale, t, navigate, showToast } = useUiStore();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageData, setPageData] = useState<PaginatedResult<Order>>({
+    items: [], total: 0, page: 1, pageSize: 10, totalPages: 1,
+  });
+  const orders = pageData.items;
   const [loading, setLoading] = useState(true);
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
@@ -16,17 +20,28 @@ export const OrdersView: React.FC = () => {
   const BackIcon = isEn ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
     api
-      .getMyOrders()
-      .then((res) => setOrders(res.orders))
-      .catch(() =>
-        showToast(
-          isEn ? 'Failed to load orders list' : 'خطا در دریافت لیست سفارش‌ها',
-          'error'
-        )
-      )
-      .finally(() => setLoading(false));
-  }, [showToast, isEn]);
+      .getMyOrders(page, 10)
+      .then((result) => {
+        if (active) setPageData(result);
+      })
+      .catch(() => {
+        if (active) {
+          showToast(
+            isEn ? 'Failed to load orders list' : 'خطا در دریافت لیست سفارش‌ها',
+            'error'
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, showToast, isEn]);
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -143,6 +158,23 @@ export const OrdersView: React.FC = () => {
               </div>
             </article>
           ))}
+          {pageData.totalPages > 1 && (
+            <nav aria-label={isEn ? 'Order pages' : 'صفحه‌های سفارش'} className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3">
+              <span className="text-xs text-slate-500 tabular-nums">
+                {isEn
+                  ? `Page ${pageData.page} of ${pageData.totalPages} · ${pageData.total} orders`
+                  : `صفحه ${formatNumber(pageData.page, locale)} از ${formatNumber(pageData.totalPages, locale)} · ${formatNumber(pageData.total, locale)} سفارش`}
+              </span>
+              <div className="flex items-center gap-2">
+                <button type="button" disabled={pageData.page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">
+                  {isEn ? 'Previous' : 'قبلی'}
+                </button>
+                <button type="button" disabled={pageData.page >= pageData.totalPages} onClick={() => setPage((current) => Math.min(pageData.totalPages, current + 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-semibold disabled:opacity-40">
+                  {isEn ? 'Next' : 'بعدی'}
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
       )}
 

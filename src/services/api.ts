@@ -308,7 +308,10 @@ export const api = {
     ),
 
   // Orders & Coupons
-  getMyOrders: () => request<{ orders: Order[] }>('/api/orders/my'),
+  getMyOrders: (page = 1, pageSize = 10) =>
+    request<PaginatedResult<Order>>(
+      `/api/orders/my${toQueryString({ page, pageSize })}`
+    ),
   validateCoupon: (code: string, subtotal: number) =>
     request<{
       coupon: { code: string; discountType: 'percent' | 'fixed'; discountValue: number };
