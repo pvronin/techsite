@@ -22,6 +22,8 @@ interface AdminMessagesSectionProps {
   replyDrafts: Record<number, string>;
   setReplyDrafts: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   replyingTicketId: number | null;
+  supportTickets: SupportTicket[];
+  handleReplyTicket: (ticketId: number) => Promise<void>;
   fetchSupportSection: () => Promise<void>;
   refreshOverviewCounts: () => Promise<void>;
   locale: LocaleCode;
@@ -39,6 +41,8 @@ export const AdminMessagesSection: React.FC<AdminMessagesSectionProps> = ({
   replyDrafts,
   setReplyDrafts,
   replyingTicketId,
+  supportTickets,
+  handleReplyTicket,
   fetchSupportSection,
   refreshOverviewCounts,
   locale,
