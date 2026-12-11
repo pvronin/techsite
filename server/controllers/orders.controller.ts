@@ -77,9 +77,27 @@ export function createOrdersRouter(
       items,
     } = req.body || {};
 
-    if (!Array.isArray(items) || items.length === 0) {
-      res.status(400).json({ error: 'سبد خرید خالی است' });
+    if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+      res.status(400).json({ error: 'سبد خرید خالی است یا تعداد ردیف‌های آن بیش از حد مجاز است' });
       return;
+    }
+
+    // Merge repeated product IDs before checking stock. Otherwise duplicate rows
+    // could each pass against the same original stock value.
+    const requestedQuantities = new Map<number, number>();
+    for (const rawItem of items) {
+      const productId = Number(rawItem?.productId);
+      const quantity = Number(rawItem?.quantity);
+      if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(quantity) || quantity <= 0) {
+        res.status(400).json({ error: 'یک یا چند ردیف سبد خرید نامعتبر است' });
+        return;
+      }
+      const combined = (requestedQuantities.get(productId) || 0) + quantity;
+      if (!Number.isSafeInteger(combined)) {
+        res.status(400).json({ error: 'تعداد کالای درخواستی بیش از حد مجاز است' });
+        return;
+      }
+      requestedQuantities.set(productId, combined);
     }
 
     const resolvedDelivery: DeliveryMethod = deliveryMethod === 'in_person' ? 'in_person' : 'delivery';
@@ -109,12 +127,15 @@ export function createOrdersRouter(
         : '';
     const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
 
-    const method: PaymentMethod =
-      paymentMethod === 'cod'
-        ? 'cod'
-        : paymentMethod === 'in_person' || resolvedDelivery === 'in_person'
-        ? 'in_person'
-        : 'online';
+    if (!['online', 'cod', 'in_person'].includes(paymentMethod)) {
+      res.status(400).json({ error: 'روش پرداخت انتخاب‌شده معتبر نیست' });
+      return;
+    }
+    if (paymentMethod === 'in_person' && resolvedDelivery !== 'in_person') {
+      res.status(400).json({ error: 'پرداخت حضوری فقط برای تحویل حضوری قابل انتخاب است' });
+      return;
+    }
+    const method: PaymentMethod = paymentMethod as PaymentMethod;
 
     if (cleanName.length < 2 || cleanPhone.length < 8) {
       res.status(400).json({ error: 'لطفاً نام و شماره تماس معتبر وارد کنید' });
@@ -138,13 +159,7 @@ export function createOrdersRouter(
           previousStock: number;
         }> = [];
 
-        for (const rawItem of items) {
-          const productId = Number(rawItem?.productId);
-          const quantity = Number(rawItem?.quantity);
-          if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
-            throw new Error('INVALID_ITEM');
-          }
-
+        for (const [productId, quantity] of requestedQuantities) {
           const product = productRepo.findById(productId);
           if (!product || !product.isActive) {
             throw new Error(`PRODUCT_NOT_FOUND:${productId}`);
