@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, FileText, Search } from 'lucide-react';
+import { Download, FileText, Save, Search } from 'lucide-react';
 import {
   ORDER_STATUS_LABELS,
   formatDate,
@@ -22,6 +22,7 @@ interface AdminOrdersSectionProps {
   orderTrackingDrafts: Record<number, string>;
   setOrderTrackingDrafts: React.Dispatch<React.SetStateAction<Record<number, string>>>;
   handleSaveOrderTracking: (order: Order) => Promise<void>;
+  handleOrderStatusChange: (orderId: number, status: OrderStatus) => Promise<void>;
   setInvoiceOrder: (order: Order) => void;
   setOrderPage: (page: number) => void;
 }
@@ -38,6 +39,7 @@ export const AdminOrdersSection: React.FC<AdminOrdersSectionProps> = ({
   orderTrackingDrafts,
   setOrderTrackingDrafts,
   handleSaveOrderTracking,
+  handleOrderStatusChange,
   setInvoiceOrder,
   setOrderPage,
 }) => (
