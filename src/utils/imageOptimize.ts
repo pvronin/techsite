@@ -103,8 +103,9 @@ export async function optimizeImageFile(
       encodeCanvas(canvas, 'image/webp', quality),
     ].filter((candidate): candidate is EncodedImage => candidate !== null);
 
-    const sourceHasAlpha = file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/avif';
-    if (!sourceHasAlpha) {
+    // Only JPEG input is guaranteed to be opaque. Unknown formats (notably GIF)
+    // may contain transparency, so never flatten them into a JPEG fallback.
+    if (file.type === 'image/jpeg' || file.type === 'image/jpg') {
       const jpeg = encodeCanvas(canvas, 'image/jpeg', quality);
       if (jpeg) candidates.push(jpeg);
     }
@@ -118,8 +119,11 @@ export async function optimizeImageFile(
     candidates.sort((a, b) => a.bytes - b.bytes);
     const best = candidates[0];
 
-    // Do not replace an already-small original with a larger encoded file.
-    if (best.bytes >= originalBytes) return unchanged(srcWidth, srcHeight);
+    // Keep the original only when encoding is larger and no downscaling took
+    // place. A smaller-dimension output is still preferable for delivery even
+    // if its compressed byte count is slightly higher than an unusually
+    // efficient original image.
+    if (best.bytes >= originalBytes && scale === 1) return unchanged(srcWidth, srcHeight);
 
     return {
       dataUrl: best.dataUrl,
