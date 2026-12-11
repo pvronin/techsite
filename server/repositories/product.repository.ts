@@ -171,7 +171,7 @@ export class SqliteProductRepository {
 
     const addInFilter = (column: string, values: string[] | undefined) => {
       const clean = Array.isArray(values)
-        ? values.filter((value): value is string => typeof value === 'string' && value.trim()).slice(0, 20)
+        ? values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).slice(0, 20)
         : [];
       if (clean.length) {
         where.push(`${column} IN (${clean.map(() => '?').join(', ')})`);
