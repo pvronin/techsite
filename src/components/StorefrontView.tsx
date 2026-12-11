@@ -9,15 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import {
-  STOREFRONT_PAGE_SIZE,
-  buildPaginationPages,
-  filterAndSortProducts,
-  paginateItems,
-} from '../shared/catalog';
+import { STOREFRONT_PAGE_SIZE, buildPaginationPages } from '../shared/catalog';
+import { api } from '../services/api';
 import { formatNumber, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
-import type { ProductFilters, SortOption } from '../shared/types';
+import type { PaginatedResult, Product, ProductFilters, SortOption } from '../shared/types';
 import { ProductCard } from './ProductCard';
 import { SeoHead } from './SeoHead';
 
@@ -39,8 +35,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
   categorySlug,
   initialQuery,
 }) => {
-  const { products, categories, facets, productsLoading, settings, locale, t, navigate } =
-    useStore();
+  const { categories, facets, settings, locale, t, navigate, showToast } = useStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
 
@@ -60,6 +55,10 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
     return Number.isInteger(raw) && raw > 0 ? raw : 1;
   });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [pagedProducts, setPagedProducts] = useState<PaginatedResult<Product>>({
+    items: [], total: 0, page: 1, pageSize: STOREFRONT_PAGE_SIZE, totalPages: 1,
+  });
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const prevCatSlugRef = useRef<string>(activeCatSlug);
   const prevInitialQueryRef = useRef<string | undefined>(initialQuery);
@@ -97,21 +96,47 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
     [categories, activeCatSlug]
   );
 
-  const filteredProducts = useMemo(
-    () => filterAndSortProducts(products, filters),
-    [products, filters]
-  );
-
-  const pagedProducts = useMemo(
-    () => paginateItems(filteredProducts, currentPage, STOREFRONT_PAGE_SIZE),
-    [filteredProducts, currentPage]
-  );
-
   useEffect(() => {
-    if (pagedProducts.page !== currentPage) {
-      setCurrentPage(pagedProducts.page);
-    }
-  }, [pagedProducts.page, currentPage]);
+    const controller = new AbortController();
+    let active = true;
+    const delay = window.setTimeout(() => {
+      setCatalogLoading(true);
+      api.getProducts({ ...filters, page: currentPage, pageSize: STOREFRONT_PAGE_SIZE }, controller.signal)
+        .then((result) => {
+          if (!active) return;
+          setPagedProducts({
+            items: result.products,
+            total: result.total,
+            page: result.page,
+            pageSize: result.pageSize,
+            totalPages: result.totalPages,
+          });
+          if (result.page !== currentPage) setCurrentPage(result.page);
+        })
+        .catch((error: unknown) => {
+          if (!active || controller.signal.aborted) return;
+          showToast(
+            error instanceof Error ? error.message :
+              isEn ? 'Could not load the product catalogue' : 'بارگذاری فهرست محصولات ناموفق بود',
+            'error'
+          );
+        })
+        .finally(() => {
+          if (active) setCatalogLoading(false);
+        });
+    }, filters.search.trim() ? 220 : 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(delay);
+      controller.abort();
+    };
+  }, [filters, currentPage, showToast, isEn]);
+
+  const catalogStartIndex = pagedProducts.total === 0
+    ? 0
+    : (pagedProducts.page - 1) * pagedProducts.pageSize + 1;
+  const catalogEndIndex = Math.min(pagedProducts.total, pagedProducts.page * pagedProducts.pageSize);
 
   const updateUrlPageParam = (page: number) => {
     if (typeof window === 'undefined') return;
@@ -553,7 +578,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
                 ? '0 products'
                 : '۰ کالا'
               : isEn
-              ? `Showing ${pagedProducts.startIndex}–${pagedProducts.endIndex} of ${pagedProducts.total} products`
+              ? `Showing ${catalogStartIndex}–${catalogEndIndex} of ${pagedProducts.total} products`
               : `نمایش ${formatNumber(pagedProducts.startIndex, locale)} تا ${formatNumber(
                   pagedProducts.endIndex,
                   locale
@@ -623,7 +648,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
 
           {/* Product Grid */}
           <div className="lg:col-span-9">
-            {productsLoading ? (
+            {catalogLoading ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
@@ -636,7 +661,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
                   </div>
                 ))}
               </div>
-            ) : filteredProducts.length === 0 ? (
+            ) : pagedProducts.total === 0 ? (
               <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
                 <p className="text-base font-bold text-slate-900">
                   {isEn ? 'No products match your filters' : 'محصولی با این فیلترها پیدا نشد'}
