@@ -9,7 +9,7 @@ import {
   Search,
   Warehouse,
 } from 'lucide-react';
-import { useCatalogStore, useUiStore } from '../context/StoreContext';
+import { useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { getStockState } from '../shared/catalog';
 import {
@@ -31,7 +31,8 @@ import type {
 } from '../shared/types';
 
 export const WarehousePanel: React.FC = () => {
-  const { categories, refreshProducts } = useCatalogStore();
+  const { refreshProducts } = useCatalogStore();
+  const { categories } = useTaxonomyStore();
   const { locale, navigate, showToast } = useUiStore();
 
   const [tab, setTab] = useState<'inventory' | 'orders' | 'logs'>('inventory');
