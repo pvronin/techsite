@@ -12,7 +12,7 @@ import {
   Truck,
   Warehouse,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCatalogStore, useUiStore } from '../context/StoreContext';
 import {
   formatCountdownParts,
   getEffectivePrice,
@@ -52,7 +52,8 @@ interface FullWidthHeroSlide {
 }
 
 export const HomeView: React.FC = () => {
-  const { products, campaigns, banners, categories, settings, locale, t, navigate } = useStore();
+  const { products, campaigns, banners, categories } = useCatalogStore();
+  const { settings, locale, t, navigate } = useUiStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const heroDragStart = useRef<number | null>(null);

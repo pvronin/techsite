@@ -8,7 +8,7 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCatalogStore, useUiStore } from '../context/StoreContext';
 import { STOREFRONT_PAGE_SIZE, buildPaginationPages } from '../shared/catalog';
 import { api } from '../services/api';
 import { formatNumber, getCategoryLabel } from '../shared/i18n';
@@ -35,7 +35,8 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
   categorySlug,
   initialQuery,
 }) => {
-  const { categories, facets, settings, locale, t, navigate, showToast } = useStore();
+  const { categories, facets } = useCatalogStore();
+  const { settings, locale, t, navigate, showToast } = useUiStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
 
