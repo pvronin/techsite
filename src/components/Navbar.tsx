@@ -30,22 +30,10 @@ import {
   getRoleLabel,
 } from '../shared/i18n';
 import { type AppRoute, routeToPath } from '../shared/routing';
-import type { LocaleCode, ProductSuggestion } from '../shared/types';
+import type { LocaleCode } from '../shared/types';
 import { BrandLogo } from './BrandLogo';
+import { useNavbarSearch } from '../hooks/useNavbarSearch';
 
-const SUGGEST_CACHE_TTL_MS = 60_000;
-const suggestCache = new Map<string, { ts: number; items: ProductSuggestion[] }>();
-const SUGGEST_CACHE_MAX_ENTRIES = 50;
-
-function cacheSuggestions(key: string, items: ProductSuggestion[]): void {
-  // Map preserves insertion order; refresh existing keys to keep the cache LRU-like.
-  suggestCache.delete(key);
-  if (suggestCache.size >= SUGGEST_CACHE_MAX_ENTRIES) {
-    const oldestKey = suggestCache.keys().next().value;
-    if (oldestKey !== undefined) suggestCache.delete(oldestKey);
-  }
-  suggestCache.set(key, { ts: Date.now(), items });
-}
 
 export const Navbar: React.FC = () => {
   const { user, hasAdmin, bookmarkIds, stockAlerts, unreadSupportCount, markAlertsRead, logout } = useAuthStore();
@@ -62,13 +50,20 @@ export const Navbar: React.FC = () => {
   const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
-  const searchWrapperRef = useRef<HTMLDivElement | null>(null);
-  const mobileSearchWrapperRef = useRef<HTMLDivElement | null>(null);
+  const {
+    searchTerm,
+    setSearchTerm,
+    searchFocused,
+    setSearchFocused,
+    mobileSearchOpen,
+    setMobileSearchOpen,
+    searchLoading,
+    suggestions,
+    searchWrapperRef,
+    mobileSearchWrapperRef,
+    submitLiveSearch,
+    showSuggestDropdown,
+  } = useNavbarSearch(navigate);
 
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
@@ -100,72 +95,6 @@ export const Navbar: React.FC = () => {
   const menuVisible = menuPhase === 'open';
   const menuHidden = menuPhase === 'closed';
 
-  useEffect(() => {
-    const trimmed = searchTerm.trim();
-    if (trimmed.length < 2) {
-      setSuggestions([]);
-      setSearchLoading(false);
-      return;
-    }
-
-    const cacheKey = trimmed.toLowerCase();
-    const cached = suggestCache.get(cacheKey);
-    if (cached && Date.now() - cached.ts < SUGGEST_CACHE_TTL_MS) {
-      // Refresh insertion order when a cached query is reused.
-      cacheSuggestions(cacheKey, cached.items);
-      setSuggestions(cached.items);
-      setSearchLoading(false);
-      return;
-    }
-    if (cached) suggestCache.delete(cacheKey);
-
-    const controller = new AbortController();
-    setSearchLoading(true);
-    const timer = setTimeout(async () => {
-      try {
-        const res = await api.suggestProducts(trimmed, controller.signal, 7);
-        if (controller.signal.aborted) return;
-        const items = res.suggestions || [];
-        cacheSuggestions(cacheKey, items);
-        setSuggestions(items);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        setSuggestions([]);
-      } finally {
-        if (!controller.signal.aborted) {
-          setSearchLoading(false);
-        }
-      }
-    }, 320);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [searchTerm]);
-
-  useEffect(() => {
-    const onDocPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inDesktop = searchWrapperRef.current?.contains(target);
-      const inMobile = mobileSearchWrapperRef.current?.contains(target);
-      if (!inDesktop && !inMobile) {
-        setSearchFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', onDocPointerDown);
-    return () => document.removeEventListener('mousedown', onDocPointerDown);
-  }, []);
-
-  const submitLiveSearch = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const q = searchTerm.trim();
-    setSearchFocused(false);
-    setMobileSearchOpen(false);
-    navigate(q ? { view: 'store', query: q } : { view: 'store' });
-  };
-
-  const showSuggestDropdown = searchFocused && searchTerm.trim().length > 0;
 
   const activeCategories =
     categories.length > 0
