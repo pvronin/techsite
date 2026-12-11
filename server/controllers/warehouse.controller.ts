@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import type { DatabaseSync } from 'node:sqlite';
+import { withTransaction } from '../db/sqlite';
 import { SqliteProductRepository } from '../repositories/product.repository';
 import { SqliteInventoryRepository } from '../repositories/inventory.repository';
 import { SqliteOrderRepository } from '../repositories/order.repository';
@@ -15,6 +17,7 @@ const WAREHOUSE_ALLOWED_STATUSES: OrderStatus[] = [
 ];
 
 export function createWarehouseRouter(
+  db: DatabaseSync,
   productRepo: SqliteProductRepository,
   inventoryRepo: SqliteInventoryRepository,
   orderRepo: SqliteOrderRepository,
@@ -47,49 +50,48 @@ export function createWarehouseRouter(
       return;
     }
 
-    const existing = productRepo.findById(productId);
-    if (!existing) {
+    const { stock, delta, lowStockThreshold, warehouseLocation, reason } = req.body || {};
+    const updated = withTransaction(db, () => {
+      const existing = productRepo.findById(productId);
+      if (!existing) return null;
+
+      let nextStock = existing.stock;
+      if (typeof delta === 'number' && Number.isFinite(delta)) {
+        nextStock = Math.max(0, existing.stock + Math.round(delta));
+      } else if (typeof stock === 'number' && Number.isFinite(stock)) {
+        nextStock = Math.max(0, Math.round(stock));
+      }
+
+      const nextThreshold =
+        typeof lowStockThreshold === 'number' && Number.isFinite(lowStockThreshold)
+          ? Math.max(1, Math.round(lowStockThreshold))
+          : existing.lowStockThreshold;
+      const nextLocation =
+        typeof warehouseLocation === 'string' && warehouseLocation.trim()
+          ? warehouseLocation.trim().slice(0, 32)
+          : existing.warehouseLocation;
+
+      const product = productRepo.updateInventoryFields(productId, nextStock, nextThreshold, nextLocation);
+      if (product && nextStock !== existing.stock) {
+        inventoryRepo.recordLog({
+          productId,
+          actorId: req.user!.id,
+          previousStock: existing.stock,
+          newStock: nextStock,
+          reason: typeof reason === 'string' && reason.trim()
+            ? reason.trim().slice(0, 180)
+            : 'به‌روزرسانی موجودی توسط انباردار',
+        });
+        if (existing.stock <= 0 && nextStock > 0) {
+          alertRepo.notifyProductRestocked(productId);
+        }
+      }
+      return product;
+    });
+
+    if (!updated) {
       res.status(404).json({ error: 'محصول یافت نشد' });
       return;
-    }
-
-    const { stock, delta, lowStockThreshold, warehouseLocation, reason } = req.body || {};
-    let nextStock = existing.stock;
-
-    if (typeof delta === 'number' && Number.isFinite(delta)) {
-      nextStock = Math.max(0, existing.stock + Math.round(delta));
-    } else if (typeof stock === 'number' && Number.isFinite(stock)) {
-      nextStock = Math.max(0, Math.round(stock));
-    }
-
-    const nextThreshold =
-      typeof lowStockThreshold === 'number' && Number.isFinite(lowStockThreshold)
-        ? Math.max(1, Math.round(lowStockThreshold))
-        : existing.lowStockThreshold;
-
-    const nextLocation =
-      typeof warehouseLocation === 'string' && warehouseLocation.trim()
-        ? warehouseLocation.trim().slice(0, 32)
-        : existing.warehouseLocation;
-
-    const updated = productRepo.updateInventoryFields(
-      productId,
-      nextStock,
-      nextThreshold,
-      nextLocation
-    );
-
-    if (updated && nextStock !== existing.stock) {
-      inventoryRepo.recordLog({
-        productId,
-        actorId: req.user!.id,
-        previousStock: existing.stock,
-        newStock: nextStock,
-        reason: typeof reason === 'string' && reason.trim() ? reason.trim() : 'به‌روزرسانی موجودی توسط انباردار',
-      });
-      if (existing.stock <= 0 && nextStock > 0) {
-        alertRepo.notifyProductRestocked(productId);
-      }
     }
 
     res.json({ product: updated });
