@@ -3,9 +3,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatNumber } from '../../shared/i18n';
 import type { LocaleCode, PaginatedResult } from '../../shared/types';
 
-const ADMIN_PAGE_SIZE = 12;
+export const ADMIN_PAGE_SIZE = 12;
 
-const emptyPage = <T,>(): PaginatedResult<T> => ({
+export const emptyPage = <T,>(): PaginatedResult<T> => ({
   items: [],
   total: 0,
   page: 1,
@@ -13,7 +13,7 @@ const emptyPage = <T,>(): PaginatedResult<T> => ({
   totalPages: 1,
 });
 
-function useDebouncedValue<T>(value: T, delayMs = 250): T {
+export function useDebouncedValue<T>(value: T, delayMs = 250): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setDebounced(value), delayMs);
@@ -22,7 +22,7 @@ function useDebouncedValue<T>(value: T, delayMs = 250): T {
   return debounced;
 }
 
-const PaginationControls: React.FC<{
+export const PaginationControls: React.FC<{
   page: number;
   totalPages: number;
   total: number;
