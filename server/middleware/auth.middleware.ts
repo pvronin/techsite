@@ -96,7 +96,7 @@ export function csrfOriginGuard(req: Request, res: Response, next: NextFunction)
   }
 
   const originOrReferer = req.headers.origin || req.headers.referer;
-  const requestHost = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  const requestHost = req.get('host');
   if (originOrReferer && requestHost) {
     try {
       const sourceHost = new URL(originOrReferer).host.toLowerCase();
