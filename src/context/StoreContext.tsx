@@ -207,7 +207,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshProducts = useCallback(async () => {
     setProductsLoading(true);
     try {
-      const data = await api.getProducts();
+      const data = await api.getProducts({ page: 1, pageSize: 48 });
       setProducts(data.products);
       setCampaigns(data.campaigns || []);
       setCategories(data.categories || []);
