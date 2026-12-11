@@ -416,6 +416,9 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                 <img
                   src={activeImage}
                   alt={`${product.title} - ${formatNumber(selectedImageIndex + 1, locale)}`}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
                   className="w-full h-full object-cover"
@@ -449,6 +452,8 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
                   <img
                     src={imgUrl}
                     alt={`${product.title} ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />

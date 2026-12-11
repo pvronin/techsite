@@ -431,6 +431,8 @@ export const CartDrawer: React.FC = () => {
                         <img
                           src={item.product.images?.[0] || item.product.imageUrl}
                           alt={item.product.title}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-20 h-16 object-cover rounded-lg bg-slate-100 shrink-0"
                         />
