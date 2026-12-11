@@ -94,6 +94,7 @@ export function useNavbarSearch(navigate: (route: AppRoute) => void) {
     setMobileSearchOpen,
     searchLoading,
     suggestions,
+    setSuggestions,
     searchWrapperRef,
     mobileSearchWrapperRef,
     submitLiveSearch,
