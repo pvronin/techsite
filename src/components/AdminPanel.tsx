@@ -1105,6 +1105,8 @@ export const AdminPanel: React.FC = () => {
                 handleCreateBrand={handleCreateBrand}
                 handleCreateSpecOption={handleCreateSpecOption}
                 fetchOverviewAndTaxonomy={fetchOverviewAndTaxonomy}
+                refreshProducts={refreshProducts}
+                showToast={showToast}
               />
             </React.Suspense>
 ) : section === 'coupons' ? (
@@ -1209,6 +1211,8 @@ export const AdminPanel: React.FC = () => {
                 replyingTicketId={replyingTicketId}
                 fetchSupportSection={fetchSupportSection}
                 refreshOverviewCounts={refreshOverviewCounts}
+                supportTickets={supportTickets}
+                handleReplyTicket={handleReplyTicket}
                 locale={locale}
               />
             </React.Suspense>
@@ -1226,6 +1230,7 @@ export const AdminPanel: React.FC = () => {
                 orderTrackingDrafts={orderTrackingDrafts}
                 setOrderTrackingDrafts={setOrderTrackingDrafts}
                 handleSaveOrderTracking={handleSaveOrderTracking}
+                handleOrderStatusChange={handleOrderStatusChange}
                 setInvoiceOrder={setInvoiceOrder}
                 setOrderPage={setOrderPage}
               />
