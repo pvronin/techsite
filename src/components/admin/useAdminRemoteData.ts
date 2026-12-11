@@ -301,7 +301,7 @@ export function useAdminRemoteData(showToast: (message: string, type?: 'success'
     logSearch, setLogSearch, logPage, setLogPage, taxonomyCategories, setTaxonomyCategories, taxonomyBrands, setTaxonomyBrands,
     taxonomySpecs, setTaxonomySpecs, coupons, setCoupons, campaigns, setCampaigns, campaignCatalog, setCampaignCatalog,
     adminBanners, bannersLoading, auditPageData, auditLoading, auditEntityFilter, setAuditEntityFilter,
-    auditSearch, setAuditSearch, auditPage, setAuditPage, orderTrackingDrafts,
+    auditSearch, setAuditSearch, auditPage, setAuditPage, orderTrackingDrafts, setOrderTrackingDrafts,
     products, orders, users, reviews, supportTickets, logs,
     fetchOverviewAndTaxonomy, refreshOverviewCounts, fetchProductsSection, fetchCouponsSection,
     fetchCampaignsSection, fetchOrdersSection, fetchUsersSection, fetchReviewsSection,
