@@ -106,3 +106,23 @@ test('findManyByIds returns only active products in requested order without dupl
   assert.deepEqual(products.findManyByIds([second.id], true).map((product) => product.id), [second.id]);
   db.close();
 });
+
+test('database initializes storefront, bookmark, order-item and campaign lookup indexes', () => {
+  const db = createMemoryDatabase();
+  const indexes = new Set(
+    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{ name: string }>)
+      .map((row) => row.name)
+  );
+
+  for (const indexName of [
+    'idx_products_storefront_featured',
+    'idx_products_storefront_category',
+    'idx_products_active_stock',
+    'idx_bookmarks_user_created',
+    'idx_order_items_order',
+    'idx_flash_campaign_items_product',
+  ]) {
+    assert.ok(indexes.has(indexName), `Missing index: ${indexName}`);
+  }
+  db.close();
+});
