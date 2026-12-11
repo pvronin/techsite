@@ -78,8 +78,12 @@ interface StoreContextValue {
 
 type CatalogStoreValue = Pick<
   StoreContextValue,
-  | 'products' | 'campaigns' | 'banners' | 'categories' | 'brandsList' | 'specOptions'
-  | 'facets' | 'productsLoading' | 'refreshProducts' | 'refreshBanners'
+  | 'products' | 'campaigns' | 'banners' | 'productsLoading'
+  | 'refreshProducts' | 'refreshBanners'
+>;
+type TaxonomyStoreValue = Pick<
+  StoreContextValue,
+  'categories' | 'brandsList' | 'specOptions' | 'facets'
 >;
 type AuthStoreValue = Pick<
   StoreContextValue,
@@ -103,6 +107,7 @@ type UiStoreValue = Pick<
 >;
 
 const CatalogContext = createContext<CatalogStoreValue | null>(null);
+const TaxonomyContext = createContext<TaxonomyStoreValue | null>(null);
 const AuthContext = createContext<AuthStoreValue | null>(null);
 const CartContext = createContext<CartStoreValue | null>(null);
 const UiContext = createContext<UiStoreValue | null>(null);
@@ -115,6 +120,10 @@ function useRequiredContext<T>(context: React.Context<T | null>, hookName: strin
 
 export function useCatalogStore(): CatalogStoreValue {
   return useRequiredContext(CatalogContext, 'useCatalogStore');
+}
+
+export function useTaxonomyStore(): TaxonomyStoreValue {
+  return useRequiredContext(TaxonomyContext, 'useTaxonomyStore');
 }
 
 export function useAuthStore(): AuthStoreValue {
@@ -640,12 +649,12 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
 
   const catalogValue = useMemo<CatalogStoreValue>(() => ({
-    products, campaigns, banners, categories, brandsList, specOptions, facets, productsLoading,
-    refreshProducts, refreshBanners,
-  }), [
-    products, campaigns, banners, categories, brandsList, specOptions, facets, productsLoading,
-    refreshProducts, refreshBanners,
-  ]);
+    products, campaigns, banners, productsLoading, refreshProducts, refreshBanners,
+  }), [products, campaigns, banners, productsLoading, refreshProducts, refreshBanners]);
+
+  const taxonomyValue = useMemo<TaxonomyStoreValue>(() => ({
+    categories, brandsList, specOptions, facets,
+  }), [categories, brandsList, specOptions, facets]);
 
   const authValue = useMemo<AuthStoreValue>(() => ({
     user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
@@ -679,7 +688,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <UiContext.Provider value={uiValue}>
       <AuthContext.Provider value={authValue}>
         <CatalogContext.Provider value={catalogValue}>
-          <CartContext.Provider value={cartValue}>{children}</CartContext.Provider>
+          <TaxonomyContext.Provider value={taxonomyValue}>
+            <CartContext.Provider value={cartValue}>{children}</CartContext.Provider>
+          </TaxonomyContext.Provider>
         </CatalogContext.Provider>
       </AuthContext.Provider>
     </UiContext.Provider>
@@ -688,8 +699,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 export function useStore(): StoreContextValue {
   const catalog = useCatalogStore();
+  const taxonomy = useTaxonomyStore();
   const auth = useAuthStore();
   const cart = useCartStore();
   const ui = useUiStore();
-  return useMemo(() => ({ ...catalog, ...auth, ...cart, ...ui }), [catalog, auth, cart, ui]);
+  return useMemo(() => ({ ...catalog, ...taxonomy, ...auth, ...cart, ...ui }), [catalog, taxonomy, auth, cart, ui]);
 }
