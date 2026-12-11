@@ -356,6 +356,9 @@ export const HomeView: React.FC = () => {
                 <img
                   src={slide.image}
                   alt={slide.alt}
+                  loading={isActive ? 'eager' : 'lazy'}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}
                   className={`w-full h-full object-cover object-center transition-transform duration-700 ease-out ${
