@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Bookmark } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
 
 export const BookmarksView: React.FC = () => {
-  const { bookmarkIds, user, navigate } = useStore();
+  const { bookmarkIds, user } = useAuthStore();
+  const { navigate } = useUiStore();
   const [bookmarkedProducts, setBookmarkedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
