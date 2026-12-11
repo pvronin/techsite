@@ -29,9 +29,10 @@ function isLocalBootstrapRequest(req: Request): boolean {
   if (!remoteIsLoopback) return false;
 
   try {
-    const hostname = new URL(`http://${req.get('host') || ''}`).hostname
-      .toLowerCase()
-      .replace(/^\\[|\\]$/g, '');
+    const hostHeader = (req.get('host') || '').toLowerCase();
+    const hostname = hostHeader.startsWith('[')
+      ? hostHeader.slice(1, hostHeader.indexOf(']'))
+      : hostHeader.split(':')[0];
     return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
   } catch {
     return false;
