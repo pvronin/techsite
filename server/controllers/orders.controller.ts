@@ -15,6 +15,7 @@ import {
 } from '../../src/shared/catalog';
 import { validateNationalCode } from '../../src/shared/validators';
 import type { DeliveryMethod, PaymentMethod } from '../../src/shared/types';
+import { normalizeOrderItems } from '../utils/order-items';
 
 export function createOrdersRouter(
   db: DatabaseSync,
@@ -82,22 +83,10 @@ export function createOrdersRouter(
       return;
     }
 
-    // Merge repeated product IDs before checking stock. Otherwise duplicate rows
-    // could each pass against the same original stock value.
-    const requestedQuantities = new Map<number, number>();
-    for (const rawItem of items) {
-      const productId = Number(rawItem?.productId);
-      const quantity = Number(rawItem?.quantity);
-      if (!Number.isSafeInteger(productId) || productId <= 0 || !Number.isSafeInteger(quantity) || quantity <= 0) {
-        res.status(400).json({ error: 'یک یا چند ردیف سبد خرید نامعتبر است' });
-        return;
-      }
-      const combined = (requestedQuantities.get(productId) || 0) + quantity;
-      if (!Number.isSafeInteger(combined)) {
-        res.status(400).json({ error: 'تعداد کالای درخواستی بیش از حد مجاز است' });
-        return;
-      }
-      requestedQuantities.set(productId, combined);
+    const normalizedItems = normalizeOrderItems(items);
+    if (!normalizedItems) {
+      res.status(400).json({ error: 'یک یا چند ردیف سبد خرید نامعتبر است' });
+      return;
     }
 
     const resolvedDelivery: DeliveryMethod = deliveryMethod === 'in_person' ? 'in_person' : 'delivery';
@@ -159,7 +148,7 @@ export function createOrdersRouter(
           previousStock: number;
         }> = [];
 
-        for (const [productId, quantity] of requestedQuantities) {
+        for (const { productId, quantity } of normalizedItems) {
           const product = productRepo.findById(productId);
           if (!product || !product.isActive) {
             throw new Error(`PRODUCT_NOT_FOUND:${productId}`);
