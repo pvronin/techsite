@@ -56,6 +56,7 @@ export const HomeView: React.FC = () => {
   const { settings, locale, t, navigate } = useUiStore();
   const [slideIdx, setSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
+  const [heroAutoplayAllowed, setHeroAutoplayAllowed] = useState(false);
   const heroDragStart = useRef<number | null>(null);
 
   const isEn = locale === 'en';
@@ -268,12 +269,28 @@ export const HomeView: React.FC = () => {
   const safeSlideIdx = slideIdx % Math.max(1, heroSlides.length);
 
   useEffect(() => {
-    if (heroPaused || heroSlides.length <= 1) return;
-    const timer = setInterval(() => {
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updateAutoplayPermission = () => {
+      setHeroAutoplayAllowed(!document.hidden && !motionPreference.matches);
+    };
+
+    updateAutoplayPermission();
+    document.addEventListener('visibilitychange', updateAutoplayPermission);
+    motionPreference.addEventListener('change', updateAutoplayPermission);
+
+    return () => {
+      document.removeEventListener('visibilitychange', updateAutoplayPermission);
+      motionPreference.removeEventListener('change', updateAutoplayPermission);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (heroPaused || !heroAutoplayAllowed || heroSlides.length <= 1) return;
+    const timer = window.setInterval(() => {
       setSlideIdx((prev) => (prev + 1) % heroSlides.length);
     }, 6500);
-    return () => clearInterval(timer);
-  }, [heroPaused, heroSlides.length]);
+    return () => window.clearInterval(timer);
+  }, [heroPaused, heroAutoplayAllowed, heroSlides.length]);
 
   const goPrevSlide = () => {
     setSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
