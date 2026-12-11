@@ -60,9 +60,23 @@ export class SqliteOrderRepository {
 
   private hydrateOrders(rows: RawOrderRow[]): Order[] {
     if (!rows.length) return [];
-    const itemsStmt = this.db.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC');
+    // Fetch order items in bounded batches instead of issuing one SQL query per order.
+    const itemsByOrderId = new Map<number, RawOrderItemRow[]>();
+    for (let offset = 0; offset < rows.length; offset += 400) {
+      const batch = rows.slice(offset, offset + 400);
+      const placeholders = batch.map(() => '?').join(', ');
+      const itemRows = this.db
+        .prepare(`SELECT * FROM order_items WHERE order_id IN (${placeholders}) ORDER BY order_id ASC, id ASC`)
+        .all(...batch.map((row) => row.id)) as unknown as RawOrderItemRow[];
+      for (const item of itemRows) {
+        const current = itemsByOrderId.get(item.order_id) || [];
+        current.push(item);
+        itemsByOrderId.set(item.order_id, current);
+      }
+    }
+
     return rows.map((row) => {
-      const items = (itemsStmt.all(row.id) as unknown as RawOrderItemRow[]).map(mapOrderItem);
+      const items = (itemsByOrderId.get(row.id) || []).map(mapOrderItem);
       return {
         id: row.id,
         orderNumber: row.order_number,
