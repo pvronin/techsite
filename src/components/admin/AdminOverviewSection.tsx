@@ -322,7 +322,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                     <div className="flex flex-wrap gap-3">
                       <button
                         type="button"
-                        onClick={openCreateProduct}
+                        onClick={onCreateProduct}
                         className="px-4 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-2 hover:bg-blue-800"
                       >
                         <Plus className="w-4 h-4" />
