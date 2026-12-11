@@ -70,7 +70,7 @@ export const HERO_BANNER_PRESETS = [
   },
 ];
 
-const AUDIT_ENTITY_LABELS: Record<string, string> = {
+export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   all: 'همه بخش‌ها',
   product: 'محصولات',
   order: 'سفارش‌ها',
@@ -84,7 +84,7 @@ const AUDIT_ENTITY_LABELS: Record<string, string> = {
   taxonomy: 'دسته و برند',
 };
 
-const SPEC_TYPE_LABELS: Record<SpecOptionType, string> = {
+export const SPEC_TYPE_LABELS: Record<SpecOptionType, string> = {
   processor: 'مدل پردازنده (CPU)',
   ram: 'حافظه رم (RAM)',
   storage: 'حافظه داخلی',
