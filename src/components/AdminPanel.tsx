@@ -127,6 +127,21 @@ export const AdminPanel: React.FC = () => {
     fetchSupportSection, fetchLogsSection, fetchBannersSection, fetchAuditSection,
   } = useAdminRemoteData(showToast);
 
+  // Chart display mode stays with the overview presentation.
+  const [chartMode, setChartMode] = useState<'daily' | 'monthly'>('daily');
+
+  // Banner editor state stays local to the admin presentation layer.
+  const [editingBanner, setEditingBanner] = useState<HeroBanner | null>(null);
+  const [bannerTitle, setBannerTitle] = useState('');
+  const [bannerKicker, setBannerKicker] = useState('');
+  const [bannerSubtitle, setBannerSubtitle] = useState('');
+  const [bannerCtaLabel, setBannerCtaLabel] = useState('مشاهده پیشنهادها');
+  const [bannerCtaPath, setBannerCtaPath] = useState('/deals');
+  const [bannerImageUrl, setBannerImageUrl] = useState(HERO_BANNER_PRESETS[0].url);
+  const [bannerSortOrder, setBannerSortOrder] = useState('0');
+  const [bannerActive, setBannerActive] = useState(true);
+  const [bannerUploading, setBannerUploading] = useState(false);
+
   // Taxonomy Creation Forms
   const [catSlug, setCatSlug] = useState('');
   const [catName, setCatName] = useState('');
@@ -204,7 +219,6 @@ export const AdminPanel: React.FC = () => {
   const [resetPwValue, setResetPwValue] = useState('');
   const [resettingPw, setResettingPw] = useState(false);
 
-  const [orderTrackingDrafts, setOrderTrackingDrafts] = useState<Record<number, string>>({});
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const toggleProductSort = (field: AdminProductSortField) => {

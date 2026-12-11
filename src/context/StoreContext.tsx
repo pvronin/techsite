@@ -98,7 +98,7 @@ type CartStoreValue = Pick<
 type UiStoreValue = Pick<
   StoreContextValue,
   | 'settings' | 'locale' | 't' | 'route' | 'authModalOpen' | 'authModalTab'
-  | 'toastMessage' | 'setLocale' | 'navigate' | 'openAuthModal'
+  | 'toastMessage' | 'setLocale' | 'navigate' | 'refreshSettings' | 'openAuthModal'
   | 'closeAuthModal' | 'showToast'
 >;
 
@@ -669,10 +669,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const uiValue = useMemo<UiStoreValue>(() => ({
     settings, locale, t: TRANSLATIONS[locale] || TRANSLATIONS.fa, route, authModalOpen,
-    authModalTab, toastMessage, setLocale, navigate, openAuthModal, closeAuthModal, showToast,
+    authModalTab, toastMessage, setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
   }), [
     settings, locale, route, authModalOpen, authModalTab, toastMessage,
-    setLocale, navigate, openAuthModal, closeAuthModal, showToast,
+    setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
   ]);
 
   return (
