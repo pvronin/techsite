@@ -8,6 +8,7 @@ import type {
   ProductFlashSaleInfo,
   ProductSpecs,
   ProductSuggestion,
+  StorefrontProductsQuery,
 } from '../../src/shared/types';
 
 interface RawProductRow {
@@ -138,7 +139,128 @@ export class SqliteProductRepository {
     return rows.map((row) => mapProduct(row, flashMap.get(row.id) || null));
   }
 
-  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {
+  listPaginatedForStorefront(query: StorefrontProductsQuery = {}): PaginatedResult<Product> {
+    const pageSize = Math.min(48, Math.max(1, Math.round(Number(query.pageSize) || 12)));
+    const now = new Date().toISOString();
+    const where: string[] = ['p.is_active = 1'];
+    const params: SQLInputValue[] = [];
+    const regularPrice = 'COALESCE(MIN(p.price, p.discount_price), p.price)';
+    const flashPrice = `COALESCE((
+      SELECT MIN(fci.flash_price)
+      FROM flash_campaign_items fci
+      JOIN flash_campaigns fc ON fc.id = fci.campaign_id
+      WHERE fci.product_id = p.id
+        AND fc.is_active = 1
+        AND fc.starts_at <= ?
+        AND fc.ends_at > ?
+    ), p.price)`;
+    const effectivePrice = `MIN(${regularPrice}, ${flashPrice})`;
+
+    const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
+    if (search) {
+      const pattern = `%${search}%`;
+      where.push('(p.title LIKE ? OR p.subtitle LIKE ? OR p.brand LIKE ? OR p.sku LIKE ? OR p.category LIKE ? OR p.description LIKE ? OR p.specs_json LIKE ?)');
+      params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+    }
+
+    const category = typeof query.category === 'string' ? query.category.trim() : '';
+    if (category && category !== 'all') {
+      where.push('p.category = ?');
+      params.push(category);
+    }
+
+    const addInFilter = (column: string, values: string[] | undefined) => {
+      const clean = Array.isArray(values)
+        ? values.filter((value): value is string => typeof value === 'string' && value.trim()).slice(0, 20)
+        : [];
+      if (clean.length) {
+        where.push(`${column} IN (${clean.map(() => '?').join(', ')})`);
+        params.push(...clean);
+      }
+    };
+    addInFilter('p.brand', query.brands);
+    addInFilter(`json_extract(p.specs_json, '$.ram')`, query.rams);
+    addInFilter(`json_extract(p.specs_json, '$.storage')`, query.storages);
+
+    if (query.minPrice !== null && query.minPrice !== undefined && Number.isFinite(query.minPrice)) {
+      where.push(`${effectivePrice} >= ?`);
+      params.push(now, now, Math.max(0, query.minPrice));
+    }
+    if (query.maxPrice !== null && query.maxPrice !== undefined && Number.isFinite(query.maxPrice)) {
+      where.push(`${effectivePrice} <= ?`);
+      params.push(now, now, Math.max(0, query.maxPrice));
+    }
+    if (query.inStockOnly) where.push('p.stock > 0');
+    if (query.discountedOnly) {
+      where.push(`${effectivePrice} < p.price`);
+      params.push(now, now);
+    }
+    if (Number.isFinite(query.minRating) && Number(query.minRating) > 0) {
+      where.push('p.rating_avg >= ?');
+      params.push(Math.min(5, Math.max(0, Number(query.minRating))));
+    }
+
+    const whereSql = `WHERE ${where.join(' AND ')}`;
+    const countRow = this.db
+      .prepare(`SELECT COUNT(*) AS cnt FROM products p ${whereSql}`)
+      .get(...params) as { cnt: number };
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Math.round(Number(query.page) || 1)));
+    const offset = (page - 1) * pageSize;
+
+    const sort = query.sort || 'featured';
+    const orderBy =
+      sort === 'price_asc'
+        ? `${effectivePrice} ASC, p.id DESC`
+        : sort === 'price_desc'
+          ? `${effectivePrice} DESC, p.id DESC`
+          : sort === 'rating_desc'
+            ? 'p.rating_avg DESC, p.review_count DESC, p.id DESC'
+            : sort === 'newest'
+              ? 'p.created_at DESC, p.id DESC'
+              : 'p.is_featured DESC, p.rating_avg DESC, p.created_at DESC, p.id DESC';
+    const sortParams: SQLInputValue[] = (sort === 'price_asc' || sort === 'price_desc')
+      ? [now, now]
+      : [];
+
+    const rows = this.db
+      .prepare(`SELECT p.* FROM products p ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+      .all(...params, ...sortParams, pageSize, offset) as unknown as RawProductRow[];
+    const flashMap = this.getActiveFlashMap();
+
+    return {
+      items: rows.map((row) => mapProduct(row, flashMap.get(row.id) || null)),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
+  getStorefrontFacets(): { brands: string[]; ramOptions: string[]; storageOptions: string[] } {
+    const brands = this.db.prepare(
+      'SELECT DISTINCT brand AS value FROM products WHERE is_active = 1 ORDER BY brand COLLATE NOCASE'
+    ).all() as unknown as Array<{ value: string }>;
+    const rams = this.db.prepare(
+      `SELECT DISTINCT json_extract(specs_json, '$.ram') AS value
+       FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.ram') IS NOT NULL
+       ORDER BY value`
+    ).all() as unknown as Array<{ value: string }>;
+    const storages = this.db.prepare(
+      `SELECT DISTINCT json_extract(specs_json, '$.storage') AS value
+       FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.storage') IS NOT NULL
+       ORDER BY value`
+    ).all() as unknown as Array<{ value: string }>;
+
+    return {
+      brands: brands.map((row) => row.value).filter(Boolean),
+      ramOptions: rams.map((row) => row.value).filter(Boolean),
+      storageOptions: storages.map((row) => row.value).filter(Boolean),
+    };
+  }
+
+  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {  suggestActive(queryText: string, limit = 7): ProductSuggestion[] {
     const clean = (queryText || '').trim();
     if (clean.length < 2) return [];
     const safeLimit = Math.min(10, Math.max(1, Math.round(limit) || 7));
