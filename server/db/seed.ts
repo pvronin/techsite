@@ -1728,7 +1728,10 @@ const SEED_REVIEWS: Array<{
   },
 ];
 
-export function seedInitialData(db: DatabaseSync): void {
+export function seedInitialData(
+  db: DatabaseSync,
+  options: { includeDemoData?: boolean } = {}
+): void {
   const now = new Date().toISOString();
 
   const settingsCount = db.prepare('SELECT COUNT(*) as cnt FROM store_settings').get() as { cnt: number };
@@ -1757,6 +1760,10 @@ export function seedInitialData(db: DatabaseSync): void {
       }
     }
   }
+
+  // Keep demo fixtures available in the repository for local development and AI-assisted work,
+  // but never create sample users, credentials, reviews, or products in production.
+  if (options.includeDemoData === false) return;
 
   const catCount = db.prepare('SELECT COUNT(*) as cnt FROM categories').get() as { cnt: number };
   if (catCount.cnt === 0) {
