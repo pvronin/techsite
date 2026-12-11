@@ -1,18 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Eye, EyeOff, ShieldAlert, X } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { validateNationalCode, validatePasswordStrength, validatePhone } from '../shared/validators';
 
 export const AuthModal: React.FC = () => {
-  const {
-    authModalOpen,
-    authModalTab,
-    hasAdmin,
-    closeAuthModal,
-    setAuthenticatedUser,
-    showToast,
-  } = useStore();
+  const { setAuthenticatedUser } = useAuthStore();
+  const { authModalOpen, authModalTab, hasAdmin, closeAuthModal, showToast } = useUiStore();
 
   const [phase, setPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>(
     authModalOpen ? 'open' : 'closed'

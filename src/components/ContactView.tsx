@@ -11,7 +11,7 @@ import {
   Send,
   UserPlus,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { formatDate, formatNumber } from '../shared/i18n';
 import { OFFICIAL_SOCIAL_CHANNELS, PERSONAL_SUPPORT_ACCOUNTS } from '../shared/social';
@@ -19,17 +19,8 @@ import { SeoHead } from './SeoHead';
 import { SocialPlatformIcon } from './SocialPlatformIcon';
 
 export const ContactView: React.FC = () => {
-  const {
-    user,
-    supportTickets,
-    unreadSupportCount,
-    locale,
-    settings,
-    openAuthModal,
-    refreshSupportTickets,
-    markSupportRead,
-    showToast,
-  } = useStore();
+  const { user, supportTickets, unreadSupportCount, refreshSupportTickets, markSupportRead } = useAuthStore();
+  const { locale, settings, openAuthModal, showToast } = useUiStore();
 
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');

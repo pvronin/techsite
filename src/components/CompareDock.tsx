@@ -1,10 +1,11 @@
 import React from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
 
 export const CompareDock: React.FC = () => {
-  const { products, compareIds, toggleCompare, clearCompare, route, navigate, locale, t } =
-    useStore();
+  const { products } = useCatalogStore();
+  const { compareIds, toggleCompare, clearCompare } = useCartStore();
+  const { route, navigate, locale, t } = useUiStore();
 
   if (compareIds.length === 0 || route.view === 'compare') return null;
 
