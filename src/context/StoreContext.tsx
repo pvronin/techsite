@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../services/api';
 import { DEFAULT_STORE_SETTINGS } from '../shared/catalog';
 import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationDict } from '../shared/i18n';
@@ -76,7 +76,58 @@ interface StoreContextValue {
   clearCart: () => void;
 }
 
-const StoreContext = createContext<StoreContextValue | null>(null);
+type CatalogStoreValue = Pick<
+  StoreContextValue,
+  | 'products' | 'campaigns' | 'banners' | 'categories' | 'brandsList' | 'specOptions'
+  | 'facets' | 'productsLoading' | 'refreshProducts' | 'refreshBanners'
+>;
+type AuthStoreValue = Pick<
+  StoreContextValue,
+  | 'user' | 'authLoading' | 'hasAdmin' | 'bookmarkIds' | 'addresses' | 'stockAlerts'
+  | 'supportTickets' | 'unreadSupportCount' | 'refreshAuth' | 'refreshAddresses'
+  | 'setAddressesLocal' | 'refreshAlerts' | 'refreshSupportTickets' | 'markSupportRead'
+  | 'toggleStockAlert' | 'markAlertsRead' | 'setAuthenticatedUser' | 'updateUserLocal'
+  | 'logout' | 'toggleBookmark'
+>;
+type CartStoreValue = Pick<
+  StoreContextValue,
+  | 'compareIds' | 'cart' | 'cartOpen' | 'setCartOpen' | 'toggleCompare'
+  | 'setCompareSlot' | 'clearCompare' | 'addToCart' | 'updateCartQuantity'
+  | 'removeFromCart' | 'clearCart'
+>;
+type UiStoreValue = Pick<
+  StoreContextValue,
+  | 'settings' | 'locale' | 't' | 'route' | 'authModalOpen' | 'authModalTab'
+  | 'toastMessage' | 'setLocale' | 'navigate' | 'openAuthModal'
+  | 'closeAuthModal' | 'showToast'
+>;
+
+const CatalogContext = createContext<CatalogStoreValue | null>(null);
+const AuthContext = createContext<AuthStoreValue | null>(null);
+const CartContext = createContext<CartStoreValue | null>(null);
+const UiContext = createContext<UiStoreValue | null>(null);
+
+function useRequiredContext<T>(context: React.Context<T | null>, hookName: string): T {
+  const value = useContext(context);
+  if (!value) throw new Error(`${hookName} must be used inside StoreProvider`);
+  return value;
+}
+
+export function useCatalogStore(): CatalogStoreValue {
+  return useRequiredContext(CatalogContext, 'useCatalogStore');
+}
+
+export function useAuthStore(): AuthStoreValue {
+  return useRequiredContext(AuthContext, 'useAuthStore');
+}
+
+export function useCartStore(): CartStoreValue {
+  return useRequiredContext(CartContext, 'useCartStore');
+}
+
+export function useUiStore(): UiStoreValue {
+  return useRequiredContext(UiContext, 'useUiStore');
+}
 
 const CART_STORAGE_KEY = 'avatech_cart_v1';
 const LOCALE_STORAGE_KEY = 'avatech_locale_v1';
@@ -588,72 +639,57 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
 
+  const catalogValue = useMemo<CatalogStoreValue>(() => ({
+    products, campaigns, banners, categories, brandsList, specOptions, facets, productsLoading,
+    refreshProducts, refreshBanners,
+  }), [
+    products, campaigns, banners, categories, brandsList, specOptions, facets, productsLoading,
+    refreshProducts, refreshBanners,
+  ]);
+
+  const authValue = useMemo<AuthStoreValue>(() => ({
+    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
+    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
+    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
+    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
+  }), [
+    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
+    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
+    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
+    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
+  ]);
+
+  const cartValue = useMemo<CartStoreValue>(() => ({
+    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
+    addToCart, updateCartQuantity, removeFromCart, clearCart,
+  }), [
+    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
+    addToCart, updateCartQuantity, removeFromCart, clearCart,
+  ]);
+
+  const uiValue = useMemo<UiStoreValue>(() => ({
+    settings, locale, t: TRANSLATIONS[locale] || TRANSLATIONS.fa, route, authModalOpen,
+    authModalTab, toastMessage, setLocale, navigate, openAuthModal, closeAuthModal, showToast,
+  }), [
+    settings, locale, route, authModalOpen, authModalTab, toastMessage,
+    setLocale, navigate, openAuthModal, closeAuthModal, showToast,
+  ]);
+
   return (
-    <StoreContext.Provider
-      value={{
-        user,
-        authLoading,
-        hasAdmin,
-        products,
-        campaigns,
-        banners,
-        categories,
-        brandsList,
-        specOptions,
-        facets,
-        productsLoading,
-        bookmarkIds,
-        addresses,
-        stockAlerts,
-        supportTickets,
-        unreadSupportCount,
-        compareIds,
-        cart,
-        settings,
-        locale,
-        t: TRANSLATIONS[locale] || TRANSLATIONS.fa,
-        route,
-        authModalOpen,
-        authModalTab,
-        cartOpen,
-        toastMessage,
-        setLocale,
-        navigate,
-        openAuthModal,
-        closeAuthModal,
-        setCartOpen,
-        showToast,
-        refreshProducts,
-        refreshBanners,
-        refreshAuth,
-        refreshSettings,
-        refreshAddresses,
-        setAddressesLocal,
-        refreshAlerts,
-        refreshSupportTickets,
-        markSupportRead,
-        toggleStockAlert,
-        markAlertsRead,
-        setAuthenticatedUser,
-        updateUserLocal,
-        logout,
-        toggleBookmark,
-        toggleCompare,
-        setCompareSlot,
-        clearCompare,
-        addToCart,
-        updateCartQuantity,
-        removeFromCart,
-        clearCart,
-      }}
-    >
-      {children}
-    </StoreContext.Provider>
+    <UiContext.Provider value={uiValue}>
+      <AuthContext.Provider value={authValue}>
+        <CatalogContext.Provider value={catalogValue}>
+          <CartContext.Provider value={cartValue}>{children}</CartContext.Provider>
+        </CatalogContext.Provider>
+      </AuthContext.Provider>
+    </UiContext.Provider>
   );
 };
 
 export function useStore(): StoreContextValue {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
-  return ctx;
+  const catalog = useCatalogStore();
+  const auth = useAuthStore();
+  const cart = useCartStore();
+  const ui = useUiStore();
+  return useMemo(() => ({ ...catalog, ...auth, ...cart, ...ui }), [catalog, auth, cart, ui]);
 }
