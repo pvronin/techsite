@@ -308,9 +308,7 @@ export function initializeSchema(db: DatabaseSync): void {
       FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
-    CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
     CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
-    CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug);
     CREATE INDEX IF NOT EXISTS idx_products_storefront_featured
       ON products(is_active, is_featured DESC, rating_avg DESC, created_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS idx_products_storefront_category
@@ -323,6 +321,11 @@ export function initializeSchema(db: DatabaseSync): void {
       ON order_items(order_id);
     CREATE INDEX IF NOT EXISTS idx_flash_campaign_items_product
       ON flash_campaign_items(product_id, campaign_id);
+
+    -- The category composite index already has category as its leftmost column.
+    -- The UNIQUE constraint on slug already owns an SQLite auto-index.
+    DROP INDEX IF EXISTS idx_products_category;
+    DROP INDEX IF EXISTS idx_products_slug;
     CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
     CREATE INDEX IF NOT EXISTS idx_reviews_moderation_rating ON reviews(moderation_status, rating, created_at);
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
