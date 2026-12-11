@@ -144,7 +144,7 @@ export class SqliteProductRepository {
     const now = new Date().toISOString();
     const where: string[] = ['p.is_active = 1'];
     const params: SQLInputValue[] = [];
-    const regularPrice = 'COALESCE(MIN(p.price, p.discount_price), p.price)';
+    const regularPrice = `CASE WHEN p.discount_price IS NOT NULL AND p.discount_price > 0 AND p.discount_price < p.price THEN p.discount_price ELSE p.price END`;
     const flashPrice = `COALESCE((
       SELECT MIN(fci.flash_price)
       FROM flash_campaign_items fci
