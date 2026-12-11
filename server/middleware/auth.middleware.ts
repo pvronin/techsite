@@ -95,23 +95,18 @@ export function csrfOriginGuard(req: Request, res: Response, next: NextFunction)
     return;
   }
 
-  const requestedWith = req.headers['x-requested-with'];
-  if (requestedWith === 'XMLHttpRequest') {
-    next();
-    return;
-  }
-
-  const origin = req.headers.origin;
-  const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
-  if (origin && host) {
+  const originOrReferer = req.headers.origin || req.headers.referer;
+  const requestHost = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  if (originOrReferer && requestHost) {
     try {
-      const originHost = new URL(origin).host;
-      if (originHost === host.split(',')[0].trim()) {
+      const sourceHost = new URL(originOrReferer).host.toLowerCase();
+      const expectedHost = requestHost.split(',')[0].trim().toLowerCase();
+      if (sourceHost === expectedHost) {
         next();
         return;
       }
     } catch {
-      // fall through
+      // Invalid or relative Origin/Referer is rejected below.
     }
   }
 
