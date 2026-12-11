@@ -6,3 +6,8 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Runtime database and SQLite write-ahead log (source schema and seed fixtures stay in Git).
+data/store.sqlite
+data/store.sqlite-shm
+data/store.sqlite-wal
