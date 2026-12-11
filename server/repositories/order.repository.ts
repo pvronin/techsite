@@ -110,6 +110,31 @@ export class SqliteOrderRepository {
     return this.hydrateOrders(rows);
   }
 
+  listPaginatedByUser(
+    userId: number,
+    query: { page?: number; pageSize?: number } = {}
+  ): PaginatedResult<Order> {
+    const pageSize = Math.min(50, Math.max(1, Math.round(Number(query.pageSize) || 10)));
+    const countRow = this.db
+      .prepare('SELECT COUNT(*) AS cnt FROM orders WHERE user_id = ?')
+      .get(userId) as { cnt: number };
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Math.round(Number(query.page) || 1)));
+    const offset = (page - 1) * pageSize;
+    const rows = this.db
+      .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?')
+      .all(userId, pageSize, offset) as unknown as RawOrderRow[];
+
+    return {
+      items: this.hydrateOrders(rows),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
+  }
+
   listAll(): Order[] {
     const rows = this.db
       .prepare('SELECT * FROM orders ORDER BY created_at DESC, id DESC')

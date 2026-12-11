@@ -328,8 +328,10 @@ export function initializeSchema(db: DatabaseSync): void {
     DROP INDEX IF EXISTS idx_products_slug;
     CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
     CREATE INDEX IF NOT EXISTS idx_reviews_moderation_rating ON reviews(moderation_status, rating, created_at);
-    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_user_created
+      ON orders(user_id, created_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS idx_orders_status_created ON orders(status, created_at);
+    DROP INDEX IF EXISTS idx_orders_user;
     CREATE INDEX IF NOT EXISTS idx_inventory_logs_product ON inventory_logs(product_id);
     CREATE INDEX IF NOT EXISTS idx_inventory_logs_created ON inventory_logs(created_at);
     CREATE INDEX IF NOT EXISTS idx_user_addresses_user ON user_addresses(user_id);
