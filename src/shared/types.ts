@@ -310,6 +310,7 @@ export interface StorefrontProductsQuery {
   maxPrice?: number | null;
   inStockOnly?: boolean;
   discountedOnly?: boolean;
+  featuredOnly?: boolean;
   minRating?: number;
   rams?: string[];
   storages?: string[];

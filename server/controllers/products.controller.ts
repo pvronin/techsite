@@ -93,6 +93,41 @@ export function createProductsRouter(
     res.json({ products: productRepo.findManyByIds(ids, false) });
   });
 
+  router.get('/homepage', (_req, res) => {
+    const discounted = productRepo.listPaginatedForStorefront({
+      discountedOnly: true, sort: 'featured', page: 1, pageSize: 8,
+    });
+    const featured = productRepo.listPaginatedForStorefront({
+      featuredOnly: true, sort: 'featured', page: 1, pageSize: 8,
+    });
+    const fallback = productRepo.listPaginatedForStorefront({
+      sort: 'featured', page: 1, pageSize: 8,
+    });
+
+    const showcaseById = new Map<number, (typeof discounted.items)[number]>();
+    for (const product of [...discounted.items, ...featured.items]) {
+      showcaseById.set(product.id, product);
+    }
+    const featuredOrDiscounted = Array.from(showcaseById.values()).slice(0, 8);
+    const showcase = featuredOrDiscounted.length > 0 ? featuredOrDiscounted : fallback.items;
+
+    const laptops = productRepo.listPaginatedForStorefront({ category: 'laptop', sort: 'featured', page: 1, pageSize: 12 });
+    const mobiles = productRepo.listPaginatedForStorefront({ category: 'mobile', sort: 'featured', page: 1, pageSize: 12 });
+    const accessories = productRepo.listPaginatedForStorefront({ category: 'accessory', sort: 'featured', page: 1, pageSize: 12 });
+
+    res.json({
+      featuredOrDiscounted: showcase,
+      laptopProducts: laptops.items,
+      mobileProducts: mobiles.items,
+      accessoryProducts: accessories.items,
+      categoryTotals: {
+        laptop: laptops.total,
+        mobile: mobiles.total,
+        accessory: accessories.total,
+      },
+    });
+  });
+
   router.get('/suggest', (req, res) => {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const limit = Number(req.query.limit) || 7;

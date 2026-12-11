@@ -191,6 +191,7 @@ export class SqliteProductRepository {
       params.push(now, now, Math.max(0, query.maxPrice));
     }
     if (query.inStockOnly) where.push('p.stock > 0');
+    if (query.featuredOnly) where.push('p.is_featured = 1');
     if (query.discountedOnly) {
       where.push(`${effectivePrice} < p.price`);
       params.push(now, now);
