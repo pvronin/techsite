@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
 import { SqliteBookmarkRepository } from '../repositories/bookmark.repository';
 import { SqliteProductRepository } from '../repositories/product.repository';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.middleware';
@@ -14,9 +14,7 @@ export function createBookmarksRouter(
   router.get('/', (req: AuthenticatedRequest, res) => {
     const userId = req.user!.id;
     const productIds = bookmarkRepo.listProductIdsByUser(userId);
-    const allProducts = productRepo.listAll(false);
-    const idSet = new Set(productIds);
-    const products = allProducts.filter((p) => idSet.has(p.id));
+    const products = productRepo.findManyByIds(productIds, false);
     res.json({ productIds, products });
   });
 

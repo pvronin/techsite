@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { formatCountdownParts } from '../shared/catalog';

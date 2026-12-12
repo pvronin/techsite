@@ -1,4 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+'use client';
+
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { api } from '../services/api';
 import { DEFAULT_STORE_SETTINGS } from '../shared/catalog';
 import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationDict } from '../shared/i18n';
@@ -76,7 +79,67 @@ interface StoreContextValue {
   clearCart: () => void;
 }
 
-const StoreContext = createContext<StoreContextValue | null>(null);
+type CatalogStoreValue = Pick<
+  StoreContextValue,
+  | 'products' | 'campaigns' | 'banners' | 'productsLoading'
+  | 'refreshProducts' | 'refreshBanners'
+>;
+type TaxonomyStoreValue = Pick<
+  StoreContextValue,
+  'categories' | 'brandsList' | 'specOptions' | 'facets'
+>;
+type AuthStoreValue = Pick<
+  StoreContextValue,
+  | 'user' | 'authLoading' | 'hasAdmin' | 'bookmarkIds' | 'addresses' | 'stockAlerts'
+  | 'supportTickets' | 'unreadSupportCount' | 'refreshAuth' | 'refreshAddresses'
+  | 'setAddressesLocal' | 'refreshAlerts' | 'refreshSupportTickets' | 'markSupportRead'
+  | 'toggleStockAlert' | 'markAlertsRead' | 'setAuthenticatedUser' | 'updateUserLocal'
+  | 'logout' | 'toggleBookmark'
+>;
+type CartStoreValue = Pick<
+  StoreContextValue,
+  | 'compareIds' | 'cart' | 'cartOpen' | 'setCartOpen' | 'toggleCompare'
+  | 'setCompareSlot' | 'clearCompare' | 'addToCart' | 'updateCartQuantity'
+  | 'removeFromCart' | 'clearCart'
+>;
+type UiStoreValue = Pick<
+  StoreContextValue,
+  | 'settings' | 'locale' | 't' | 'route' | 'authModalOpen' | 'authModalTab'
+  | 'toastMessage' | 'setLocale' | 'navigate' | 'refreshSettings' | 'openAuthModal'
+  | 'closeAuthModal' | 'showToast'
+>;
+
+const CatalogContext = createContext<CatalogStoreValue | null>(null);
+const TaxonomyContext = createContext<TaxonomyStoreValue | null>(null);
+const AuthContext = createContext<AuthStoreValue | null>(null);
+const CartContext = createContext<CartStoreValue | null>(null);
+const UiContext = createContext<UiStoreValue | null>(null);
+
+function useRequiredContext<T>(context: React.Context<T | null>, hookName: string): T {
+  const value = useContext(context);
+  if (!value) throw new Error(`${hookName} must be used inside StoreProvider`);
+  return value;
+}
+
+export function useCatalogStore(): CatalogStoreValue {
+  return useRequiredContext(CatalogContext, 'useCatalogStore');
+}
+
+export function useTaxonomyStore(): TaxonomyStoreValue {
+  return useRequiredContext(TaxonomyContext, 'useTaxonomyStore');
+}
+
+export function useAuthStore(): AuthStoreValue {
+  return useRequiredContext(AuthContext, 'useAuthStore');
+}
+
+export function useCartStore(): CartStoreValue {
+  return useRequiredContext(CartContext, 'useCartStore');
+}
+
+export function useUiStore(): UiStoreValue {
+  return useRequiredContext(UiContext, 'useUiStore');
+}
 
 const CART_STORAGE_KEY = 'avatech_cart_v1';
 const LOCALE_STORAGE_KEY = 'avatech_locale_v1';
@@ -104,36 +167,19 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
 
-  const [locale, setLocaleState] = useState<LocaleCode>(() => {
-    try {
-      const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
-      if (saved === 'fa' || saved === 'en' || saved === 'ar') return saved;
-    } catch {
-      // ignore
-    }
-    return 'fa';
-  });
+  const [locale, setLocaleState] = useState<LocaleCode>('fa');
+  const [compareIds, setCompareIds] = useState<number[]>([]);
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [storageHydrated, setStorageHydrated] = useState(false);
 
-  const [compareIds, setCompareIds] = useState<number[]>(() => {
-    try {
-      const saved = localStorage.getItem(COMPARE_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter((x) => Number.isInteger(x)).slice(0, 2);
-        }
-      }
-    } catch {
-      // ignore
-    }
-    return [];
-  });
+  const router = useRouter();
+  const pathname = usePathname() || '/';
+  const searchParams = useSearchParams();
+  const route = useMemo<AppRoute>(() => {
+    const qs = searchParams?.toString() || '';
+    return parseUrlToRoute(qs ? `${pathname}?${qs}` : pathname);
+  }, [pathname, searchParams]);
 
-  const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window !== 'undefined'
-      ? parseUrlToRoute(`${window.location.pathname}${window.location.search}`)
-      : { view: 'home' }
-  );
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'bootstrap'>('login');
   const [cartOpen, setCartOpen] = useState(false);
@@ -143,53 +189,60 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     type: 'success' | 'error' | 'info';
   } | null>(null);
 
-  const [cart, setCart] = useState<CartItem[]>(() => {
+  useEffect(() => {
     try {
-      const saved = localStorage.getItem(CART_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+      const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
+      if (savedLocale === 'fa' || savedLocale === 'en' || savedLocale === 'ar') {
+        setLocaleState(savedLocale);
+      }
+      const savedCompare = localStorage.getItem(COMPARE_STORAGE_KEY);
+      if (savedCompare) {
+        const parsed = JSON.parse(savedCompare);
+        if (Array.isArray(parsed)) {
+          setCompareIds(parsed.filter((x) => Number.isInteger(x)).slice(0, 2));
+        }
+      }
+      const savedCart = localStorage.getItem(CART_STORAGE_KEY);
+      if (savedCart) {
+        const parsed = JSON.parse(savedCart);
+        if (Array.isArray(parsed)) setCart(parsed);
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setStorageHydrated(true);
     }
-    return [];
-  });
-
-  useEffect(() => {
-    const onPopState = () => {
-      setRoute(parseUrlToRoute(`${window.location.pathname}${window.location.search}`));
-    };
-    window.addEventListener('popstate', onPopState);
-    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
+    if (!storageHydrated) return;
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch {
       // ignore
     }
-  }, [cart]);
+  }, [cart, storageHydrated]);
 
   useEffect(() => {
+    if (!storageHydrated) return;
     try {
       localStorage.setItem(COMPARE_STORAGE_KEY, JSON.stringify(compareIds));
     } catch {
       // ignore
     }
-  }, [compareIds]);
+  }, [compareIds, storageHydrated]);
 
   useEffect(() => {
     const meta = SUPPORTED_LOCALES[locale] || SUPPORTED_LOCALES.fa;
     document.documentElement.lang = meta.code;
     document.documentElement.dir = meta.dir;
+    if (!storageHydrated) return;
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, locale);
     } catch {
       // ignore
     }
-  }, [locale]);
+  }, [locale, storageHydrated]);
 
   const showToast = useCallback(
     (text: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -207,7 +260,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const refreshProducts = useCallback(async () => {
     setProductsLoading(true);
     try {
-      const data = await api.getProducts();
+      const data = await api.getProducts({ page: 1, pageSize: 48 });
       setProducts(data.products);
       setCampaigns(data.campaigns || []);
       setCategories(data.categories || []);
@@ -372,15 +425,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setUser(nextUser);
   }, []);
 
-  const navigate = useCallback((next: AppRoute) => {
-    const nextPath = routeToPath(next);
-    const currentFull = `${window.location.pathname}${window.location.search}`;
-    if (currentFull !== nextPath) {
-      window.history.pushState({}, '', nextPath);
-    }
-    setRoute(next);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const navigate = useCallback(
+    (next: AppRoute) => {
+      const nextPath = routeToPath(next);
+      const currentFull = `${window.location.pathname}${window.location.search}`;
+      if (currentFull !== nextPath) {
+        router.push(nextPath);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [router]
+  );
 
   const logout = useCallback(async () => {
     try {
@@ -588,72 +643,60 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
 
+  const catalogValue = useMemo<CatalogStoreValue>(() => ({
+    products, campaigns, banners, productsLoading, refreshProducts, refreshBanners,
+  }), [products, campaigns, banners, productsLoading, refreshProducts, refreshBanners]);
+
+  const taxonomyValue = useMemo<TaxonomyStoreValue>(() => ({
+    categories, brandsList, specOptions, facets,
+  }), [categories, brandsList, specOptions, facets]);
+
+  const authValue = useMemo<AuthStoreValue>(() => ({
+    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
+    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
+    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
+    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
+  }), [
+    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
+    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
+    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
+    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
+  ]);
+
+  const cartValue = useMemo<CartStoreValue>(() => ({
+    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
+    addToCart, updateCartQuantity, removeFromCart, clearCart,
+  }), [
+    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
+    addToCart, updateCartQuantity, removeFromCart, clearCart,
+  ]);
+
+  const uiValue = useMemo<UiStoreValue>(() => ({
+    settings, locale, t: TRANSLATIONS[locale] || TRANSLATIONS.fa, route, authModalOpen,
+    authModalTab, toastMessage, setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
+  }), [
+    settings, locale, route, authModalOpen, authModalTab, toastMessage,
+    setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
+  ]);
+
   return (
-    <StoreContext.Provider
-      value={{
-        user,
-        authLoading,
-        hasAdmin,
-        products,
-        campaigns,
-        banners,
-        categories,
-        brandsList,
-        specOptions,
-        facets,
-        productsLoading,
-        bookmarkIds,
-        addresses,
-        stockAlerts,
-        supportTickets,
-        unreadSupportCount,
-        compareIds,
-        cart,
-        settings,
-        locale,
-        t: TRANSLATIONS[locale] || TRANSLATIONS.fa,
-        route,
-        authModalOpen,
-        authModalTab,
-        cartOpen,
-        toastMessage,
-        setLocale,
-        navigate,
-        openAuthModal,
-        closeAuthModal,
-        setCartOpen,
-        showToast,
-        refreshProducts,
-        refreshBanners,
-        refreshAuth,
-        refreshSettings,
-        refreshAddresses,
-        setAddressesLocal,
-        refreshAlerts,
-        refreshSupportTickets,
-        markSupportRead,
-        toggleStockAlert,
-        markAlertsRead,
-        setAuthenticatedUser,
-        updateUserLocal,
-        logout,
-        toggleBookmark,
-        toggleCompare,
-        setCompareSlot,
-        clearCompare,
-        addToCart,
-        updateCartQuantity,
-        removeFromCart,
-        clearCart,
-      }}
-    >
-      {children}
-    </StoreContext.Provider>
+    <UiContext.Provider value={uiValue}>
+      <AuthContext.Provider value={authValue}>
+        <CatalogContext.Provider value={catalogValue}>
+          <TaxonomyContext.Provider value={taxonomyValue}>
+            <CartContext.Provider value={cartValue}>{children}</CartContext.Provider>
+          </TaxonomyContext.Provider>
+        </CatalogContext.Provider>
+      </AuthContext.Provider>
+    </UiContext.Provider>
   );
 };
 
 export function useStore(): StoreContextValue {
-  const ctx = useContext(StoreContext);
-  if (!ctx) throw new Error('useStore must be used inside StoreProvider');
-  return ctx;
+  const catalog = useCatalogStore();
+  const taxonomy = useTaxonomyStore();
+  const auth = useAuthStore();
+  const cart = useCartStore();
+  const ui = useUiStore();
+  return useMemo(() => ({ ...catalog, ...taxonomy, ...auth, ...cart, ...ui }), [catalog, taxonomy, auth, cart, ui]);
 }

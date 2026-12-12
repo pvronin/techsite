@@ -1,7 +1,9 @@
+'use client';
+
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useUiStore } from '../context/StoreContext';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order } from '../shared/types';
 
@@ -11,7 +13,7 @@ interface InvoiceModalProps {
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) => {
-  const { settings, locale, t } = useStore();
+  const { settings, locale, t } = useUiStore();
   if (!order || typeof document === 'undefined') return null;
 
   const itemsSubtotal = order.items.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
@@ -29,7 +31,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
 
   return createPortal(
     <div
-      className="print-invoice-root fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs overflow-y-auto"
+      className="print-invoice-root fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label={t.invoiceTitle}

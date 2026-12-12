@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
 import type { DatabaseSync } from 'node:sqlite';
 import { withTransaction } from '../db/sqlite';
 import { SqliteOrderRepository } from '../repositories/order.repository';
@@ -15,6 +15,7 @@ import {
 } from '../../src/shared/catalog';
 import { validateNationalCode } from '../../src/shared/validators';
 import type { DeliveryMethod, PaymentMethod } from '../../src/shared/types';
+import { normalizeOrderItems } from '../utils/order-items';
 
 export function createOrdersRouter(
   db: DatabaseSync,
@@ -28,8 +29,13 @@ export function createOrdersRouter(
   router.use(requireAuth);
 
   router.get('/my', (req: AuthenticatedRequest, res) => {
-    const orders = orderRepo.listByUser(req.user!.id);
-    res.json({ orders });
+    const page = Number(req.query.page);
+    const pageSize = Number(req.query.pageSize);
+    const result = orderRepo.listPaginatedByUser(req.user!.id, {
+      page: Number.isFinite(page) ? page : 1,
+      pageSize: Number.isFinite(pageSize) ? pageSize : 10,
+    });
+    res.json(result);
   });
 
   router.post('/validate-coupon', (req: AuthenticatedRequest, res) => {
@@ -77,8 +83,14 @@ export function createOrdersRouter(
       items,
     } = req.body || {};
 
-    if (!Array.isArray(items) || items.length === 0) {
-      res.status(400).json({ error: 'سبد خرید خالی است' });
+    if (!Array.isArray(items) || items.length === 0 || items.length > 100) {
+      res.status(400).json({ error: 'سبد خرید خالی است یا تعداد ردیف‌های آن بیش از حد مجاز است' });
+      return;
+    }
+
+    const normalizedItems = normalizeOrderItems(items);
+    if (!normalizedItems) {
+      res.status(400).json({ error: 'یک یا چند ردیف سبد خرید نامعتبر است' });
       return;
     }
 
@@ -109,12 +121,15 @@ export function createOrdersRouter(
         : '';
     const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
 
-    const method: PaymentMethod =
-      paymentMethod === 'cod'
-        ? 'cod'
-        : paymentMethod === 'in_person' || resolvedDelivery === 'in_person'
-        ? 'in_person'
-        : 'online';
+    if (!['online', 'cod', 'in_person'].includes(paymentMethod)) {
+      res.status(400).json({ error: 'روش پرداخت انتخاب‌شده معتبر نیست' });
+      return;
+    }
+    if (paymentMethod === 'in_person' && resolvedDelivery !== 'in_person') {
+      res.status(400).json({ error: 'پرداخت حضوری فقط برای تحویل حضوری قابل انتخاب است' });
+      return;
+    }
+    const method: PaymentMethod = paymentMethod as PaymentMethod;
 
     if (cleanName.length < 2 || cleanPhone.length < 8) {
       res.status(400).json({ error: 'لطفاً نام و شماره تماس معتبر وارد کنید' });
@@ -138,13 +153,7 @@ export function createOrdersRouter(
           previousStock: number;
         }> = [];
 
-        for (const rawItem of items) {
-          const productId = Number(rawItem?.productId);
-          const quantity = Number(rawItem?.quantity);
-          if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
-            throw new Error('INVALID_ITEM');
-          }
-
+        for (const { productId, quantity } of normalizedItems) {
           const product = productRepo.findById(productId);
           if (!product || !product.isActive) {
             throw new Error(`PRODUCT_NOT_FOUND:${productId}`);

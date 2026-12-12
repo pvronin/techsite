@@ -1,6 +1,9 @@
+'use client';
+
 import React, { useMemo } from 'react';
 import { ArrowLeftRight, CheckCircle2, ShoppingBag, Trash2, Trophy } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCartStore, useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import { useProductsByIds } from '../hooks/useProductsByIds';
 import { getEffectivePrice, getStockState } from '../shared/catalog';
 import { type CompareRowKey, type CompareWinner, compareTwoProducts } from '../shared/compare';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
@@ -24,20 +27,19 @@ const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> 
 ];
 
 export const CompareView: React.FC = () => {
-  const {
-    products,
-    categories,
-    compareIds,
-    setCompareSlot,
-    clearCompare,
-    addToCart,
-    navigate,
-    settings,
-    locale,
-    t,
-  } = useStore();
+  const { products } = useCatalogStore();
+  const { categories } = useTaxonomyStore();
+  const { compareIds, setCompareSlot, clearCompare, addToCart } = useCartStore();
+  const { navigate, settings, locale, t } = useUiStore();
 
-  const activeProducts = useMemo(() => products.filter((p) => p.isActive), [products]);
+  const selectedProducts = useProductsByIds(compareIds);
+  const activeProducts = useMemo(() => {
+    const productsById = new Map<number, Product>();
+    for (const product of [...products, ...selectedProducts]) {
+      if (product.isActive) productsById.set(product.id, product);
+    }
+    return Array.from(productsById.values());
+  }, [products, selectedProducts]);
 
   const leftProduct = useMemo(
     () => activeProducts.find((p) => p.id === compareIds[0]) || activeProducts[0] || null,
@@ -196,6 +198,8 @@ export const CompareView: React.FC = () => {
                               <img
                                 src={prod.images[0] || prod.imageUrl}
                                 alt={prod.title}
+                                loading="lazy"
+                                decoding="async"
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
                               />

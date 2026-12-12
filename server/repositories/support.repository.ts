@@ -66,7 +66,7 @@ export class SqliteSupportRepository {
   findById(id: number): SupportTicket | null {
     const row = this.db
       .prepare(`${BASE_SELECT} WHERE s.id = ?`)
-      .get(id) as RawSupportRow | undefined;
+      .get(id) as unknown as RawSupportRow | undefined;
     return row ? mapSupportRow(row) : null;
   }
 

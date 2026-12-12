@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
+import type { DatabaseSync } from 'node:sqlite';
+import { withTransaction } from '../db/sqlite';
 import { SqliteUserRepository } from '../repositories/user.repository';
 import { SqliteProductRepository } from '../repositories/product.repository';
 import { SqliteReviewRepository } from '../repositories/review.repository';
@@ -50,6 +52,7 @@ const VALID_ORDER_STATUSES: OrderStatus[] = [
 const UPLOADS_DIR = path.resolve(process.cwd(), 'data/uploads');
 
 export function createAdminRouter(
+  db: DatabaseSync,
   userRepo: SqliteUserRepository,
   productRepo: SqliteProductRepository,
   reviewRepo: SqliteReviewRepository,
@@ -814,11 +817,66 @@ export function createAdminRouter(
       return;
     }
 
-    const updated = orderRepo.updateStatus(
-      id,
-      nextStatus,
-      typeof trackingCode === 'string' ? trackingCode.trim() || null : undefined
-    );
+    const cleanTrackingCode =
+      typeof trackingCode === 'string' ? trackingCode.trim().slice(0, 64) || null : undefined;
+
+    let updated;
+    try {
+      updated = withTransaction(db, () => {
+        const current = orderRepo.findById(id);
+        if (!current) return null;
+
+        if (current.status === 'cancelled' && nextStatus !== 'cancelled') {
+          throw new Error('ORDER_ALREADY_CANCELLED');
+        }
+
+        // A repeated cancellation is idempotent: never restore stock twice.
+        if (current.status === 'cancelled') return current;
+
+        if (nextStatus === 'cancelled') {
+          if (current.status === 'shipped' || current.status === 'delivered') {
+            throw new Error('ORDER_ALREADY_SHIPPED');
+          }
+
+          const quantities = new Map<number, number>();
+          for (const item of current.items) {
+            quantities.set(item.productId, (quantities.get(item.productId) || 0) + item.quantity);
+          }
+
+          for (const [productId, quantity] of quantities) {
+            const product = productRepo.findById(productId);
+            if (!product) throw new Error('ORDER_PRODUCT_MISSING');
+            const nextStock = product.stock + quantity;
+            productRepo.updateInventoryFields(productId, nextStock);
+            inventoryRepo.recordLog({
+              productId,
+              actorId: req.user!.id,
+              previousStock: product.stock,
+              newStock: nextStock,
+              reason: `بازگشت موجودی بابت لغو سفارش ${current.orderNumber}`,
+            });
+          }
+        }
+
+        return orderRepo.updateStatus(id, nextStatus, cleanTrackingCode);
+      });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : '';
+      if (reason === 'ORDER_ALREADY_SHIPPED') {
+        res.status(409).json({ error: 'سفارش ارسال‌شده یا تحویل‌شده را نمی‌توان مستقیماً لغو کرد؛ باید فرآیند مرجوعی ثبت شود' });
+        return;
+      }
+      if (reason === 'ORDER_ALREADY_CANCELLED') {
+        res.status(409).json({ error: 'سفارش لغوشده قابل بازگشت به چرخه ارسال نیست' });
+        return;
+      }
+      throw error;
+    }
+
+    if (!updated) {
+      res.status(404).json({ error: 'سفارش یافت نشد' });
+      return;
+    }
 
     if (updated) {
       writeAudit(

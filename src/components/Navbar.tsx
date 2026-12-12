@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -19,8 +21,7 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import { api } from '../services/api';
+import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { getEffectivePrice } from '../shared/catalog';
 import {
   SUPPORTED_LOCALES,
@@ -30,33 +31,16 @@ import {
   getRoleLabel,
 } from '../shared/i18n';
 import { type AppRoute, routeToPath } from '../shared/routing';
-import type { LocaleCode, ProductSuggestion } from '../shared/types';
+import type { LocaleCode } from '../shared/types';
 import { BrandLogo } from './BrandLogo';
+import { useNavbarSearch } from '../hooks/useNavbarSearch';
 
-const SUGGEST_CACHE_TTL_MS = 60_000;
-const suggestCache = new Map<string, { ts: number; items: ProductSuggestion[] }>();
 
 export const Navbar: React.FC = () => {
-  const {
-    user,
-    hasAdmin,
-    categories,
-    bookmarkIds,
-    stockAlerts,
-    unreadSupportCount,
-    compareIds,
-    cart,
-    settings,
-    locale,
-    t,
-    route,
-    setLocale,
-    navigate,
-    openAuthModal,
-    setCartOpen,
-    markAlertsRead,
-    logout,
-  } = useStore();
+  const { user, hasAdmin, bookmarkIds, stockAlerts, unreadSupportCount, markAlertsRead, logout } = useAuthStore();
+  const { compareIds, cart, setCartOpen } = useCartStore();
+  const { categories } = useTaxonomyStore();
+  const { settings, locale, t, route, setLocale, navigate, openAuthModal } = useUiStore();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPhase, setMenuPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>('closed');
@@ -67,13 +51,21 @@ export const Navbar: React.FC = () => {
   const [alertsMenuOpen, setAlertsMenuOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [searchLoading, setSearchLoading] = useState(false);
-  const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
-  const searchWrapperRef = useRef<HTMLDivElement | null>(null);
-  const mobileSearchWrapperRef = useRef<HTMLDivElement | null>(null);
+  const {
+    searchTerm,
+    setSearchTerm,
+    searchFocused,
+    setSearchFocused,
+    mobileSearchOpen,
+    setMobileSearchOpen,
+    searchLoading,
+    suggestions,
+    setSuggestions,
+    searchWrapperRef,
+    mobileSearchWrapperRef,
+    submitLiveSearch,
+    showSuggestDropdown,
+  } = useNavbarSearch(navigate);
 
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
@@ -105,69 +97,6 @@ export const Navbar: React.FC = () => {
   const menuVisible = menuPhase === 'open';
   const menuHidden = menuPhase === 'closed';
 
-  useEffect(() => {
-    const trimmed = searchTerm.trim();
-    if (trimmed.length < 2) {
-      setSuggestions([]);
-      setSearchLoading(false);
-      return;
-    }
-
-    const cacheKey = trimmed.toLowerCase();
-    const cached = suggestCache.get(cacheKey);
-    if (cached && Date.now() - cached.ts < SUGGEST_CACHE_TTL_MS) {
-      setSuggestions(cached.items);
-      setSearchLoading(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    setSearchLoading(true);
-    const timer = setTimeout(async () => {
-      try {
-        const res = await api.suggestProducts(trimmed, controller.signal, 7);
-        if (controller.signal.aborted) return;
-        const items = res.suggestions || [];
-        suggestCache.set(cacheKey, { ts: Date.now(), items });
-        setSuggestions(items);
-      } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        setSuggestions([]);
-      } finally {
-        if (!controller.signal.aborted) {
-          setSearchLoading(false);
-        }
-      }
-    }, 320);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [searchTerm]);
-
-  useEffect(() => {
-    const onDocPointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const inDesktop = searchWrapperRef.current?.contains(target);
-      const inMobile = mobileSearchWrapperRef.current?.contains(target);
-      if (!inDesktop && !inMobile) {
-        setSearchFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', onDocPointerDown);
-    return () => document.removeEventListener('mousedown', onDocPointerDown);
-  }, []);
-
-  const submitLiveSearch = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    const q = searchTerm.trim();
-    setSearchFocused(false);
-    setMobileSearchOpen(false);
-    navigate(q ? { view: 'store', query: q } : { view: 'store' });
-  };
-
-  const showSuggestDropdown = searchFocused && searchTerm.trim().length > 0;
 
   const activeCategories =
     categories.length > 0
@@ -409,6 +338,8 @@ export const Navbar: React.FC = () => {
                           <img
                             src={item.imageUrl}
                             alt={item.title}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-11 h-9 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
@@ -549,6 +480,8 @@ export const Navbar: React.FC = () => {
                           <img
                             src={alert.productImage}
                             alt={alert.productTitle}
+                            loading="lazy"
+                            decoding="async"
                             referrerPolicy="no-referrer"
                             className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
@@ -813,6 +746,8 @@ export const Navbar: React.FC = () => {
                         <img
                           src={item.imageUrl}
                           alt={item.title}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-10 h-8 rounded object-cover bg-slate-100 shrink-0"
                         />

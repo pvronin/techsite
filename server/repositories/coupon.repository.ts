@@ -46,7 +46,7 @@ export class SqliteCouponRepository {
   findByCode(code: string): Coupon | null {
     const row = this.db
       .prepare('SELECT * FROM coupons WHERE code = ? LIMIT 1')
-      .get(code.trim().toUpperCase()) as RawCouponRow | undefined;
+      .get(code.trim().toUpperCase()) as unknown as RawCouponRow | undefined;
     return row ? mapCoupon(row) : null;
   }
 

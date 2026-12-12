@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
 import { SqliteContactRepository } from '../repositories/contact.repository';
 import { SqliteTaxonomyRepository } from '../repositories/taxonomy.repository';
 import { SqliteCampaignRepository } from '../repositories/campaign.repository';

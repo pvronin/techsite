@@ -1,8 +1,8 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Calculator,
-  CheckCircle2,
-  FileText,
   MapPin,
   Minus,
   Plus,
@@ -13,7 +13,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import {
   IRAN_CITIES,
@@ -29,26 +29,13 @@ import {
 import type { DeliveryMethod, Order, PaymentMethod, UserAddress } from '../shared/types';
 import { validateNationalCode } from '../shared/validators';
 import { InvoiceModal } from './InvoiceModal';
+import { CartDrawerOrderSuccess } from './CartDrawerOrderSuccess';
 
 export const CartDrawer: React.FC = () => {
-  const {
-    user,
-    products,
-    addresses,
-    cart,
-    cartOpen,
-    settings,
-    locale,
-    t,
-    setCartOpen,
-    updateCartQuantity,
-    removeFromCart,
-    clearCart,
-    openAuthModal,
-    refreshProducts,
-    navigate,
-    showToast,
-  } = useStore();
+  const { user, addresses } = useAuthStore();
+  const { products, refreshProducts } = useCatalogStore();
+  const { cart, cartOpen, setCartOpen, updateCartQuantity, removeFromCart, clearCart } = useCartStore();
+  const { settings, locale, t, openAuthModal, navigate, showToast } = useUiStore();
 
   const [step, setStep] = useState<'cart' | 'checkout' | 'success'>('cart');
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
@@ -337,76 +324,20 @@ export const CartDrawer: React.FC = () => {
 
             <div className="flex-1 overflow-y-auto p-6">
               {step === 'success' && confirmedOrder ? (
-                <div className="py-6 text-center space-y-5">
-                  <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
-                  <div className="space-y-1">
-                    <h3 className="text-lg font-extrabold text-slate-900">
-                      {isEn ? 'Order Placed Successfully' : 'سفارش با موفقیت ثبت شد'}
-                    </h3>
-                    <p className="text-sm text-slate-600">
-                      {isEn ? 'Order ID: ' : 'شماره پیگیری: '}
-                      <span className="font-mono font-bold">{confirmedOrder.orderNumber}</span>
-                    </p>
-                  </div>
-                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-start text-xs space-y-2">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">{isEn ? 'Recipient:' : 'تحویل‌گیرنده:'}</span>
-                      <span className="font-semibold text-slate-900">{confirmedOrder.customerName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">{isEn ? 'Delivery:' : 'شیوه تحویل:'}</span>
-                      <span className="font-semibold text-slate-900">
-                        {confirmedOrder.deliveryMethod === 'in_person'
-                          ? t.shippingMethodPickup
-                          : `${t.shippingMethodDelivery} (${confirmedOrder.shippingCity})`}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">{isEn ? 'Shipping:' : 'هزینه ارسال:'}</span>
-                      <span className="font-semibold text-slate-900 tabular-nums">
-                        {confirmedOrder.shippingCost === 0
-                          ? t.freeShipping
-                          : formatPrice(confirmedOrder.shippingCost, locale)}
-                      </span>
-                    </div>
-                    {confirmedOrder.discountAmount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>
-                          {isEn ? 'Discount' : 'تخفیف'} ({confirmedOrder.couponCode}):
-                        </span>
-                        <span className="tabular-nums">
-                          -{formatPrice(confirmedOrder.discountAmount, locale)}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex justify-between pt-2 border-t border-slate-200">
-                      <span className="text-slate-700 font-bold">{isEn ? 'Total:' : 'مبلغ کل:'}</span>
-                      <span className="font-extrabold text-slate-900 tabular-nums">
-                        {formatPrice(confirmedOrder.totalAmount, locale)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setInvoiceOrder(confirmedOrder)}
-                      className="w-full py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-semibold hover:bg-slate-50 inline-flex items-center justify-center gap-2"
-                    >
-                      <FileText className="w-4 h-4" />
-                      <span>{t.printInvoice}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        handleClose();
-                        navigate({ view: 'orders' });
-                      }}
-                      className="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-blue-700"
-                    >
-                      {isEn ? 'Track in My Orders' : 'پیگیری در سفارش‌های من'}
-                    </button>
-                  </div>
-                </div>
+                <CartDrawerOrderSuccess
+                  order={confirmedOrder}
+                  locale={locale}
+                  isEn={isEn}
+                  shippingMethodPickup={t.shippingMethodPickup}
+                  shippingMethodDelivery={t.shippingMethodDelivery}
+                  freeShipping={t.freeShipping}
+                  printInvoice={t.printInvoice}
+                  onPrintInvoice={() => setInvoiceOrder(confirmedOrder)}
+                  onTrackOrders={() => {
+                    handleClose();
+                    navigate({ view: 'orders' });
+                  }}
+                />
               ) : cart.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center space-y-4 py-12">
                   <ShoppingBag className="w-12 h-12 text-slate-300" />
@@ -431,6 +362,8 @@ export const CartDrawer: React.FC = () => {
                         <img
                           src={item.product.images?.[0] || item.product.imageUrl}
                           alt={item.product.title}
+                          loading="lazy"
+                          decoding="async"
                           referrerPolicy="no-referrer"
                           className="w-20 h-16 object-cover rounded-lg bg-slate-100 shrink-0"
                         />
@@ -732,6 +665,9 @@ export const CartDrawer: React.FC = () => {
                   </div>
 
                   <div>
+                    <p className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                      {t.demoPaymentNotice}
+                    </p>
                     <span className="block text-xs font-semibold text-slate-700 mb-2">
                       {isEn ? 'Payment Method' : 'روش پرداخت'}
                     </span>

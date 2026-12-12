@@ -68,7 +68,7 @@ export class SqliteUserRepository {
   findById(id: number): UserRecord | null {
     const row = this.db
       .prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
-      .get(id) as RawUserRow | undefined;
+      .get(id) as unknown as RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -80,7 +80,7 @@ export class SqliteUserRepository {
       .prepare(
         "SELECT * FROM users WHERE username = ? OR email = ? OR (phone != '' AND phone = ?) LIMIT 1"
       )
-      .get(clean, clean.toLowerCase(), phoneLookup) as RawUserRow | undefined;
+      .get(clean, clean.toLowerCase(), phoneLookup) as unknown as RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -89,7 +89,7 @@ export class SqliteUserRepository {
     if (!normalized) return null;
     const row = this.db
       .prepare("SELECT * FROM users WHERE phone != '' AND phone = ? LIMIT 1")
-      .get(normalized) as RawUserRow | undefined;
+      .get(normalized) as unknown as RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -98,7 +98,7 @@ export class SqliteUserRepository {
     if (!normalized) return null;
     const row = this.db
       .prepare("SELECT * FROM users WHERE national_code != '' AND national_code = ? LIMIT 1")
-      .get(normalized) as RawUserRow | undefined;
+      .get(normalized) as unknown as RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -107,6 +107,29 @@ export class SqliteUserRepository {
       .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'")
       .get() as { cnt: number };
     return row.cnt;
+  }
+
+  createFirstAdmin(input: {
+    username: string;
+    email: string;
+    fullName: string;
+    phone?: string;
+    nationalCode?: string;
+    passwordHash: string;
+  }): UserProfile | null {
+    this.db.exec('BEGIN IMMEDIATE;');
+    try {
+      if (this.countAdmins() > 0) {
+        this.db.exec('COMMIT;');
+        return null;
+      }
+      const created = this.create({ ...input, role: 'admin' });
+      this.db.exec('COMMIT;');
+      return created;
+    } catch (error) {
+      this.db.exec('ROLLBACK;');
+      throw error;
+    }
   }
 
   countAll(): number {

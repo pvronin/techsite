@@ -85,7 +85,7 @@ export class SqliteCampaignRepository {
   findById(id: number): FlashCampaign | null {
     const row = this.db
       .prepare('SELECT * FROM flash_campaigns WHERE id = ? LIMIT 1')
-      .get(id) as RawCampaignRow | undefined;
+      .get(id) as unknown as RawCampaignRow | undefined;
     if (!row) return null;
     return this.hydrateCampaigns([row])[0];
   }

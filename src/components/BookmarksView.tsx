@@ -1,15 +1,49 @@
-import React, { useMemo } from 'react';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Bookmark } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useUiStore } from '../context/StoreContext';
+import { api } from '../services/api';
+import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
 
 export const BookmarksView: React.FC = () => {
-  const { products, bookmarkIds, navigate } = useStore();
+  const { bookmarkIds, user } = useAuthStore();
+  const { navigate } = useUiStore();
+  const [bookmarkedProducts, setBookmarkedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const bookmarkedProducts = useMemo(() => {
-    const idSet = new Set(bookmarkIds);
-    return products.filter((p) => idSet.has(p.id));
-  }, [products, bookmarkIds]);
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setBookmarkedProducts([]);
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setLoading(true);
+    setLoadError('');
+    api
+      .getBookmarks()
+      .then((result) => {
+        if (active) setBookmarkedProducts(result.products);
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        setBookmarkedProducts([]);
+        setLoadError(error instanceof Error ? error.message : 'بارگذاری علاقه‌مندی‌ها ناموفق بود');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, bookmarkIds]);
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -30,7 +64,15 @@ export const BookmarksView: React.FC = () => {
         </button>
       </div>
 
-      {bookmarkedProducts.length === 0 ? (
+      {loading ? (
+        <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
+          در حال بارگذاری علاقه‌مندی‌ها...
+        </div>
+      ) : loadError ? (
+        <div role="alert" className="bg-white border border-red-200 rounded-2xl p-8 text-center text-sm text-red-700">
+          {loadError}
+        </div>
+      ) : bookmarkedProducts.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-4">
           <Bookmark className="w-10 h-10 text-slate-300 mx-auto" />
           <p className="text-base font-bold text-slate-900">لیست علاقه‌مندی‌های شما خالی است</p>

@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useId, useState } from 'react';
 import { Star } from 'lucide-react';
 import { TRANSLATIONS, formatNumber } from '../shared/i18n';

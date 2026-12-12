@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -15,7 +17,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { IRAN_CITIES, isHalfShippingCity } from '../shared/catalog';
 import { formatNumber, getRoleLabel } from '../shared/i18n';
@@ -25,20 +27,10 @@ import { SeoHead } from './SeoHead';
 
 export const ProfileView: React.FC = () => {
   const {
-    user,
-    addresses,
-    stockAlerts,
-    supportTickets,
-    unreadSupportCount,
-    locale,
-    t,
-    updateUserLocal,
-    setAddressesLocal,
-    toggleStockAlert,
-    markAlertsRead,
-    navigate,
-    showToast,
-  } = useStore();
+    user, addresses, stockAlerts, supportTickets, unreadSupportCount,
+    updateUserLocal, setAddressesLocal, toggleStockAlert, markAlertsRead,
+  } = useAuthStore();
+  const { locale, t, navigate, showToast } = useUiStore();
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [phone, setPhone] = useState(user?.phone || '');

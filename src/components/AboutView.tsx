@@ -1,11 +1,13 @@
+'use client';
+
 import React from 'react';
 import { ArrowLeft, CheckCircle2, Cpu, ShieldCheck, Truck, Warehouse } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useUiStore } from '../context/StoreContext';
 import { routeToPath } from '../shared/routing';
 import { SeoHead } from './SeoHead';
 
 export const AboutView: React.FC = () => {
-  const { settings, navigate } = useStore();
+  const { settings, navigate } = useUiStore();
   const siteName = settings.storeName || 'آواتک';
 
   return (

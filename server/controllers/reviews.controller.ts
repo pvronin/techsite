@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
 import { SqliteReviewRepository } from '../repositories/review.repository';
 import { SqliteProductRepository } from '../repositories/product.repository';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.middleware';

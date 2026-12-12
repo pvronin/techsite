@@ -3,10 +3,15 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ENV } from '../config/env';
 
-let dbInstance: DatabaseSync | null = null;
+const globalForDb = globalThis as typeof globalThis & {
+  __avatechSqliteDb?: DatabaseSync;
+  __avatechSqlitePath?: string;
+};
 
 export function getDatabase(): DatabaseSync {
-  if (dbInstance) return dbInstance;
+  if (globalForDb.__avatechSqliteDb && globalForDb.__avatechSqlitePath === ENV.SQLITE_DB_PATH) {
+    return globalForDb.__avatechSqliteDb;
+  }
 
   const dir = path.dirname(ENV.SQLITE_DB_PATH);
   if (!fs.existsSync(dir)) {
@@ -18,7 +23,8 @@ export function getDatabase(): DatabaseSync {
   db.exec('PRAGMA foreign_keys = ON;');
 
   initializeSchema(db);
-  dbInstance = db;
+  globalForDb.__avatechSqliteDb = db;
+  globalForDb.__avatechSqlitePath = ENV.SQLITE_DB_PATH;
   return db;
 }
 
@@ -327,6 +333,12 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_hero_banners_active_order ON hero_banners(is_active, sort_order, id);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at DESC, id DESC);
     CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs(entity_type, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_products_storefront_featured ON products(is_active, is_featured DESC, rating_avg DESC, created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_products_storefront_category ON products(is_active, category, is_featured DESC, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_products_active_stock ON products(is_active, stock);
+    CREATE INDEX IF NOT EXISTS idx_bookmarks_user_created ON bookmarks(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id, id);
+    CREATE INDEX IF NOT EXISTS idx_flash_campaign_items_product ON flash_campaign_items(product_id, campaign_id);
   `);
 
   // Safe migrations for existing databases

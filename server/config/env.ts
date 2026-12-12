@@ -11,7 +11,10 @@ export const ENV = {
       ? process.env.APP_URL.replace(/\/+$/, '')
       : '',
   SESSION_SECRET: process.env.SESSION_SECRET || ephemeralSessionSecret,
-  SQLITE_DB_PATH: path.resolve(process.cwd(), process.env.SQLITE_DB_PATH || 'data/store.sqlite'),
+  SQLITE_DB_PATH: path.resolve(
+    /*turbopackIgnore: true*/ process.cwd(),
+    process.env.SQLITE_DB_PATH || 'data/store.sqlite'
+  ),
   SESSION_COOKIE_NAME: 'avatech_session',
   SESSION_TTL_MS: 7 * 24 * 60 * 60 * 1000,
 };

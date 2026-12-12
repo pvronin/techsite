@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from '../next/mini-router';
 import { ENV } from '../config/env';
 import { verifySessionToken } from '../utils/crypto';
 import { SqliteUserRepository, toPublicUser } from '../repositories/user.repository';
@@ -28,16 +28,24 @@ export function parseCookies(cookieHeader: string | undefined): Record<string, s
 
 export function setSessionCookie(res: Response, token: string): void {
   const maxAgeSeconds = Math.floor(ENV.SESSION_TTL_MS / 1000);
+  const attrs =
+    res.isSecure !== false
+      ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+      : 'HttpOnly; SameSite=Lax';
   res.setHeader(
     'Set-Cookie',
-    `${ENV.SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=None; Partitioned`
+    `${ENV.SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; Max-Age=${maxAgeSeconds}; ${attrs}`
   );
 }
 
 export function clearSessionCookie(res: Response): void {
+  const attrs =
+    res.isSecure !== false
+      ? 'HttpOnly; Secure; SameSite=None; Partitioned'
+      : 'HttpOnly; SameSite=Lax';
   res.setHeader(
     'Set-Cookie',
-    `${ENV.SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None; Partitioned`
+    `${ENV.SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`
   );
 }
 

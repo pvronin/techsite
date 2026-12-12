@@ -22,6 +22,7 @@ import type {
   ProductCategory,
   ProductSpecs,
   ProductSuggestion,
+  StorefrontProductsQuery,
   Review,
   ReviewModerationStatus,
   SpecOption,
@@ -221,15 +222,49 @@ export const api = {
       `/api/products/suggest${toQueryString({ q, limit })}`,
       { signal }
     ),
-  getProducts: () =>
+  getProducts: (query: StorefrontProductsQuery = {}, signal?: AbortSignal) =>
     request<{
       products: Product[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
       campaigns?: FlashCampaign[];
       categories: CategoryItem[];
       brandsList: BrandItem[];
       specOptions: SpecOption[];
       facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
-    }>('/api/products'),
+    }>(
+      `/api/products${toQueryString({
+        search: query.search,
+        category: query.category,
+        brands: query.brands?.join(','),
+        minPrice: query.minPrice ?? undefined,
+        maxPrice: query.maxPrice ?? undefined,
+        inStockOnly: query.inStockOnly ? 'true' : undefined,
+        discountedOnly: query.discountedOnly ? 'true' : undefined,
+        minRating: query.minRating,
+        rams: query.rams?.join(','),
+        storages: query.storages?.join(','),
+        sort: query.sort,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`,
+      { signal }
+    ),
+  getHomepageProducts: (signal?: AbortSignal) =>
+    request<{
+      featuredOrDiscounted: Product[];
+      laptopProducts: Product[];
+      mobileProducts: Product[];
+      accessoryProducts: Product[];
+      categoryTotals: Record<string, number>;
+    }>('/api/products/homepage', { signal }),
+  getProductsByIds: (ids: number[]) =>
+    request<{ products: Product[] }>('/api/products/by-ids', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
   getProductDetail: (slugOrId: string | number) =>
     request<{
       product: Product;
@@ -281,7 +316,10 @@ export const api = {
     ),
 
   // Orders & Coupons
-  getMyOrders: () => request<{ orders: Order[] }>('/api/orders/my'),
+  getMyOrders: (page = 1, pageSize = 10) =>
+    request<PaginatedResult<Order>>(
+      `/api/orders/my${toQueryString({ page, pageSize })}`
+    ),
   validateCoupon: (code: string, subtotal: number) =>
     request<{
       coupon: { code: string; discountType: 'percent' | 'fixed'; discountValue: number };
@@ -310,12 +348,28 @@ export const api = {
 
   // Warehouse Keeper
   getWarehouseOverview: () =>
-    request<{
-      stats: WarehouseOverviewStats;
-      products: Product[];
-      orders: Order[];
-      logs: InventoryLog[];
-    }>('/api/warehouse/overview'),
+    request<{ stats: WarehouseOverviewStats; logs: InventoryLog[] }>('/api/warehouse/overview'),
+  getWarehouseProducts: (query: {
+    search?: string;
+    stockFilter?: 'all' | 'low' | 'out';
+    page?: number;
+    pageSize?: number;
+  } = {}) =>
+    request<PaginatedResult<Product>>(
+      `/api/warehouse/products${toQueryString({
+        search: query.search,
+        stockFilter: query.stockFilter,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
+  getWarehouseOrders: (query: { page?: number; pageSize?: number } = {}) =>
+    request<PaginatedResult<Order>>(
+      `/api/warehouse/orders${toQueryString({
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
   updateWarehouseInventory: (
     productId: number,
     payload: {

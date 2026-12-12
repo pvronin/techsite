@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
@@ -7,7 +9,6 @@ import {
   Calculator,
   CheckCircle2,
   Clock,
-  Cpu,
   Edit3,
   Flame,
   Minus,
@@ -20,7 +21,7 @@ import {
   Trash2,
   Truck,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCatalogStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import {
   formatCountdownParts,
@@ -36,6 +37,7 @@ import { formatDate, formatNumber, formatPrice, getCategoryLabel } from '../shar
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product, Review } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
+import { ProductGallerySection } from './ProductGallerySection';
 import { SeoHead } from './SeoHead';
 import { StarRatingDisplay, StarRatingInput } from './StarRating';
 
@@ -82,24 +84,11 @@ const SPEC_LABELS: Record<LocaleCode, Record<string, string>> = {
 };
 
 export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) => {
-  const {
-    user,
-    categories,
-    bookmarkIds,
-    compareIds,
-    stockAlerts,
-    settings,
-    locale,
-    t,
-    navigate,
-    openAuthModal,
-    toggleBookmark,
-    toggleCompare,
-    toggleStockAlert,
-    addToCart,
-    refreshProducts,
-    showToast,
-  } = useStore();
+  const { user, bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
+  const { compareIds, toggleCompare, addToCart } = useCartStore();
+  const { refreshProducts } = useCatalogStore();
+  const { categories } = useTaxonomyStore();
+  const { settings, locale, t, navigate, openAuthModal, showToast } = useUiStore();
 
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -408,79 +397,21 @@ export const ProductDetailView: React.FC<{ slugOrId: string }> = ({ slugOrId }) 
 
       {/* Contiguous Purchase Module */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Multi-image Gallery & Specs */}
-        <div className="lg:col-span-7 space-y-8">
-          <div className="space-y-3">
-            <div className="border border-slate-200 rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center bg-slate-100">
-              {!imgError ? (
-                <img
-                  src={activeImage}
-                  alt={`${product.title} - ${formatNumber(selectedImageIndex + 1, locale)}`}
-                  referrerPolicy="no-referrer"
-                  onError={() => setImgError(true)}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex flex-col items-center justify-center text-slate-400">
-                  <Cpu className="w-12 h-12 mb-2" />
-                  <span>{product.title}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Interactive Thumbnail Strip */}
-            <div className="flex items-center gap-3 overflow-x-auto pb-1">
-              {galleryImages.map((imgUrl, idx) => (
-                <button
-                  key={`${imgUrl}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    setSelectedImageIndex(idx);
-                    setImgError(false);
-                  }}
-                  className={`w-24 aspect-[4/3] rounded-xl overflow-hidden border-2 shrink-0 transition-all bg-slate-100 ${
-                    selectedImageIndex === idx
-                      ? 'border-blue-700 ring-2 ring-blue-700/20'
-                      : 'border-slate-200 opacity-75 hover:opacity-100'
-                  }`}
-                  aria-label={`${idx + 1}`}
-                  aria-pressed={selectedImageIndex === idx}
-                >
-                  <img
-                    src={imgUrl}
-                    alt={`${product.title} ${idx + 1}`}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
-            <h2 className="text-lg font-bold text-slate-900">{t.specsHeading}</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">{product.description}</p>
-
-            <div className="divide-y divide-slate-100 border-t border-slate-100 pt-2">
-              {Object.entries(product.specs).map(([key, val]) => {
-                if (!val) return null;
-                return (
-                  <div
-                    key={key}
-                    className="py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 text-sm"
-                  >
-                    <span className="text-slate-500 font-medium">
-                      {specLabelMap[key] || key}
-                    </span>
-                    <span dir="auto" className="sm:col-span-2 text-slate-900 font-medium min-w-0 break-words">
-                      {val}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+        <ProductGallerySection
+          product={product}
+          galleryImages={galleryImages}
+          activeImage={activeImage}
+          selectedImageIndex={selectedImageIndex}
+          onSelectImage={(index) => {
+            setSelectedImageIndex(index);
+            setImgError(false);
+          }}
+          imgError={imgError}
+          onImageError={() => setImgError(true)}
+          locale={locale}
+          specsHeading={t.specsHeading}
+          specLabelMap={specLabelMap}
+        />
 
         {/* Sticky Purchase Box */}
         <aside className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">

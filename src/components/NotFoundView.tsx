@@ -1,10 +1,12 @@
+'use client';
+
 import React from 'react';
 import { ArrowRight, Compass, ShoppingBag } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useUiStore } from '../context/StoreContext';
 import { SeoHead } from './SeoHead';
 
 export const NotFoundView: React.FC<{ path?: string }> = ({ path }) => {
-  const { settings, navigate, t, locale } = useStore();
+  const { settings, navigate, t, locale } = useUiStore();
   const siteName = settings.storeName || t.brandName;
 
   return (

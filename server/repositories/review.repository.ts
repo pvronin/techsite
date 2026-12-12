@@ -181,7 +181,7 @@ export class SqliteReviewRepository {
          JOIN products p ON p.id = r.product_id
          WHERE r.id = ? LIMIT 1`
       )
-      .get(id) as RawReviewRow | undefined;
+      .get(id) as unknown as RawReviewRow | undefined;
     return row ? mapReview(row) : null;
   }
 
@@ -193,7 +193,7 @@ export class SqliteReviewRepository {
          JOIN users u ON u.id = r.user_id
          WHERE r.product_id = ? AND r.user_id = ? LIMIT 1`
       )
-      .get(productId, userId) as RawReviewRow | undefined;
+      .get(productId, userId) as unknown as RawReviewRow | undefined;
     return row ? mapReview(row) : null;
   }
 

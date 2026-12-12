@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -9,7 +11,7 @@ import {
   Search,
   Warehouse,
 } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { getStockState } from '../shared/catalog';
 import {
@@ -27,20 +29,40 @@ import type {
   OrderStatus,
   Product,
   WarehouseOverviewStats,
+  PaginatedResult,
 } from '../shared/types';
 
 export const WarehousePanel: React.FC = () => {
-  const { locale, categories, navigate, refreshProducts, showToast } = useStore();
+  const { refreshProducts } = useCatalogStore();
+  const { categories } = useTaxonomyStore();
+  const { locale, navigate, showToast } = useUiStore();
 
   const [tab, setTab] = useState<'inventory' | 'orders' | 'logs'>('inventory');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<WarehouseOverviewStats | null>(null);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [productsPage, setProductsPage] = useState(1);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [productsPageData, setProductsPageData] = useState<PaginatedResult<Product>>({
+    items: [], total: 0, page: 1, pageSize: 12, totalPages: 1,
+  });
+  const [ordersPageData, setOrdersPageData] = useState<PaginatedResult<Order>>({
+    items: [], total: 0, page: 1, pageSize: 10, totalPages: 1,
+  });
+  const products = productsPageData.items;
+  const orders = ordersPageData.items;
   const [logs, setLogs] = useState<InventoryLog[]>([]);
 
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out'>('all');
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setProductsPage(1);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   // Edit modal/row state
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -56,40 +78,37 @@ export const WarehousePanel: React.FC = () => {
   const loadWarehouseData = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.getWarehouseOverview();
-      setStats(data.stats);
-      setProducts(data.products);
-      setOrders(data.orders);
-      setLogs(data.logs);
+      const [overview, productResult, orderResult] = await Promise.all([
+        api.getWarehouseOverview(),
+        api.getWarehouseProducts({
+          search: debouncedSearch || undefined,
+          stockFilter,
+          page: productsPage,
+          pageSize: 12,
+        }),
+        api.getWarehouseOrders({ page: ordersPage, pageSize: 10 }),
+      ]);
+      setStats(overview.stats);
+      setLogs(overview.logs);
+      setProductsPageData(productResult);
+      setOrdersPageData(orderResult);
       const drafts: Record<number, string> = {};
-      for (const o of data.orders) {
-        drafts[o.id] = o.trackingCode || '';
+      for (const order of orderResult.items) {
+        drafts[order.id] = order.trackingCode || '';
       }
-      setTrackingDrafts(drafts);
+      setTrackingDrafts((previous) => ({ ...previous, ...drafts }));
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در بارگذاری پنل انباردار', 'error');
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, [showToast, debouncedSearch, stockFilter, productsPage, ordersPage]);
 
   useEffect(() => {
     void loadWarehouseData();
   }, [loadWarehouseData]);
 
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return products.filter((p) => {
-      if (stockFilter === 'out' && p.stock > 0) return false;
-      if (stockFilter === 'low' && (p.stock <= 0 || p.stock > p.lowStockThreshold)) return false;
-      if (!q) return true;
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.warehouseLocation.toLowerCase().includes(q)
-      );
-    });
-  }, [products, search, stockFilter]);
+  const filteredProducts = products;
 
   const handleQuickDelta = async (product: Product, delta: number) => {
     setSavingId(product.id);
@@ -373,6 +392,17 @@ export const WarehousePanel: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {productsPageData.totalPages > 1 && (
+            <nav aria-label="صفحه‌بندی موجودی انبار" className="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+              <span className="text-xs text-slate-500 tabular-nums">
+                صفحه {formatNumber(productsPageData.page, locale)} از {formatNumber(productsPageData.totalPages, locale)} · {formatNumber(productsPageData.total, locale)} کالا
+              </span>
+              <div className="flex gap-2">
+                <button type="button" disabled={productsPageData.page <= 1} onClick={() => setProductsPage((page) => Math.max(1, page - 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">قبلی</button>
+                <button type="button" disabled={productsPageData.page >= productsPageData.totalPages} onClick={() => setProductsPage((page) => Math.min(productsPageData.totalPages, page + 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">بعدی</button>
+              </div>
+            </nav>
+          )}
         </section>
       ) : tab === 'orders' ? (
         <section className="space-y-4">
@@ -445,6 +475,17 @@ export const WarehousePanel: React.FC = () => {
                 </div>
               </div>
             ))
+          )}
+          {ordersPageData.totalPages > 1 && (
+            <nav aria-label="صفحه‌بندی سفارش‌های انبار" className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3">
+              <span className="text-xs text-slate-500 tabular-nums">
+                صفحه {formatNumber(ordersPageData.page, locale)} از {formatNumber(ordersPageData.totalPages, locale)} · {formatNumber(ordersPageData.total, locale)} سفارش
+              </span>
+              <div className="flex gap-2">
+                <button type="button" disabled={ordersPageData.page <= 1} onClick={() => setOrdersPage((page) => Math.max(1, page - 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">قبلی</button>
+                <button type="button" disabled={ordersPageData.page >= ordersPageData.totalPages} onClick={() => setOrdersPage((page) => Math.min(ordersPageData.totalPages, page + 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">بعدی</button>
+              </div>
+            </nav>
           )}
         </section>
       ) : (

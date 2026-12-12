@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useUiStore } from '../context/StoreContext';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
 
@@ -29,7 +31,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   headerRight,
   autoPlayIntervalMs = 5500,
 }) => {
-  const { locale } = useStore();
+  const { locale } = useUiStore();
   const trackRef = useRef<HTMLDivElement>(null);
   const dragState = useRef({
     active: false,
@@ -76,19 +78,37 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     [isEn]
   );
 
-  // Smooth auto-play that pauses on hover, focus, or pointer drag
+  // Pause carousel movement when the tab is hidden or the user prefers reduced motion.
   useEffect(() => {
     if (!autoPlayIntervalMs || products.length <= 1 || isPaused) return;
-    if (
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ) {
-      return;
-    }
-    const timer = setInterval(() => {
-      scrollTrack('next', true);
-    }, autoPlayIntervalMs);
-    return () => clearInterval(timer);
+
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+
+    const stop = () => {
+      if (timer !== undefined) {
+        window.clearInterval(timer);
+        timer = undefined;
+      }
+    };
+
+    const updateAutoplay = () => {
+      stop();
+      if (document.hidden || motionPreference.matches) return;
+      timer = window.setInterval(() => {
+        scrollTrack('next', true);
+      }, autoPlayIntervalMs);
+    };
+
+    updateAutoplay();
+    document.addEventListener('visibilitychange', updateAutoplay);
+    motionPreference.addEventListener('change', updateAutoplay);
+
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', updateAutoplay);
+      motionPreference.removeEventListener('change', updateAutoplay);
+    };
   }, [autoPlayIntervalMs, products.length, isPaused, scrollTrack]);
 
   // Smooth 1:1 mouse/pen drag-to-scroll (including over links/images) with gentle release glide

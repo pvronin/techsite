@@ -45,7 +45,7 @@ export class SqliteAddressRepository {
   findById(id: number): UserAddress | null {
     const row = this.db
       .prepare('SELECT * FROM user_addresses WHERE id = ? LIMIT 1')
-      .get(id) as RawAddressRow | undefined;
+      .get(id) as unknown as RawAddressRow | undefined;
     return row ? mapAddress(row) : null;
   }
 

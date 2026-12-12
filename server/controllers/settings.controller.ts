@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router } from '../next/mini-router';
 import { SqliteSettingsRepository } from '../repositories/settings.repository';
 
 export function createSettingsRouter(settingsRepo: SqliteSettingsRepository): Router {

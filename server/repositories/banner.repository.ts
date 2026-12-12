@@ -49,9 +49,9 @@ export class SqliteBannerRepository {
   }
 
   findById(id: number): HeroBanner | null {
-    const row = this.db.prepare('SELECT * FROM hero_banners WHERE id = ? LIMIT 1').get(id) as
-      | RawBannerRow
-      | undefined;
+    const row = this.db
+      .prepare('SELECT * FROM hero_banners WHERE id = ? LIMIT 1')
+      .get(id) as unknown as RawBannerRow | undefined;
     return row ? mapBanner(row) : null;
   }
 

@@ -1,6 +1,8 @@
+'use client';
+
 import React, { useState } from 'react';
 import { ArrowLeftRight, Bell, BellRing, Bookmark, Cpu, Flame, ShoppingBag } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import {
   formatCountdownParts,
   getEffectivePrice,
@@ -17,20 +19,12 @@ interface ProductCardProps {
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
-  const {
-    bookmarkIds,
-    compareIds,
-    stockAlerts,
-    categories,
-    toggleBookmark,
-    toggleCompare,
-    toggleStockAlert,
-    addToCart,
-    navigate,
-    locale,
-    t,
-  } = useStore();
+  const { bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
+  const { compareIds, toggleCompare, addToCart } = useCartStore();
+  const { categories } = useTaxonomyStore();
+  const { navigate, locale, t } = useUiStore();
   const [imgError, setImgError] = useState(false);
+  const [secondaryImageVisible, setSecondaryImageVisible] = useState(false);
 
   const isEn = locale === 'en';
   const isBookmarked = bookmarkIds.includes(product.id);
@@ -63,6 +57,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             navigate({ view: 'product', slugOrId: product.slug });
           }}
           className="w-full h-full block focus-visible:outline-2 focus-visible:outline-blue-600 relative select-none"
+          onMouseEnter={() => setSecondaryImageVisible(true)}
+          onMouseLeave={() => setSecondaryImageVisible(false)}
+          onFocusCapture={() => setSecondaryImageVisible(true)}
+          onBlurCapture={() => setSecondaryImageVisible(false)}
           aria-label={product.title}
         >
           {!imgError ? (
@@ -80,11 +78,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
                   secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.02]'
                 }`}
               />
-              {secondaryImg && (
+              {secondaryImg && secondaryImageVisible && (
                 <img
                   src={secondaryImg}
                   alt={product.title}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   referrerPolicy="no-referrer"
                   draggable={false}

@@ -302,6 +302,23 @@ export interface ProductFilters {
   sort: SortOption;
 }
 
+export interface StorefrontProductsQuery {
+  search?: string;
+  category?: string;
+  brands?: string[];
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  inStockOnly?: boolean;
+  discountedOnly?: boolean;
+  featuredOnly?: boolean;
+  minRating?: number;
+  rams?: string[];
+  storages?: string[];
+  sort?: SortOption;
+  page?: number;
+  pageSize?: number;
+}
+
 export interface SalesAnalytics {
   averageOrderValue: number;
   deliveredOrders: number;
