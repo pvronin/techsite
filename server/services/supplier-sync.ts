@@ -313,10 +313,10 @@ export async function runSupplierSync(
   const isoNow = now.toISOString();
   const staleBefore = new Date(now.getTime() - 30 * 60 * 1000).toISOString();
   const claim = db.prepare(
-    \`UPDATE suppliers
+    `UPDATE suppliers
      SET is_syncing = 1, last_sync_started_at = ?, last_sync_error = NULL, updated_at = ?
      WHERE id = ? AND is_active = 1
-       AND (is_syncing = 0 OR COALESCE(last_sync_started_at, '') < ?)\`
+       AND (is_syncing = 0 OR COALESCE(last_sync_started_at, '') < ?)`
   ).run(isoNow, isoNow, supplierId, staleBefore);
 
   if (Number(claim.changes) === 0) {
@@ -372,11 +372,11 @@ export async function runSupplierSync(
 
         if (existing) {
           db.prepare(
-            \`UPDATE supplier_products SET
+            `UPDATE supplier_products SET
               source_url = ?, title = ?, description = ?, supplier_price = ?,
               stock_quantity = ?, is_in_stock = ?, thumbnail_url = ?, currency = ?,
               raw_data_json = ?, last_seen_at = ?, last_synced_at = ?, updated_at = ?
-             WHERE id = ?\`
+             WHERE id = ?`
           ).run(
             item.sourceUrl,
             item.title,
@@ -394,11 +394,11 @@ export async function runSupplierSync(
           );
         } else {
           const result = db.prepare(
-            \`INSERT INTO supplier_products (
+            `INSERT INTO supplier_products (
               supplier_id, external_id, source_url, title, description, supplier_price,
               stock_quantity, is_in_stock, thumbnail_url, currency, status, raw_data_json,
               last_seen_at, last_synced_at, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)\`
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
           ).run(
             supplierId,
             item.externalId,
@@ -458,8 +458,8 @@ export async function runSupplierSync(
       errorCount + ' خطا.';
 
     db.prepare(
-      \`UPDATE supplier_sync_runs SET status = ?, discovered_count = ?, updated_count = ?,
-       pending_count = ?, error_count = ?, message = ?, finished_at = ? WHERE id = ?\`
+      `UPDATE supplier_sync_runs SET status = ?, discovered_count = ?, updated_count = ?,
+       pending_count = ?, error_count = ?, message = ?, finished_at = ? WHERE id = ?`
     ).run(
       status,
       discoveredCount,
@@ -472,8 +472,8 @@ export async function runSupplierSync(
     );
 
     db.prepare(
-      \`UPDATE suppliers SET is_syncing = 0, last_sync_succeeded_at = ?,
-       last_sync_error = ?, updated_at = ? WHERE id = ?\`
+      `UPDATE suppliers SET is_syncing = 0, last_sync_succeeded_at = ?,
+       last_sync_error = ?, updated_at = ? WHERE id = ?`
     ).run(
       finishedAt,
       errorCount > 0 ? errorCount + ' محصول با خطا پردازش شد.' : null,
@@ -494,9 +494,9 @@ export async function runSupplierSync(
     const finishedAt = new Date().toISOString();
     const message = error instanceof Error ? error.message : 'همگام‌سازی ناموفق بود.';
     db.prepare(
-      \`UPDATE supplier_sync_runs SET status = 'failed', discovered_count = ?,
+      `UPDATE supplier_sync_runs SET status = 'failed', discovered_count = ?,
        updated_count = ?, pending_count = ?, error_count = ?, message = ?, finished_at = ?
-       WHERE id = ?\`
+       WHERE id = ?`
     ).run(
       discoveredCount,
       updatedCount,
@@ -522,9 +522,9 @@ export async function runDueSupplierSyncs(
 ): Promise<Array<{ supplierId: number; success: boolean; message?: string; result?: SyncResult }>> {
   initializeSupplierSchema(db);
   const rows = db.prepare(
-    \`SELECT * FROM suppliers
+    `SELECT * FROM suppliers
      WHERE is_active = 1 AND is_syncing = 0 AND source_type != 'manual'
-     ORDER BY COALESCE(last_sync_started_at, created_at) ASC\`
+     ORDER BY COALESCE(last_sync_started_at, created_at) ASC`
   ).all() as unknown as SupplierRow[];
 
   const now = Date.now();
