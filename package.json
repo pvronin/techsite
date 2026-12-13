@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
-    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts server/services/storefront-data.test.ts server/services/returns.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts src/shared/storefront-query.test.ts"
+    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts server/services/storefront-data.test.ts server/services/returns.test.ts server/services/supplier-sync.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts src/shared/storefront-query.test.ts"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
