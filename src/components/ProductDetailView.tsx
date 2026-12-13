@@ -1,78 +1,41 @@
 'use client';
 
 import React from 'react';
-import {
-  useAuthStore,
-  useCartStore,
-  useTaxonomyStore,
-  useUiStore,
-} from '../context/StoreContext';
+import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { getCategoryLabel } from '../shared/i18n';
-import { routeToPath } from '../shared/routing';
-import type { LocaleCode, Product, Review } from '../shared/types';
+import type { PaginatedResult, Product, Review } from '../shared/types';
 import { ProductGallerySection } from './ProductGallerySection';
-import { SeoHead } from './SeoHead';
 import { ProductBreadcrumb } from './product/ProductBreadcrumb';
-import {
-  ProductMobileStickyBar,
-  ProductPurchasePanel,
-} from './product/ProductPurchasePanel';
+import { ProductMobileStickyBar, ProductPurchasePanel } from './product/ProductPurchasePanel';
 import { ProductReviewsSection } from './product/ProductReviewsSection';
 import { useProductDetail } from './product/hooks/useProductDetail';
-
-const SPEC_LABELS: Record<LocaleCode, Record<string, string>> = {
-  fa: {
-    processor: 'پردازنده (CPU)',
-    ram: 'حافظه رم (RAM)',
-    storage: 'حافظه داخلی',
-    display: 'نمایشگر',
-    gpu: 'پردازنده گرافیکی (GPU)',
-    camera: 'دوربین',
-    battery: 'باتری و شارژ',
-    connectivity: 'اتصالات و شبکه',
-    weight: 'وزن',
-    os: 'سیستم‌عامل',
-    warranty: 'گارانتی',
-  },
-  en: {
-    processor: 'Processor (CPU)',
-    ram: 'Memory (RAM)',
-    storage: 'Internal Storage',
-    display: 'Display',
-    gpu: 'Graphics (GPU)',
-    camera: 'Camera',
-    battery: 'Battery & Charging',
-    connectivity: 'Connectivity',
-    weight: 'Weight',
-    os: 'Operating System',
-    warranty: 'Warranty',
-  },
-  ar: {
-    processor: 'المعالج (CPU)',
-    ram: 'الذاكرة (RAM)',
-    storage: 'السعة التخزينية',
-    display: 'الشاشة',
-    gpu: 'معالج الرسوميات',
-    camera: 'الكاميرا',
-    battery: 'البطارية والشحن',
-    connectivity: 'الاتصالات',
-    weight: 'الوزن',
-    os: 'نظام التشغيل',
-    warranty: 'الضمان',
-  },
-};
 
 export const ProductDetailView: React.FC<{
   slugOrId: string;
   initialProduct?: Product;
   initialReviews?: Review[];
-}> = ({ slugOrId, initialProduct, initialReviews }) => {
+  initialReviewsPage?: PaginatedResult<Review>;
+  breadcrumbSlot?: React.ReactNode;
+  specsSlot?: React.ReactNode;
+}> = ({
+  slugOrId,
+  initialProduct,
+  initialReviews,
+  initialReviewsPage,
+  breadcrumbSlot,
+  specsSlot,
+}) => {
   const { user, bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
   const { compareIds, toggleCompare, addToCart } = useCartStore();
   const { categories } = useTaxonomyStore();
-  const { settings, locale, t, navigate, openAuthModal } = useUiStore();
+  const { locale, t, navigate, openAuthModal } = useUiStore();
 
-  const detail = useProductDetail({ slugOrId, initialProduct, initialReviews });
+  const detail = useProductDetail({
+    slugOrId,
+    initialProduct,
+    initialReviews,
+    initialReviewsPage,
+  });
 
   if (detail.notFound) {
     return (
@@ -115,43 +78,38 @@ export const ProductDetailView: React.FC<{
     (a) => a.productId === product.id && a.status === 'pending'
   );
   const activeImage = detail.galleryImages[detail.selectedImageIndex] || product.imageUrl;
-  const specLabelMap = SPEC_LABELS[locale] || SPEC_LABELS.fa;
 
   return (
     <>
       <main className="max-w-[1320px] mx-auto px-4 sm:px-6 pt-8 pb-28 md:pb-12 space-y-12">
-        <SeoHead
-          title={`${product.title} | ${settings.storeName || t.brandName}`}
-          description={product.subtitle || product.description.slice(0, 155)}
-          canonicalPath={routeToPath({ view: 'product', slugOrId: product.slug })}
-          ogImage={detail.galleryImages[0]}
-        />
-
-        <ProductBreadcrumb
-          productTitle={product.title}
-          productSku={product.sku}
-          categorySlug={product.category}
-          categoryName={categoryName}
-          t={t}
-          onNavigate={navigate}
-        />
+        {breadcrumbSlot ?? (
+          <ProductBreadcrumb
+            productTitle={product.title}
+            productSku={product.sku}
+            categorySlug={product.category}
+            categoryName={categoryName}
+            t={t}
+            onNavigate={navigate}
+          />
+        )}
 
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <ProductGallerySection
-            product={product}
-            galleryImages={detail.galleryImages}
-            activeImage={activeImage}
-            selectedImageIndex={detail.selectedImageIndex}
-            onSelectImage={(index) => {
-              detail.setSelectedImageIndex(index);
-              detail.setImgError(false);
-            }}
-            imgError={detail.imgError}
-            onImageError={() => detail.setImgError(true)}
-            locale={locale}
-            specsHeading={t.specsHeading}
-            specLabelMap={specLabelMap}
-          />
+          <div className="lg:col-span-7 space-y-8">
+            <ProductGallerySection
+              product={product}
+              galleryImages={detail.galleryImages}
+              activeImage={activeImage}
+              selectedImageIndex={detail.selectedImageIndex}
+              onSelectImage={(index) => {
+                detail.setSelectedImageIndex(index);
+                detail.setImgError(false);
+              }}
+              imgError={detail.imgError}
+              onImageError={() => detail.setImgError(true)}
+              locale={locale}
+            />
+            {specsSlot}
+          </div>
 
           <ProductPurchasePanel
             product={product}
@@ -173,6 +131,14 @@ export const ProductDetailView: React.FC<{
         <ProductReviewsSection
           product={product}
           reviews={detail.reviews}
+          reviewsTotal={detail.reviewsTotal}
+          hasMoreReviews={detail.hasMoreReviews}
+          loadingReviews={detail.loadingReviews}
+          reviewRatingFilter={detail.reviewRatingFilter}
+          reviewSort={detail.reviewSort}
+          onReviewRatingFilterChange={detail.onReviewRatingFilterChange}
+          onReviewSortChange={detail.onReviewSortChange}
+          onLoadMoreReviews={detail.onLoadMoreReviews}
           myReview={detail.myReview}
           user={user}
           locale={locale}

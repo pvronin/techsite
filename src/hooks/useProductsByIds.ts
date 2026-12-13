@@ -9,13 +9,9 @@ import type { Product } from '../shared/types';
  * first page kept in the global store context. Can skip initial mount fetch
  * when SSR already provided the requested records.
  */
-export function useProductsByIds(
-  ids: readonly number[],
-  initialProducts?: Product[]
-): Product[] {
+export function useProductsByIds(ids: readonly number[], initialProducts?: Product[]): Product[] {
   const idList = useMemo(
-    () =>
-      Array.from(new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))).slice(0, 800),
+    () => Array.from(new Set(ids.filter((id) => Number.isSafeInteger(id) && id > 0))).slice(0, 800),
     [ids]
   );
   const idKey = idList.join(',');

@@ -38,7 +38,12 @@ function getMounts(): MountedRouter[] {
     cachedMounts = [
       {
         prefix: '/api',
-        router: createPublicRouter(ctx.taxonomyRepo, ctx.contactRepo, ctx.campaignRepo, ctx.bannerRepo),
+        router: createPublicRouter(
+          ctx.taxonomyRepo,
+          ctx.contactRepo,
+          ctx.campaignRepo,
+          ctx.bannerRepo
+        ),
       },
       {
         prefix: '/api',
@@ -170,7 +175,10 @@ async function readBodyWithinLimit(
           await reader.cancel().catch(() => {});
           return {
             ok: false,
-            response: NextResponse.json({ error: 'حجم درخواست بیش از حد مجاز است' }, { status: 413 }),
+            response: NextResponse.json(
+              { error: 'حجم درخواست بیش از حد مجاز است' },
+              { status: 413 }
+            ),
           };
         }
         chunks.push(value);
@@ -193,7 +201,11 @@ async function readBodyWithinLimit(
   return { ok: true, text: new TextDecoder('utf-8').decode(merged) };
 }
 
-function shouldInvalidateCacheForMutation(pathname: string, method: string, status: number): boolean {
+function shouldInvalidateCacheForMutation(
+  pathname: string,
+  method: string,
+  status: number
+): boolean {
   if (status >= 400) return false;
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
   if (
@@ -285,11 +297,7 @@ export async function handleApiRequest(request: globalThis.Request): Promise<Nex
   const res = createMiniResponse(isHttps);
 
   try {
-    const guardsPassed = await runHandlerChain(
-      [csrfOriginGuard, cachedAuthMiddleware!],
-      req,
-      res
-    );
+    const guardsPassed = await runHandlerChain([csrfOriginGuard, cachedAuthMiddleware!], req, res);
     if (res.sent) {
       return buildResponse(res);
     }

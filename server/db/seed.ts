@@ -10,19 +10,22 @@ const SEED_CATEGORIES = [
     slug: 'laptop',
     name: 'لپ‌تاپ',
     skuPrefix: 'LAP',
-    description: 'لپ‌تاپ‌های مهندسی، گیمینگ، الترابوک و بیزینسی با گارانتی رسمی و بررسی تخصصی سخت‌افزار.',
+    description:
+      'لپ‌تاپ‌های مهندسی، گیمینگ، الترابوک و بیزینسی با گارانتی رسمی و بررسی تخصصی سخت‌افزار.',
   },
   {
     slug: 'mobile',
     name: 'موبایل',
     skuPrefix: 'MOB',
-    description: 'گوشی‌های هوشمند پرچمدار و میان‌رده با رجیستری قانونی، گارانتی معتبر و تنوع رنگ و حافظه.',
+    description:
+      'گوشی‌های هوشمند پرچمدار و میان‌رده با رجیستری قانونی، گارانتی معتبر و تنوع رنگ و حافظه.',
   },
   {
     slug: 'accessory',
     name: 'لوازم جانبی',
     skuPrefix: 'ACC',
-    description: 'هدفون‌های حذف نویز، کیبورد مکانیکال، ماوس حرفه‌ای و تجهیزات جانبی میز کار دیجیتال.',
+    description:
+      'هدفون‌های حذف نویز، کیبورد مکانیکال، ماوس حرفه‌ای و تجهیزات جانبی میز کار دیجیتال.',
   },
 ];
 
@@ -1138,7 +1141,8 @@ const SEED_REVIEWS: Array<{
     username: 'amir_dev',
     rating: 5,
     title: 'بی‌رقیب برای کامپایل پروژه‌های سنگین و داکر',
-    comment: 'دو هفته است برای توسعه بک‌اند و iOS استفاده می‌کنم. حتی زیر بار سنگین فن‌ها صدا نمی‌دهند و باتری یک روز کامل کاری را راحت جواب می‌دهد.',
+    comment:
+      'دو هفته است برای توسعه بک‌اند و iOS استفاده می‌کنم. حتی زیر بار سنگین فن‌ها صدا نمی‌دهند و باتری یک روز کامل کاری را راحت جواب می‌دهد.',
     pros: ['تراشه فوق‌العاده سریع M4 Pro', 'صفحه‌نمایش XDR بی‌نقص', 'شارژدهی واقعی ۱۵ ساعته'],
     cons: ['قیمت اولیه بالا'],
     daysAgo: 12,
@@ -1149,7 +1153,8 @@ const SEED_REVIEWS: Array<{
     username: 'negin_design',
     rating: 5,
     title: 'دقت رنگ فوق‌العاده برای تدوین 4K',
-    comment: 'کالیبراسیون رنگ نمایشگر آماده کار است و خروجی رندر در Premiere و DaVinci بسیار سریع گرفته می‌شود. بسته‌بندی و پلمپ آواتک کاملاً اصلی بود.',
+    comment:
+      'کالیبراسیون رنگ نمایشگر آماده کار است و خروجی رندر در Premiere و DaVinci بسیار سریع گرفته می‌شود. بسته‌بندی و پلمپ آواتک کاملاً اصلی بود.',
     pros: ['دقت رنگ P3 عالی', 'کیفیت بلندگوهای استودیویی'],
     cons: ['تنوع رنگ کم'],
     daysAgo: 7,
@@ -1160,7 +1165,8 @@ const SEED_REVIEWS: Array<{
     username: 'saeed_tech',
     rating: 4,
     title: 'ساخت محکم ولی وزن نسبت به Air بیشتر است',
-    comment: 'قدرت سخت‌افزاری عالی و درگاه HDMI و SD کار را خیلی راحت کرده، فقط اگر مدام در رفت‌وآمد هستید وزن ۱.۶ کیلوگرم کمی حس می‌شود.',
+    comment:
+      'قدرت سخت‌افزاری عالی و درگاه HDMI و SD کار را خیلی راحت کرده، فقط اگر مدام در رفت‌وآمد هستید وزن ۱.۶ کیلوگرم کمی حس می‌شود.',
     pros: ['درگاه‌های کامل بدون نیاز به هاب', 'کیفیت بدنه آلومینیوم'],
     cons: ['کمی سنگین‌تر از اولترابوک‌های سبک'],
     daysAgo: 4,
@@ -1172,7 +1178,8 @@ const SEED_REVIEWS: Array<{
     username: 'amir_dev',
     rating: 4,
     title: 'نمایشگر OLED ۲۴۰ هرتزی شگفت‌انگیز',
-    comment: 'طراحی شاسی خیلی تمیز و رسمی است و اصلاً شبیه لپ‌تاپ‌های گیمینگ شلوغ نیست. کارت RTX 4070 هم بازی‌ها و هم رندر بلندر را عالی اجرا می‌کند.',
+    comment:
+      'طراحی شاسی خیلی تمیز و رسمی است و اصلاً شبیه لپ‌تاپ‌های گیمینگ شلوغ نیست. کارت RTX 4070 هم بازی‌ها و هم رندر بلندر را عالی اجرا می‌کند.',
     pros: ['صفحه‌نمایش OLED ۲۴۰ هرتز', 'بدنه باریک و آلومینیومی', 'قدرت گرافیکی عالی'],
     cons: ['داغ شدن بخش بالایی کیبورد هنگام بازی سنگین'],
     daysAgo: 9,
@@ -1183,7 +1190,8 @@ const SEED_REVIEWS: Array<{
     username: 'saeed_tech',
     rating: 3,
     title: 'قدرت بالا اما صدای فن در حالت Turbo زیاد است',
-    comment: 'عملکرد گرافیکی بی‌نقص است ولی در حالت بازی صدای فن‌ها محسوس می‌شود و شارژدهی هنگام کار با کارت گرافیک حدود ۳ ساعت است.',
+    comment:
+      'عملکرد گرافیکی بی‌نقص است ولی در حالت بازی صدای فن‌ها محسوس می‌شود و شارژدهی هنگام کار با کارت گرافیک حدود ۳ ساعت است.',
     pros: ['سخت‌افزار قدرتمند', 'اسپیکرهای بسیار باکیفیت'],
     cons: ['صدای فن بالا در فشار کاری', 'مصرف باتری زیاد در بازی'],
     daysAgo: 3,
@@ -1195,7 +1203,8 @@ const SEED_REVIEWS: Array<{
     username: 'mahsa_k',
     rating: 5,
     title: 'بهترین کیبورد بین تمام لپ‌تاپ‌های ویندوزی',
-    comment: 'وزن فقط یک کیلوگرم است و اصلاً داخل کوله حس نمی‌شود. برای تایپ طولانی و جلسات کاری عالی است.',
+    comment:
+      'وزن فقط یک کیلوگرم است و اصلاً داخل کوله حس نمی‌شود. برای تایپ طولانی و جلسات کاری عالی است.',
     pros: ['وزن فوق‌العاده سبک', 'کیبورد نرم و دقیق', 'نمایشگر مات بدون بازتاب نور'],
     cons: ['برای رندرینگ سه‌بعدی سنگین ساخته نشده'],
     daysAgo: 10,
@@ -1206,7 +1215,8 @@ const SEED_REVIEWS: Array<{
     username: 'amir_dev',
     rating: 4,
     title: 'کیفیت ساخت سازمانی و پایداری لینوکس',
-    comment: 'توزیع اوبونتو بدون هیچ مشکلی روی آن نصب شد و تمام درایورها به‌صورت پیش‌فرض کار می‌کنند.',
+    comment:
+      'توزیع اوبونتو بدون هیچ مشکلی روی آن نصب شد و تمام درایورها به‌صورت پیش‌فرض کار می‌کنند.',
     pros: ['سازگاری عالی با لینوکس', 'بدنه فیبرکربن مقاوم'],
     cons: ['قیمت بالا نسبت به سری ایدیاپد'],
     daysAgo: 5,
@@ -1218,7 +1228,8 @@ const SEED_REVIEWS: Array<{
     username: 'negin_design',
     rating: 5,
     title: 'کیفیت فیلم‌برداری نزدیک به دوربین سینمایی',
-    comment: 'لرزشگیر و داینامیک رنج فیلم‌برداری 4K فوق‌العاده است. باتری نسبت به نسل قبل خیلی بهتر شده و راحت تا پایان شب شارژ نگه می‌دارد.',
+    comment:
+      'لرزشگیر و داینامیک رنج فیلم‌برداری 4K فوق‌العاده است. باتری نسبت به نسل قبل خیلی بهتر شده و راحت تا پایان شب شارژ نگه می‌دارد.',
     pros: ['دوربین تله‌فوتو ۵ برابری شارپ', 'فریم تیتانیومی مقاوم', 'باتری بسیار بادوام'],
     cons: ['سرعت شارژ سیمی نسبت به رقبای چینی کندتر است'],
     daysAgo: 8,
@@ -1229,7 +1240,8 @@ const SEED_REVIEWS: Array<{
     username: 'mahsa_k',
     rating: 4,
     title: 'تجربه روان iOS و رجیستری بی‌دردسر',
-    comment: 'گوشی با رجیستری کامل و پلمپ اصلی تحویل داده شد. صفحه‌نمایش ۶.۹ اینچی حاشیه خیلی کمی دارد.',
+    comment:
+      'گوشی با رجیستری کامل و پلمپ اصلی تحویل داده شد. صفحه‌نمایش ۶.۹ اینچی حاشیه خیلی کمی دارد.',
     pros: ['حاشیه‌های بسیار باریک نمایشگر', 'سرعت بالای تراشه A18 Pro'],
     cons: ['ابعاد بزرگ برای استفاده یک‌دستی'],
     daysAgo: 2,
@@ -1240,7 +1252,8 @@ const SEED_REVIEWS: Array<{
     username: 'saeed_tech',
     rating: 4,
     title: 'دکمه Camera Control نیاز به عادت دارد',
-    comment: 'همه‌چیز در بالاترین سطح کیفیت است، فقط عادت کردن به دکمه لمسی دوربین چند روز زمان می‌برد.',
+    comment:
+      'همه‌چیز در بالاترین سطح کیفیت است، فقط عادت کردن به دکمه لمسی دوربین چند روز زمان می‌برد.',
     pros: ['کیفیت ساخت بی‌نظیر', 'روشنایی نمایشگر زیر آفتاب'],
     cons: ['جای‌گیری دکمه دوربین کمی پایین است'],
     daysAgo: 1,
@@ -1252,7 +1265,8 @@ const SEED_REVIEWS: Array<{
     username: 'saeed_tech',
     rating: 5,
     title: 'نمایشگر ضدبازتاب نور شگفت‌انگیز است',
-    comment: 'گلس ضد انعکاس صفحه زیر نور مستقیم آفتاب فوق‌العاده خواناست و پردازنده Snapdragon 8 Elite کوچک‌ترین لگ یا داغی ندارد.',
+    comment:
+      'گلس ضد انعکاس صفحه زیر نور مستقیم آفتاب فوق‌العاده خواناست و پردازنده Snapdragon 8 Elite کوچک‌ترین لگ یا داغی ندارد.',
     pros: ['پوشش ضدبازتاب گوریلا گلس', 'قلم S-Pen کاربردی', 'عملکرد بسیار سریع'],
     cons: ['نداشتن آداپتور داخل جعبه'],
     daysAgo: 6,
@@ -1263,7 +1277,8 @@ const SEED_REVIEWS: Array<{
     username: 'amir_dev',
     rating: 5,
     title: 'بهترین پرچمدار اندرویدی امسال',
-    comment: 'لبه گردتر نسبت به S24 Ultra باعث شده بسیار خوش‌دست‌تر شود. دوربین ۲۰۰ مگاپیکسلی جزئیات فوق‌العاده‌ای ثبت می‌کند.',
+    comment:
+      'لبه گردتر نسبت به S24 Ultra باعث شده بسیار خوش‌دست‌تر شود. دوربین ۲۰۰ مگاپیکسلی جزئیات فوق‌العاده‌ای ثبت می‌کند.',
     pros: ['ارگونومی بهتر بدنه تیتانیومی', 'زوم اپتیکال بسیار باکیفیت'],
     cons: ['قیمت بالا'],
     daysAgo: 4,
@@ -1286,7 +1301,8 @@ const SEED_REVIEWS: Array<{
     username: 'mahsa_k',
     rating: 4,
     title: 'حذف نویز عالی در مترو و کافه',
-    comment: 'به‌محض روشن کردن هدفون صدای محیط کاملاً قطع می‌شود و برای تمرکز هنگام کدنویسی فوق‌العاده است.',
+    comment:
+      'به‌محض روشن کردن هدفون صدای محیط کاملاً قطع می‌شود و برای تمرکز هنگام کدنویسی فوق‌العاده است.',
     pros: ['حذف نویز بی‌رقیب', 'اتصال هم‌زمان به گوشی و لپ‌تاپ', 'کیفیت عالی مکالمه'],
     cons: ['تاشو نبودن کاپ‌ها فضای بیشتری در کیف می‌گیرد'],
     daysAgo: 11,
@@ -1297,7 +1313,8 @@ const SEED_REVIEWS: Array<{
     username: 'negin_design',
     rating: 3,
     title: 'راحتی خوب ولی گرما در استفاده طولانی تابستان',
-    comment: 'کیفیت صدا و بیس نرم و متعادل است اما کاپ‌های چرم مصنوعی در هوای گرم بعد از ۲ ساعت گوش را کمی گرم می‌کنند.',
+    comment:
+      'کیفیت صدا و بیس نرم و متعادل است اما کاپ‌های چرم مصنوعی در هوای گرم بعد از ۲ ساعت گوش را کمی گرم می‌کنند.',
     pros: ['صدای گرم و شفاف', 'شارژدهی ۳۰ ساعته واقعی'],
     cons: ['عدم امکان تا کردن هدبند', 'گرم شدن گوش در استفاده طولانی'],
     daysAgo: 3,
@@ -1309,7 +1326,8 @@ const SEED_REVIEWS: Array<{
     username: 'amir_dev',
     rating: 5,
     title: 'ارگونومی بی‌نقص و اسکرول افقی برای اکسل و کد',
-    comment: 'بعد از مهاجرت به MX Master 3S مچ دستم در کارهای ۸ ساعته اصلاً خسته نمی‌شود. کلیدهای سایلنت واقعاً بی‌صدا هستند.',
+    comment:
+      'بعد از مهاجرت به MX Master 3S مچ دستم در کارهای ۸ ساعته اصلاً خسته نمی‌شود. کلیدهای سایلنت واقعاً بی‌صدا هستند.',
     pros: ['طراحی ارگونومیک دست راست', 'اسکرول سریع MagSpeed', 'کلیدهای کاملاً بی‌صدا'],
     cons: ['فقط برای افراد راست‌دست مناسب است'],
     daysAgo: 5,
@@ -1320,7 +1338,8 @@ const SEED_REVIEWS: Array<{
     username: 'mahsa_k',
     rating: 4,
     title: 'کارکرد دقیق حتی روی میز شیشه‌ای',
-    comment: 'چرخ کناری در تایم‌لاین تدوین ویدیو سرعت کار را دو برابر کرده است و شارژ تا دو ماه دوام می‌آورد.',
+    comment:
+      'چرخ کناری در تایم‌لاین تدوین ویدیو سرعت کار را دو برابر کرده است و شارژ تا دو ماه دوام می‌آورد.',
     pros: ['شارژدهی چندماهه', 'اسکرول شست بسیار کاربردی'],
     cons: ['وزن کمی بیشتر از ماوس‌های معمولی'],
     daysAgo: 2,
@@ -1332,7 +1351,8 @@ const SEED_REVIEWS: Array<{
     username: 'mahsa_k',
     rating: 4,
     title: 'بهترین گزینه دانشجویی و کار روزمره با ۱۶ گیگ رم',
-    comment: 'بی‌صدا، بسیار سبک و خنک است. داشتن ۱۶ گیگابایت رم پایه باعث می‌شود با ده‌ها تب مرورگر و VS Code هیچ کندی حس نشود.',
+    comment:
+      'بی‌صدا، بسیار سبک و خنک است. داشتن ۱۶ گیگابایت رم پایه باعث می‌شود با ده‌ها تب مرورگر و VS Code هیچ کندی حس نشود.',
     pros: ['کاملاً بی‌صدا بدون فن', 'طراحی بسیار نازک و زیبا'],
     cons: ['فقط ۲ پورت تاندربولت دارد'],
     daysAgo: 4,
@@ -1343,7 +1363,8 @@ const SEED_REVIEWS: Array<{
     username: 'reza_arch',
     rating: 2,
     title: 'هنگام انتقال فایل هم‌زمان کمی گرم می‌شود',
-    comment: 'کارایی پورت‌ها و خروجی 4K خوب است اما وقتی کارت حافظه و هارد اکسترنال هم‌زمان وصل باشد بدنه آلومینیومی خیلی داغ می‌شود.',
+    comment:
+      'کارایی پورت‌ها و خروجی 4K خوب است اما وقتی کارت حافظه و هارد اکسترنال هم‌زمان وصل باشد بدنه آلومینیومی خیلی داغ می‌شود.',
     pros: ['تنوع کامل پورت‌ها'],
     cons: ['گرم شدن بدنه در بار کامل'],
     daysAgo: 6,
@@ -1355,7 +1376,8 @@ const SEED_REVIEWS: Array<{
     username: 'omid_cloud',
     rating: 5,
     title: 'سرعت اجرای مدل‌های لوکال هوش مصنوعی بی‌نظیر است',
-    comment: 'با ۲۴ گیگ رم یکپارچه به‌راحتی مدل‌های کانتایزشده را بدون افت سرعت اجرا کردم و ارسال به تهران همان روز انجام شد.',
+    comment:
+      'با ۲۴ گیگ رم یکپارچه به‌راحتی مدل‌های کانتایزشده را بدون افت سرعت اجرا کردم و ارسال به تهران همان روز انجام شد.',
     pros: ['پهنای باند حافظه بالا', 'ارسال سریع و پلمپ شرکتی'],
     cons: [],
     daysAgo: 0,
@@ -1366,7 +1388,8 @@ const SEED_REVIEWS: Array<{
     username: 'parisa_ui',
     rating: 4,
     title: 'صفحه‌نمایش OLED بسیار شارپ برای طراحی Figma',
-    comment: 'وزن سبک و لولای ۱۸۰ درجه هنگام ارائه کار به مشتری فوق‌العاده کاربردی است. شارژدهی واقعی حدود ۹ ساعت است.',
+    comment:
+      'وزن سبک و لولای ۱۸۰ درجه هنگام ارائه کار به مشتری فوق‌العاده کاربردی است. شارژدهی واقعی حدود ۹ ساعت است.',
     pros: ['سبک و خوش‌ساخت', 'کیفیت عالی پنل OLED'],
     cons: ['تک‌پورت USB-A'],
     daysAgo: 1,
@@ -1377,7 +1400,8 @@ const SEED_REVIEWS: Array<{
     username: 'kian_gamer',
     rating: 3,
     title: 'کارایی گیمینگ عالی ولی آداپتور ۳۰۰ واتی سنگین است',
-    comment: 'توی سایبرپانک و الدن‌رینگ فریم عالی می‌گیرم اما جابه‌جایی آداپتور همراه لپ‌تاپ توی کوله کمی سنگین تمام می‌شود.',
+    comment:
+      'توی سایبرپانک و الدن‌رینگ فریم عالی می‌گیرم اما جابه‌جایی آداپتور همراه لپ‌تاپ توی کوله کمی سنگین تمام می‌شود.',
     pros: ['خنک‌کننده قوی', 'نمایشگر سریع و دقیق'],
     cons: ['وزن آداپتور سنگین'],
     daysAgo: 2,
@@ -1388,7 +1412,8 @@ const SEED_REVIEWS: Array<{
     username: 'tara_mobile',
     rating: 5,
     title: 'شارژ ۱۲۰ وات زندگی را راحت کرده است',
-    comment: 'صبح قبل از خروج در کمتر از ۲۰ دقیقه گوشی کاملاً شارژ می‌شود و دوربین لایکا در نور شب عکس‌های فوق‌العاده تمیزی ثبت می‌کند.',
+    comment:
+      'صبح قبل از خروج در کمتر از ۲۰ دقیقه گوشی کاملاً شارژ می‌شود و دوربین لایکا در نور شب عکس‌های فوق‌العاده تمیزی ثبت می‌کند.',
     pros: ['شارژر ۱۲۰ وات داخل جعبه', 'عملکرد خوب دوربین در شب'],
     cons: [],
     daysAgo: 1,
@@ -1399,7 +1424,8 @@ const SEED_REVIEWS: Array<{
     username: 'elham_pm',
     rating: 2,
     title: 'سرگوشی سایز متوسط برای گوش من کمی سفت بود',
-    comment: 'حذف نویز و کیفیت صدا خیلی خوب است ولی با سری‌های سیلیکونی بعد از یک ساعت گوشم کمی خسته می‌شود و سری فومی بهتر بود همراهش باشد.',
+    comment:
+      'حذف نویز و کیفیت صدا خیلی خوب است ولی با سری‌های سیلیکونی بعد از یک ساعت گوشم کمی خسته می‌شود و سری فومی بهتر بود همراهش باشد.',
     pros: ['کیفیت شفافیت صدای Transparency'],
     cons: ['راحتی متوسط در استفاده بالای یک ساعت'],
     daysAgo: 0,
@@ -1410,7 +1436,8 @@ const SEED_REVIEWS: Array<{
     username: 'pouya_video',
     rating: 1,
     title: 'ارتفاع کیبورد بدون زیرمچی اذیت‌کننده است',
-    comment: 'اگر به کیبوردهای کم‌ارتفاع لپ‌تاپ عادت دارید، ارتفاع بدنه آلومینیومی این مدل بدون خرید استراحتگاه مچ جداً دست را خسته می‌کند.',
+    comment:
+      'اگر به کیبوردهای کم‌ارتفاع لپ‌تاپ عادت دارید، ارتفاع بدنه آلومینیومی این مدل بدون خرید استراحتگاه مچ جداً دست را خسته می‌کند.',
     pros: ['کیفیت بالای کلیدهای PBT'],
     cons: ['ارتفاع زیاد فریم جلو', 'نبود زیرمچی داخل جعبه'],
     daysAgo: 3,
@@ -1445,7 +1472,8 @@ const SEED_REVIEWS: Array<{
     username: 'kian_gamer',
     rating: 2,
     title: 'برای کارهای سبک خوبه ولی رندر سنگین بدون فن محدوده',
-    comment: 'در پروژه‌های تدوین ۱۰ دقیقه‌ای به بالا فرکانس کمی افت می‌کند چون فن ندارد، اما برای کدنویسی فوق‌العاده است.',
+    comment:
+      'در پروژه‌های تدوین ۱۰ دقیقه‌ای به بالا فرکانس کمی افت می‌کند چون فن ندارد، اما برای کدنویسی فوق‌العاده است.',
     pros: ['باتری بی‌نظیر', 'وزن بسیار سبک'],
     cons: ['نداشتن خنک‌کننده فعال'],
     daysAgo: 2,
@@ -1456,7 +1484,8 @@ const SEED_REVIEWS: Array<{
     username: 'reza_arch',
     rating: 5,
     title: 'نمایشگر لمسی OLED بی‌نظیر برای اتوکد و رویت',
-    comment: 'ترکیب گرافیک RTX 4060 با شاسی تمام فلزی دل تجربه کار در دفتر معماری را کاملاً متحول کرده است.',
+    comment:
+      'ترکیب گرافیک RTX 4060 با شاسی تمام فلزی دل تجربه کار در دفتر معماری را کاملاً متحول کرده است.',
     pros: ['نمایشگر InfinityEdge شفاف', 'کارت گرافیک 8GB'],
     cons: ['تنها ۳ پورت تایپ‌سی روی بدنه'],
     daysAgo: 6,
@@ -1544,7 +1573,8 @@ const SEED_REVIEWS: Array<{
     username: 'navid_studio',
     rating: 5,
     title: 'رنگ‌پردازی لنز لایکا در نور کم فوق‌العاده است',
-    comment: 'باتری ۶۱۰۰ میلی‌آمپری یک روز و نیم کار سنگین را جواب می‌دهد و دوربین پرتره بی‌نظیر است.',
+    comment:
+      'باتری ۶۱۰۰ میلی‌آمپری یک روز و نیم کار سنگین را جواب می‌دهد و دوربین پرتره بی‌نظیر است.',
     pros: ['باتری غول‌پیکر', 'شارژ سریع ۹۰ وات', 'اپتیک لایکا'],
     cons: ['ماژول دوربین کمی برجسته است'],
     daysAgo: 9,
@@ -1577,7 +1607,8 @@ const SEED_REVIEWS: Array<{
     username: 'omid_cloud',
     rating: 5,
     title: 'تایپ نرم و کیفیت بدنه آلومینیوم عالی',
-    comment: 'سوییچ‌های خطی بسیار خوش‌صدا هستند و اتصال هم‌زمان به مک و لینوکس با یک کلید انجام می‌شود.',
+    comment:
+      'سوییچ‌های خطی بسیار خوش‌صدا هستند و اتصال هم‌زمان به مک و لینوکس با یک کلید انجام می‌شود.',
     pros: ['پشتیبانی QMK/VIA', 'کیبورد + ماوس یکجا'],
     cons: ['کمی سنگین'],
     daysAgo: 6,
@@ -1665,7 +1696,8 @@ const SEED_REVIEWS: Array<{
     username: 'reza_arch',
     rating: 5,
     title: 'مانیتور دوم و تبلت نقشه مهندسی در یک دستگاه',
-    comment: 'نشان دادن پلان‌های اتوکد به کارفرما روی صفحه ۱۴.۶ اینچ با قلم S-Pen بسیار حرفه‌ای است.',
+    comment:
+      'نشان دادن پلان‌های اتوکد به کارفرما روی صفحه ۱۴.۶ اینچ با قلم S-Pen بسیار حرفه‌ای است.',
     pros: ['قلم رایگان داخل جعبه', 'صفحه‌نمایش عظیم و ضدبازتاب'],
     cons: ['ابعاد بزرگ برای مطالعه روی تخت'],
     daysAgo: 5,
@@ -1734,7 +1766,9 @@ export function seedInitialData(
 ): void {
   const now = new Date().toISOString();
 
-  const settingsCount = db.prepare('SELECT COUNT(*) as cnt FROM store_settings').get() as { cnt: number };
+  const settingsCount = db.prepare('SELECT COUNT(*) as cnt FROM store_settings').get() as {
+    cnt: number;
+  };
   if (settingsCount.cnt === 0) {
     db.prepare('INSERT INTO store_settings (key, value_json, updated_at) VALUES (?, ?, ?)').run(
       'store_config',
@@ -1822,7 +1856,9 @@ export function seedInitialData(
   }
 
   // Backfill images_json for any legacy rows that lack >=2 images
-  const rows = db.prepare('SELECT id, image_url, images_json FROM products').all() as unknown as Array<{
+  const rows = db
+    .prepare('SELECT id, image_url, images_json FROM products')
+    .all() as unknown as Array<{
     id: number;
     image_url: string;
     images_json: string;
@@ -1865,7 +1901,15 @@ export function seedInitialData(
     `);
 
     for (const u of SEED_REVIEWERS) {
-      insertUserStmt.run(u.username, u.email, u.fullName, u.phone, u.city, reviewerPasswordHash, now);
+      insertUserStmt.run(
+        u.username,
+        u.email,
+        u.fullName,
+        u.phone,
+        u.city,
+        reviewerPasswordHash,
+        now
+      );
     }
 
     const findUserStmt = db.prepare('SELECT id FROM users WHERE username = ? LIMIT 1');
@@ -1920,7 +1964,9 @@ export function seedInitialData(
   }
 
   // Seed default Hero Banners when empty
-  const bannerCount = db.prepare('SELECT COUNT(*) as cnt FROM hero_banners').get() as { cnt: number };
+  const bannerCount = db.prepare('SELECT COUNT(*) as cnt FROM hero_banners').get() as {
+    cnt: number;
+  };
   if (bannerCount.cnt === 0) {
     const insBanner = db.prepare(
       `INSERT INTO hero_banners (
@@ -1960,16 +2006,27 @@ export function seedInitialData(
       },
     ];
     for (const b of defaultBanners) {
-      insBanner.run(b.title, b.subtitle, b.kicker, b.ctaLabel, b.ctaPath, b.imageUrl, b.sortOrder, now, now);
+      insBanner.run(
+        b.title,
+        b.subtitle,
+        b.kicker,
+        b.ctaLabel,
+        b.ctaPath,
+        b.imageUrl,
+        b.sortOrder,
+        now,
+        now
+      );
     }
   }
 
   // Seed initial sample addresses for seeded customer accounts if empty
-  const addrCount = db.prepare('SELECT COUNT(*) as cnt FROM user_addresses').get() as { cnt: number };
+  const addrCount = db.prepare('SELECT COUNT(*) as cnt FROM user_addresses').get() as {
+    cnt: number;
+  };
   if (addrCount.cnt === 0) {
     const amirRow = db.prepare("SELECT id FROM users WHERE username = 'amir_dev' LIMIT 1").get() as
-      | { id: number }
-      | undefined;
+      { id: number } | undefined;
     if (amirRow) {
       const insAddr = db.prepare(
         `INSERT INTO user_addresses (user_id, label, recipient_name, phone, city, address, postal_code, is_default, created_at)
@@ -2001,7 +2058,9 @@ export function seedInitialData(
   }
 
   // Seed one active timed group flash sale campaign if empty
-  const campCount = db.prepare('SELECT COUNT(*) as cnt FROM flash_campaigns').get() as { cnt: number };
+  const campCount = db.prepare('SELECT COUNT(*) as cnt FROM flash_campaigns').get() as {
+    cnt: number;
+  };
   if (campCount.cnt === 0) {
     const startsAt = new Date(Date.now() - 3600_000).toISOString();
     const endsAt = new Date(Date.now() + 3 * 86400_000).toISOString();
@@ -2039,10 +2098,14 @@ export function seedInitialData(
   const ordersCount = db.prepare('SELECT COUNT(*) as cnt FROM orders').get() as { cnt: number };
   if (ordersCount.cnt === 0) {
     const sampleCustomerRows = db
-      .prepare("SELECT id, full_name, phone, city FROM users WHERE role = 'customer' ORDER BY id ASC")
+      .prepare(
+        "SELECT id, full_name, phone, city FROM users WHERE role = 'customer' ORDER BY id ASC"
+      )
       .all() as unknown as Array<{ id: number; full_name: string; phone: string; city: string }>;
     const sampleProducts = db
-      .prepare('SELECT id, title, sku, COALESCE(discount_price, price) as eff_price FROM products WHERE stock > 0')
+      .prepare(
+        'SELECT id, title, sku, COALESCE(discount_price, price) as eff_price FROM products WHERE stock > 0'
+      )
       .all() as unknown as Array<{ id: number; title: string; sku: string; eff_price: number }>;
 
     if (sampleCustomerRows.length > 0 && sampleProducts.length >= 5) {
@@ -2197,7 +2260,9 @@ export function seedInitialData(
   }
 
   // Seed a warehouse keeper account (non-admin) & multi-day inventory logs cleanly
-  const logCount = db.prepare('SELECT COUNT(*) as cnt FROM inventory_logs').get() as { cnt: number };
+  const logCount = db.prepare('SELECT COUNT(*) as cnt FROM inventory_logs').get() as {
+    cnt: number;
+  };
   if (logCount.cnt === 0) {
     let warehouseActor = db
       .prepare("SELECT id FROM users WHERE role = 'warehouse_keeper' ORDER BY id ASC LIMIT 1")

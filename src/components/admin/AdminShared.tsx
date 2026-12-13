@@ -42,8 +42,8 @@ export const PaginationControls: React.FC<{
     <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3 text-xs">
       <div className="text-slate-600 tabular-nums">
         صفحه <span className="font-bold text-slate-900">{formatNumber(page, locale)}</span> از{' '}
-        <span className="font-bold text-slate-900">{formatNumber(totalPages, locale)}</span> · مجموع:{' '}
-        <span className="font-bold text-slate-900">{formatNumber(total, locale)}</span> مورد
+        <span className="font-bold text-slate-900">{formatNumber(totalPages, locale)}</span> ·
+        مجموع: <span className="font-bold text-slate-900">{formatNumber(total, locale)}</span> مورد
       </div>
       <div className="flex items-center gap-1.5">
         <button

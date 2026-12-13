@@ -22,15 +22,22 @@ export class SqliteSettingsRepository {
     const merged: StoreSettings = {
       ...current,
       ...partial,
-      storeName: partial.storeName !== undefined ? partial.storeName.trim() || current.storeName : current.storeName,
+      storeName:
+        partial.storeName !== undefined
+          ? partial.storeName.trim() || current.storeName
+          : current.storeName,
       announcementText:
-        partial.announcementText !== undefined ? partial.announcementText.trim() : current.announcementText,
+        partial.announcementText !== undefined
+          ? partial.announcementText.trim()
+          : current.announcementText,
       freeShippingThreshold:
         partial.freeShippingThreshold !== undefined
           ? Math.max(0, Number(partial.freeShippingThreshold))
           : current.freeShippingThreshold,
       shippingFee:
-        partial.shippingFee !== undefined ? Math.max(0, Number(partial.shippingFee)) : current.shippingFee,
+        partial.shippingFee !== undefined
+          ? Math.max(0, Number(partial.shippingFee))
+          : current.shippingFee,
     };
 
     const now = new Date().toISOString();

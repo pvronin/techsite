@@ -82,6 +82,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   support: 'پشتیبانی',
   settings: 'تنظیمات',
   taxonomy: 'دسته و برند',
+  return: 'مرجوعی و گارانتی',
 };
 
 export const SPEC_TYPE_LABELS: Record<SpecOptionType, string> = {

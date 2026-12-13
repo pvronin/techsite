@@ -64,9 +64,8 @@ export class SqliteSupportRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   findById(id: number): SupportTicket | null {
-    const row = this.db
-      .prepare(`${BASE_SELECT} WHERE s.id = ?`)
-      .get(id) as unknown as RawSupportRow | undefined;
+    const row = this.db.prepare(`${BASE_SELECT} WHERE s.id = ?`).get(id) as unknown as
+      RawSupportRow | undefined;
     return row ? mapSupportRow(row) : null;
   }
 
@@ -180,14 +179,7 @@ export class SqliteSupportRepository {
              updated_at = ?
          WHERE id = ?`
       )
-      .run(
-        input.adminReply.trim(),
-        input.adminId,
-        input.adminName.trim(),
-        now,
-        now,
-        id
-      );
+      .run(input.adminReply.trim(), input.adminId, input.adminName.trim(), now, now, id);
 
     return this.findById(id);
   }

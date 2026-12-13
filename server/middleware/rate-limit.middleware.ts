@@ -201,14 +201,15 @@ export class ProgressiveAccountLimiter {
   }
 }
 
-export function getClientIpFromHeaders(headers: {
-  get?: (name: string) => string | null;
-  ['x-forwarded-for']?: string;
-}, fallbackRemote = ''): string {
+export function getClientIpFromHeaders(
+  headers: {
+    get?: (name: string) => string | null;
+    ['x-forwarded-for']?: string;
+  },
+  fallbackRemote = ''
+): string {
   const xff =
-    typeof headers.get === 'function'
-      ? headers.get('x-forwarded-for')
-      : headers['x-forwarded-for'];
+    typeof headers.get === 'function' ? headers.get('x-forwarded-for') : headers['x-forwarded-for'];
   const forwarded = xff?.split(',')[0]?.trim();
   const raw = forwarded || fallbackRemote || 'unknown';
   return raw.toLowerCase();

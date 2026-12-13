@@ -26,12 +26,18 @@ export async function generateMetadata({
   const description =
     cat.description || `مشاهده و مقایسه جدیدترین مدل‌های ${cat.name} در فروشگاه ${siteName}.`;
 
+  const canonical = `/category/${encodeURIComponent(decodedSlug)}`;
+
   return {
     title,
     description,
+    alternates: {
+      canonical,
+    },
     openGraph: {
       title,
       description,
+      url: canonical,
     },
   };
 }

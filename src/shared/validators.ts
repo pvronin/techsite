@@ -84,7 +84,11 @@ export function normalizePhone(phone: string): string {
   return ascii;
 }
 
-export function validatePhone(phone: string): { valid: boolean; normalized: string; error?: string } {
+export function validatePhone(phone: string): {
+  valid: boolean;
+  normalized: string;
+  error?: string;
+} {
   const normalized = normalizePhone(phone);
   if (!/^09\d{9}$/.test(normalized)) {
     return {
@@ -130,8 +134,7 @@ export function validateNationalCode(
   }
   const rem = sum % 11;
   const checkDigit = Number(normalized[9]);
-  const isValidChecksum =
-    (rem < 2 && checkDigit === rem) || (rem >= 2 && checkDigit === 11 - rem);
+  const isValidChecksum = (rem < 2 && checkDigit === rem) || (rem >= 2 && checkDigit === 11 - rem);
 
   if (!isValidChecksum) {
     return {

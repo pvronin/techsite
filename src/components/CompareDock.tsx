@@ -15,9 +15,7 @@ export const CompareDock: React.FC = () => {
 
   const selectedProducts = compareIds
     .map(
-      (id) =>
-        fetchedCompareProducts.find((p) => p.id === id) ||
-        products.find((p) => p.id === id)
+      (id) => fetchedCompareProducts.find((p) => p.id === id) || products.find((p) => p.id === id)
     )
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 

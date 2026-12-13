@@ -207,7 +207,10 @@ test('parseUrlToRoute and routeToPath round-trip semantic SEO routes, /compare, 
   assert.deepEqual(parseUrlToRoute('/'), { view: 'home' });
   assert.deepEqual(parseUrlToRoute('/shop'), { view: 'store' });
   assert.deepEqual(parseUrlToRoute('/compare'), { view: 'compare' });
-  assert.deepEqual(parseUrlToRoute('/category/laptop'), { view: 'category', categorySlug: 'laptop' });
+  assert.deepEqual(parseUrlToRoute('/category/laptop'), {
+    view: 'category',
+    categorySlug: 'laptop',
+  });
   assert.deepEqual(parseUrlToRoute('/product/macbook-pro-14-m4-pro'), {
     view: 'product',
     slugOrId: 'macbook-pro-14-m4-pro',
@@ -239,7 +242,10 @@ test('getEffectivePrice, getProductDiscountPercent, and formatCountdownParts han
 
   assert.equal(getEffectivePrice(withFlash), 85000000);
   assert.equal(getProductDiscountPercent(withFlash), 15);
-  assert.equal(filterAndSortProducts([withFlash], { ...defaultFilters, discountedOnly: true }).length, 1);
+  assert.equal(
+    filterAndSortProducts([withFlash], { ...defaultFilters, discountedOnly: true }).length,
+    1
+  );
 
   const now = 1700000000000;
   const future = new Date(now + (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000).toISOString();

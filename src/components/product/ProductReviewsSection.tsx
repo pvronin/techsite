@@ -3,12 +3,26 @@
 import React from 'react';
 import { CheckCircle2, Edit3, MinusCircle, PlusCircle, Trash2 } from 'lucide-react';
 import { formatDate, formatNumber, type TranslationDict } from '../../shared/i18n';
-import type { LocaleCode, Product, Review, UserProfile } from '../../shared/types';
+import type {
+  AdminReviewSortOption,
+  LocaleCode,
+  Product,
+  Review,
+  UserProfile,
+} from '../../shared/types';
 import { StarRatingDisplay, StarRatingInput } from '../StarRating';
 
 interface ProductReviewsSectionProps {
   product: Product;
   reviews: Review[];
+  reviewsTotal: number;
+  hasMoreReviews: boolean;
+  loadingReviews: boolean;
+  reviewRatingFilter: number | null;
+  reviewSort: AdminReviewSortOption;
+  onReviewRatingFilterChange: (rating: number | null) => void;
+  onReviewSortChange: (sort: AdminReviewSortOption) => void;
+  onLoadMoreReviews: () => void;
   myReview: Review | null;
   user: UserProfile | null;
   locale: LocaleCode;
@@ -40,6 +54,14 @@ interface ProductReviewsSectionProps {
 export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   product,
   reviews,
+  reviewsTotal,
+  hasMoreReviews,
+  loadingReviews,
+  reviewRatingFilter,
+  reviewSort,
+  onReviewRatingFilterChange,
+  onReviewSortChange,
+  onLoadMoreReviews,
   myReview,
   user,
   locale,
@@ -112,8 +134,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                     myReview.moderationStatus === 'rejected'
                       ? 'text-red-700'
                       : myReview.moderationStatus === 'pending'
-                      ? 'text-amber-700'
-                      : 'text-emerald-700'
+                        ? 'text-amber-700'
+                        : 'text-emerald-700'
                   }`}
                 >
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -121,8 +143,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                     {myReview.moderationStatus === 'rejected'
                       ? t.myReviewRejected
                       : myReview.moderationStatus === 'pending'
-                      ? t.myReviewPending
-                      : t.myReviewSubmitted}
+                        ? t.myReviewPending
+                        : t.myReviewSubmitted}
                   </span>
                 </div>
                 <StarRatingDisplay rating={myReview.rating} locale={locale} size="md" />
@@ -201,7 +223,10 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
               </div>
 
               <div>
-                <label htmlFor="review-title" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="review-title"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {t.reviewTitleOptional}
                 </label>
                 <input
@@ -209,13 +234,20 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                   type="text"
                   value={reviewTitle}
                   onChange={(e) => setReviewTitle(e.target.value)}
-                  placeholder={isEn ? 'e.g. Fast performance for coding' : 'مثلاً: عملکرد بی‌نقص برای برنامه‌نویسی'}
+                  placeholder={
+                    isEn
+                      ? 'e.g. Fast performance for coding'
+                      : 'مثلاً: عملکرد بی‌نقص برای برنامه‌نویسی'
+                  }
                   className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg"
                 />
               </div>
 
               <div>
-                <label htmlFor="review-comment" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="review-comment"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {t.reviewCommentLabel}
                 </label>
                 <textarea
@@ -347,8 +379,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                 {submittingReview
                   ? t.submittingReview
                   : editingMyReview
-                  ? t.saveReviewChanges
-                  : t.submitReviewBtn}
+                    ? t.saveReviewChanges
+                    : t.submitReviewBtn}
               </button>
             </form>
           )}
@@ -356,61 +388,148 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
 
         {/* Reviews Feed */}
         <div className="lg:col-span-7 space-y-4">
-          {reviews.length === 0 ? (
+          {/* Rating filter & sorting bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label={isEn ? 'Filter reviews by rating' : 'فیلتر بر اساس امتیاز'}
+            >
+              <button
+                type="button"
+                onClick={() => onReviewRatingFilterChange(null)}
+                aria-pressed={reviewRatingFilter === null}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  reviewRatingFilter === null
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                }`}
+              >
+                {isEn ? 'All' : 'همه'} ({formatNumber(product.reviewCount, locale)})
+              </button>
+              {[5, 4, 3, 2, 1].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => onReviewRatingFilterChange(star)}
+                  aria-pressed={reviewRatingFilter === star}
+                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors tabular-nums ${
+                    reviewRatingFilter === star
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                >
+                  {formatNumber(star, locale)}★
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-slate-500 tabular-nums">
+                {isEn
+                  ? `${reviews.length} of ${reviewsTotal}`
+                  : `نمایش ${formatNumber(reviews.length, locale)} از ${formatNumber(reviewsTotal, locale)}`}
+              </span>
+              <select
+                aria-label={isEn ? 'Sort reviews' : 'مرتب‌سازی دیدگاه‌ها'}
+                value={reviewSort}
+                onChange={(e) => onReviewSortChange(e.target.value as AdminReviewSortOption)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-800"
+              >
+                <option value="newest">{isEn ? 'Newest first' : 'جدیدترین'}</option>
+                <option value="rating_desc">{isEn ? 'Highest rating' : 'بیشترین امتیاز'}</option>
+                <option value="rating_asc">{isEn ? 'Lowest rating' : 'کمترین امتیاز'}</option>
+                <option value="oldest">{isEn ? 'Oldest first' : 'قدیمی‌ترین'}</option>
+              </select>
+            </div>
+          </div>
+
+          {loadingReviews && reviews.length === 0 ? (
+            <div className="border border-slate-200 rounded-xl p-10 text-center text-xs text-slate-500">
+              {isEn ? 'Loading reviews...' : 'در حال دریافت دیدگاه‌ها...'}
+            </div>
+          ) : reviews.length === 0 ? (
             <div className="border border-dashed border-slate-200 rounded-xl p-10 text-center space-y-2">
-              <p className="text-sm font-semibold text-slate-800">{t.noReviewsYet}</p>
+              <p className="text-sm font-semibold text-slate-800">
+                {reviewRatingFilter !== null
+                  ? isEn
+                    ? `No ${reviewRatingFilter}-star reviews yet`
+                    : `دیدگاهی با امتیاز ${formatNumber(reviewRatingFilter, locale)} ستاره ثبت نشده است`
+                  : t.noReviewsYet}
+              </p>
               <p className="text-xs text-slate-500">{t.beFirstReview}</p>
             </div>
           ) : (
-            reviews.map((rev) => (
-              <article key={rev.id} className="border border-slate-200 rounded-xl p-5 space-y-3">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">
-                      {rev.title || (isEn ? 'Customer Review' : 'دیدگاه کاربر')}
-                    </h4>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {rev.authorName} · {formatDate(rev.createdAt, locale)}
+            <>
+              {reviews.map((rev) => (
+                <article key={rev.id} className="border border-slate-200 rounded-xl p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h4 className="text-sm font-bold text-slate-900">
+                        {rev.title || (isEn ? 'Customer Review' : 'دیدگاه کاربر')}
+                      </h4>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {rev.authorName} · {formatDate(rev.createdAt, locale)}
+                      </div>
                     </div>
+                    <StarRatingDisplay rating={rev.rating} locale={locale} size="md" />
                   </div>
-                  <StarRatingDisplay rating={rev.rating} locale={locale} size="md" />
+
+                  <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
+
+                  {(rev.pros.length > 0 || rev.cons.length > 0) && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 text-xs">
+                      {rev.pros.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="font-bold text-emerald-700">{t.pros}</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {rev.pros.map((p) => (
+                              <li key={p} className="flex items-center gap-1.5">
+                                <PlusCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>{p}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {rev.cons.length > 0 && (
+                        <div className="space-y-1.5">
+                          <div className="font-bold text-red-700">{t.cons}</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {rev.cons.map((c) => (
+                              <li key={c} className="flex items-center gap-1.5">
+                                <MinusCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                                <span>{c}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+
+              {hasMoreReviews && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    disabled={loadingReviews}
+                    onClick={onLoadMoreReviews}
+                    className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {loadingReviews
+                      ? isEn
+                        ? 'Loading...'
+                        : 'در حال بارگذاری...'
+                      : isEn
+                        ? `Load more reviews (${reviewsTotal - reviews.length} remaining)`
+                        : `مشاهده نظرات بیشتر (${formatNumber(reviewsTotal - reviews.length, locale)} نظر دیگر)`}
+                  </button>
                 </div>
-
-                <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
-
-                {(rev.pros.length > 0 || rev.cons.length > 0) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 text-xs">
-                    {rev.pros.length > 0 && (
-                      <div className="space-y-1.5">
-                        <div className="font-bold text-emerald-700">{t.pros}</div>
-                        <ul className="space-y-1 text-slate-700">
-                          {rev.pros.map((p) => (
-                            <li key={p} className="flex items-center gap-1.5">
-                              <PlusCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                              <span>{p}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {rev.cons.length > 0 && (
-                      <div className="space-y-1.5">
-                        <div className="font-bold text-red-700">{t.cons}</div>
-                        <ul className="space-y-1 text-slate-700">
-                          {rev.cons.map((c) => (
-                            <li key={c} className="flex items-center gap-1.5">
-                              <MinusCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-                              <span>{c}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </article>
-            ))
+              )}
+            </>
           )}
         </div>
       </div>

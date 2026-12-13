@@ -8,6 +8,7 @@ import {
   ClipboardList,
   History,
   PackageCheck,
+  RotateCcw,
   Search,
   Warehouse,
 } from 'lucide-react';
@@ -32,21 +33,35 @@ import type {
   PaginatedResult,
 } from '../shared/types';
 
+const AdminReturnsSection = React.lazy(() =>
+  import('./admin/AdminReturnsSection').then((module) => ({
+    default: module.AdminReturnsSection,
+  }))
+);
+
 export const WarehousePanel: React.FC = () => {
   const { refreshProducts } = useCatalogStore();
   const { categories } = useTaxonomyStore();
   const { locale, navigate, showToast } = useUiStore();
 
-  const [tab, setTab] = useState<'inventory' | 'orders' | 'logs'>('inventory');
+  const [tab, setTab] = useState<'inventory' | 'orders' | 'returns' | 'logs'>('inventory');
   const [loading, setLoading] = useState(true);
   const [stats, setStats] = useState<WarehouseOverviewStats | null>(null);
   const [productsPage, setProductsPage] = useState(1);
   const [ordersPage, setOrdersPage] = useState(1);
   const [productsPageData, setProductsPageData] = useState<PaginatedResult<Product>>({
-    items: [], total: 0, page: 1, pageSize: 12, totalPages: 1,
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 12,
+    totalPages: 1,
   });
   const [ordersPageData, setOrdersPageData] = useState<PaginatedResult<Order>>({
-    items: [], total: 0, page: 1, pageSize: 10, totalPages: 1,
+    items: [],
+    total: 0,
+    page: 1,
+    pageSize: 10,
+    totalPages: 1,
   });
   const products = productsPageData.items;
   const orders = ordersPageData.items;
@@ -215,6 +230,16 @@ export const WarehousePanel: React.FC = () => {
           </button>
           <button
             type="button"
+            onClick={() => setTab('returns')}
+            className={`px-3.5 py-2 text-xs font-semibold rounded-md inline-flex items-center gap-1.5 whitespace-nowrap ${
+              tab === 'returns' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
+            }`}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>مرجوعی و گارانتی</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('logs')}
             className={`px-3.5 py-2 text-xs font-semibold rounded-md inline-flex items-center gap-1.5 whitespace-nowrap ${
               tab === 'logs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
@@ -338,8 +363,8 @@ export const WarehousePanel: React.FC = () => {
                             st === 'out_of_stock'
                               ? 'text-red-600'
                               : st === 'low_stock'
-                              ? 'text-amber-700'
-                              : 'text-emerald-700'
+                                ? 'text-amber-700'
+                                : 'text-emerald-700'
                           }`}
                         >
                           {formatNumber(p.stock, locale)} عدد
@@ -393,13 +418,34 @@ export const WarehousePanel: React.FC = () => {
             </table>
           </div>
           {productsPageData.totalPages > 1 && (
-            <nav aria-label="صفحه‌بندی موجودی انبار" className="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3">
+            <nav
+              aria-label="صفحه‌بندی موجودی انبار"
+              className="flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-3"
+            >
               <span className="text-xs text-slate-500 tabular-nums">
-                صفحه {formatNumber(productsPageData.page, locale)} از {formatNumber(productsPageData.totalPages, locale)} · {formatNumber(productsPageData.total, locale)} کالا
+                صفحه {formatNumber(productsPageData.page, locale)} از{' '}
+                {formatNumber(productsPageData.totalPages, locale)} ·{' '}
+                {formatNumber(productsPageData.total, locale)} کالا
               </span>
               <div className="flex gap-2">
-                <button type="button" disabled={productsPageData.page <= 1} onClick={() => setProductsPage((page) => Math.max(1, page - 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">قبلی</button>
-                <button type="button" disabled={productsPageData.page >= productsPageData.totalPages} onClick={() => setProductsPage((page) => Math.min(productsPageData.totalPages, page + 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">بعدی</button>
+                <button
+                  type="button"
+                  disabled={productsPageData.page <= 1}
+                  onClick={() => setProductsPage((page) => Math.max(1, page - 1))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40"
+                >
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={productsPageData.page >= productsPageData.totalPages}
+                  onClick={() =>
+                    setProductsPage((page) => Math.min(productsPageData.totalPages, page + 1))
+                  }
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40"
+                >
+                  بعدی
+                </button>
               </div>
             </nav>
           )}
@@ -441,7 +487,9 @@ export const WarehousePanel: React.FC = () => {
                   </div>
 
                   <div className="md:col-span-4">
-                    <label className="block text-[11px] text-slate-500 mb-1">کد رهگیری مرسوله</label>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      کد رهگیری مرسوله
+                    </label>
                     <input
                       type="text"
                       dir="ltr"
@@ -455,7 +503,9 @@ export const WarehousePanel: React.FC = () => {
                   </div>
 
                   <div className="md:col-span-3">
-                    <label className="block text-[11px] text-slate-500 mb-1">وضعیت آماده‌سازی</label>
+                    <label className="block text-[11px] text-slate-500 mb-1">
+                      وضعیت آماده‌سازی
+                    </label>
                     <select
                       value={order.status}
                       onChange={(e) =>
@@ -477,17 +527,52 @@ export const WarehousePanel: React.FC = () => {
             ))
           )}
           {ordersPageData.totalPages > 1 && (
-            <nav aria-label="صفحه‌بندی سفارش‌های انبار" className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3">
+            <nav
+              aria-label="صفحه‌بندی سفارش‌های انبار"
+              className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3"
+            >
               <span className="text-xs text-slate-500 tabular-nums">
-                صفحه {formatNumber(ordersPageData.page, locale)} از {formatNumber(ordersPageData.totalPages, locale)} · {formatNumber(ordersPageData.total, locale)} سفارش
+                صفحه {formatNumber(ordersPageData.page, locale)} از{' '}
+                {formatNumber(ordersPageData.totalPages, locale)} ·{' '}
+                {formatNumber(ordersPageData.total, locale)} سفارش
               </span>
               <div className="flex gap-2">
-                <button type="button" disabled={ordersPageData.page <= 1} onClick={() => setOrdersPage((page) => Math.max(1, page - 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">قبلی</button>
-                <button type="button" disabled={ordersPageData.page >= ordersPageData.totalPages} onClick={() => setOrdersPage((page) => Math.min(ordersPageData.totalPages, page + 1))} className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40">بعدی</button>
+                <button
+                  type="button"
+                  disabled={ordersPageData.page <= 1}
+                  onClick={() => setOrdersPage((page) => Math.max(1, page - 1))}
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40"
+                >
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={ordersPageData.page >= ordersPageData.totalPages}
+                  onClick={() =>
+                    setOrdersPage((page) => Math.min(ordersPageData.totalPages, page + 1))
+                  }
+                  className="px-3 py-2 rounded-lg border border-slate-200 text-xs disabled:opacity-40"
+                >
+                  بعدی
+                </button>
               </div>
             </nav>
           )}
         </section>
+      ) : tab === 'returns' ? (
+        <React.Suspense
+          fallback={
+            <div className="h-64 bg-white border border-slate-200 rounded-2xl animate-pulse" />
+          }
+        >
+          <AdminReturnsSection
+            locale={locale}
+            showToast={showToast}
+            onDataUpdated={() => {
+              void Promise.all([loadWarehouseData(), refreshProducts()]);
+            }}
+          />
+        </React.Suspense>
       ) : (
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
@@ -519,9 +604,7 @@ export const WarehousePanel: React.FC = () => {
                         <div className="font-semibold text-slate-900 text-xs">
                           {log.productTitle}
                         </div>
-                        <div className="font-mono text-[11px] text-slate-400">
-                          {log.productSku}
-                        </div>
+                        <div className="font-mono text-[11px] text-slate-400">{log.productSku}</div>
                       </td>
                       <td className="py-3 px-4 text-xs text-slate-700">
                         {log.actorName} ({ROLE_LABELS[log.actorRole]})
@@ -564,7 +647,10 @@ export const WarehousePanel: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="inv-stock" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="inv-stock"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   موجودی جدید
                 </label>
                 <input
@@ -578,7 +664,10 @@ export const WarehousePanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="inv-thresh" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="inv-thresh"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   آستانه هشدار کم‌موجودی
                 </label>
                 <input
@@ -608,7 +697,10 @@ export const WarehousePanel: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="inv-reason" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="inv-reason"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 علت تغییر / شماره رسید انبار
               </label>
               <input

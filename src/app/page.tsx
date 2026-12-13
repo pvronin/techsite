@@ -7,6 +7,7 @@ import {
   getPublicBootstrapData,
 } from '../../server/services/storefront-data';
 import { HomeView } from '../components/HomeView';
+import { HomeLogisticsSectionServer } from '../components/home/HomeLogisticsSectionServer';
 
 export const revalidate = 60;
 
@@ -20,9 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
+    alternates: {
+      canonical: '/',
+    },
     openGraph: {
       title,
       description,
+      url: '/',
       images: ['/assets/images/hero_campaign_flagships_1796999444243.jpg'],
     },
   };
@@ -32,6 +37,7 @@ export default function HomePage() {
   const { settings, campaigns } = getPublicBootstrapData();
   const homepageData = getHomepageData();
   const initialCampaignProducts = getLiveHomepageCampaignProducts(campaigns);
+  const defaultLocale = settings.defaultLocale || 'fa';
   const origin = getPublicOrigin();
 
   const siteJsonLd = {
@@ -58,6 +64,7 @@ export default function HomePage() {
       <HomeView
         initialHomepageData={homepageData}
         initialCampaignProducts={initialCampaignProducts}
+        logisticsSlot={<HomeLogisticsSectionServer locale={defaultLocale} />}
       />
     </>
   );

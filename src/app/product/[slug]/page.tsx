@@ -7,9 +7,11 @@ import {
   getPublicBootstrapData,
 } from '../../../../server/services/storefront-data';
 import { getEffectivePrice } from '../../../shared/catalog';
-import { getCategoryLabel } from '../../../shared/i18n';
+import { getCategoryLabel, TRANSLATIONS } from '../../../shared/i18n';
 import { routeToPath } from '../../../shared/routing';
 import { ProductDetailView } from '../../../components/ProductDetailView';
+import { ProductBreadcrumbServer } from '../../../components/product/ProductBreadcrumbServer';
+import { ProductSpecsServer } from '../../../components/product/ProductSpecsServer';
 
 export const revalidate = 60;
 
@@ -32,23 +34,24 @@ export async function generateMetadata({
   const title = `${product.title} | ${siteName}`;
   const description = product.subtitle || product.description.slice(0, 155);
   const firstImg = product.images[0] || product.imageUrl;
+  const canonicalPath = routeToPath({ view: 'product', slugOrId: product.slug });
 
   return {
     title,
     description,
+    alternates: {
+      canonical: canonicalPath,
+    },
     openGraph: {
       title,
       description,
+      url: canonicalPath,
       images: firstImg ? [firstImg] : undefined,
     },
   };
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
   const detail = getProductDetailData(decodedSlug);
@@ -57,9 +60,10 @@ export default async function ProductPage({
     notFound();
   }
 
-  const { product, reviews } = detail;
+  const { product, reviews, reviewsPage } = detail;
   const { categories, settings } = getPublicBootstrapData();
   const defaultLocale = settings.defaultLocale || 'fa';
+  const dict = TRANSLATIONS[defaultLocale] || TRANSLATIONS.fa;
   const origin = getPublicOrigin();
   const effectivePrice = getEffectivePrice(product);
   const gallery = product.images.length > 0 ? product.images : [product.imageUrl];
@@ -138,6 +142,24 @@ export default async function ProductPage({
         slugOrId={decodedSlug}
         initialProduct={product}
         initialReviews={reviews}
+        initialReviewsPage={reviewsPage}
+        breadcrumbSlot={
+          <ProductBreadcrumbServer
+            productTitle={product.title}
+            productSku={product.sku}
+            categorySlug={product.category}
+            categoryName={categoryLabel}
+            homeLabel={dict.navHome}
+            shopLabel={dict.navStore}
+          />
+        }
+        specsSlot={
+          <ProductSpecsServer
+            product={product}
+            locale={defaultLocale}
+            specsHeading={defaultLocale === 'en' ? 'Technical Specifications' : 'مشخصات فنی تخصصی'}
+          />
+        }
       />
     </>
   );

@@ -66,9 +66,8 @@ export class SqliteUserRepository {
   constructor(private readonly db: DatabaseSync) {}
 
   findById(id: number): UserRecord | null {
-    const row = this.db
-      .prepare('SELECT * FROM users WHERE id = ? LIMIT 1')
-      .get(id) as unknown as RawUserRow | undefined;
+    const row = this.db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').get(id) as unknown as
+      RawUserRow | undefined;
     return row ? mapRow(row) : null;
   }
 
@@ -103,9 +102,9 @@ export class SqliteUserRepository {
   }
 
   countAdmins(): number {
-    const row = this.db
-      .prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'")
-      .get() as { cnt: number };
+    const row = this.db.prepare("SELECT COUNT(*) as cnt FROM users WHERE role = 'admin'").get() as {
+      cnt: number;
+    };
     return row.cnt;
   }
 
@@ -290,7 +289,8 @@ export class SqliteUserRepository {
     const nextRole = updates.role ?? existing.role;
     const nextActive =
       updates.isActive !== undefined ? (updates.isActive ? 1 : 0) : existing.isActive ? 1 : 0;
-    const nextFullName = updates.fullName !== undefined ? updates.fullName.trim() : existing.fullName;
+    const nextFullName =
+      updates.fullName !== undefined ? updates.fullName.trim() : existing.fullName;
 
     this.db
       .prepare('UPDATE users SET role = ?, is_active = ?, full_name = ? WHERE id = ?')
@@ -301,7 +301,9 @@ export class SqliteUserRepository {
   }
 
   updatePasswordHash(id: number, passwordHash: string): boolean {
-    const res = this.db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+    const res = this.db
+      .prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+      .run(passwordHash, id);
     return res.changes > 0;
   }
 }

@@ -37,7 +37,9 @@ export function parseCapacityGb(raw?: string): number | null {
   return null;
 }
 
-export function parseBatteryComparable(raw?: string): { value: number; unit: 'mah' | 'wh' | 'hr' } | null {
+export function parseBatteryComparable(
+  raw?: string
+): { value: number; unit: 'mah' | 'wh' | 'hr' } | null {
   if (!raw) return null;
   const ascii = toAsciiDigits(raw).toUpperCase();
   const mah = /(\d+(?:\.\d+)?)\s*MAH/i.exec(ascii);
@@ -74,11 +76,7 @@ export function parseWarrantyMonths(raw?: string): number | null {
   return null;
 }
 
-function compareNumeric(
-  a: number | null,
-  b: number | null,
-  higherWins: boolean
-): CompareWinner {
+function compareNumeric(a: number | null, b: number | null, higherWins: boolean): CompareWinner {
   if (a === null || b === null || !Number.isFinite(a) || !Number.isFinite(b)) {
     return 'none';
   }

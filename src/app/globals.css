@@ -1,8 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --font-sans: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
@@ -20,7 +20,7 @@
   }
 
   html {
-    font-family: "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+    font-family: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
     scroll-behavior: smooth;
     background: var(--avatech-surface-subtle);
     color: var(--avatech-text);
@@ -31,11 +31,11 @@
   }
 
   button:disabled,
-  [aria-disabled="true"] {
+  [aria-disabled='true'] {
     cursor: not-allowed;
   }
 
-  :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+  :where(a, button, input, select, textarea, [role='button'], [tabindex]):focus-visible {
     outline: 2px solid var(--avatech-brand);
     outline-offset: 2px;
   }
@@ -58,7 +58,9 @@
   html {
     scroll-behavior: auto !important;
   }
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

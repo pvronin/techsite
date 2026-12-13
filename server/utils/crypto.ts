@@ -61,7 +61,9 @@ export function verifySessionToken(token: string): SessionTokenPayload | null {
   if (!crypto.timingSafeEqual(actualBuf, expectedBuf)) return null;
 
   try {
-    const parsed = JSON.parse(Buffer.from(encodedPayload, 'base64url').toString('utf8')) as SessionTokenPayload;
+    const parsed = JSON.parse(
+      Buffer.from(encodedPayload, 'base64url').toString('utf8')
+    ) as SessionTokenPayload;
     if (!parsed || typeof parsed.sub !== 'number' || typeof parsed.exp !== 'number') {
       return null;
     }

@@ -18,9 +18,10 @@ export async function GET(request: Request) {
   const reqUrl = new URL(request.url);
   const xfHost = request.headers.get('x-forwarded-host') || request.headers.get('host');
   const xfProto = request.headers.get('x-forwarded-proto') || reqUrl.protocol.replace(':', '');
-  const baseUrl = (
-    ENV.APP_URL || (xfHost ? `${xfProto}://${xfHost}` : reqUrl.origin)
-  ).replace(/\/+$/, '');
+  const baseUrl = (ENV.APP_URL || (xfHost ? `${xfProto}://${xfHost}` : reqUrl.origin)).replace(
+    /\/+$/,
+    ''
+  );
 
   const { categories, products } = getSitemapData();
 
@@ -50,12 +51,10 @@ export async function GET(request: Request) {
     loc: `${baseUrl}/product/${encodeURIComponent(p.slug)}`,
     priority: '0.9',
     lastmod: p.updatedAt.slice(0, 10),
-    images: (p.images.length > 0 ? p.images : [p.imageUrl])
-      .filter(Boolean)
-      .map((img) => ({
-        loc: img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`,
-        title: p.title,
-      })),
+    images: (p.images.length > 0 ? p.images : [p.imageUrl]).filter(Boolean).map((img) => ({
+      loc: img.startsWith('http') ? img : `${baseUrl}${img.startsWith('/') ? '' : '/'}${img}`,
+      title: p.title,
+    })),
   }));
 
   const xmlItems = [...staticUrls, ...catUrls, ...prodUrls]

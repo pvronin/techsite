@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { compareTwoProducts, parseCapacityGb, parseRefreshHz, parseWarrantyMonths } from './compare';
+import {
+  compareTwoProducts,
+  parseCapacityGb,
+  parseRefreshHz,
+  parseWarrantyMonths,
+} from './compare';
 import type { Product } from './types';
 
 function makeProduct(partial: Partial<Product>): Product {

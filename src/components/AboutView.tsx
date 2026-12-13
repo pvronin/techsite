@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { ArrowLeft, CheckCircle2, Cpu, ShieldCheck, Truck, Warehouse } from 'lucide-react';
 import { useUiStore } from '../context/StoreContext';
 import { routeToPath } from '../shared/routing';
-import { SeoHead } from './SeoHead';
 
 export const AboutView: React.FC = () => {
   const { settings, navigate } = useUiStore();
@@ -13,12 +12,6 @@ export const AboutView: React.FC = () => {
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-12">
-      <SeoHead
-        title={`درباره ما و استانداردهای کیفیت | ${siteName}`}
-        description={`آشنایی با ماموریت ${siteName} در تامین تخصصی لپ‌تاپ، موبایل و تجهیزات جانبی، سیستم کدگذاری انبار و تضمین اصالت کالا.`}
-        canonicalPath="/about"
-      />
-
       <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-4">
           <p className="text-xs font-semibold text-blue-700">درباره فروشگاه تخصصی {siteName}</p>

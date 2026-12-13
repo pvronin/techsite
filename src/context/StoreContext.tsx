@@ -1,6 +1,14 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { api } from '../services/api';
 import { DEFAULT_STORE_SETTINGS } from '../shared/catalog';
@@ -81,8 +89,7 @@ interface StoreContextValue {
 
 type CatalogStoreValue = Pick<
   StoreContextValue,
-  | 'products' | 'campaigns' | 'banners' | 'productsLoading'
-  | 'refreshProducts' | 'refreshBanners'
+  'products' | 'campaigns' | 'banners' | 'productsLoading' | 'refreshProducts' | 'refreshBanners'
 >;
 type TaxonomyStoreValue = Pick<
   StoreContextValue,
@@ -90,23 +97,56 @@ type TaxonomyStoreValue = Pick<
 >;
 type AuthStoreValue = Pick<
   StoreContextValue,
-  | 'user' | 'authLoading' | 'hasAdmin' | 'bookmarkIds' | 'addresses' | 'stockAlerts'
-  | 'supportTickets' | 'unreadSupportCount' | 'refreshAuth' | 'refreshAddresses'
-  | 'setAddressesLocal' | 'refreshAlerts' | 'refreshSupportTickets' | 'markSupportRead'
-  | 'toggleStockAlert' | 'markAlertsRead' | 'setAuthenticatedUser' | 'updateUserLocal'
-  | 'logout' | 'toggleBookmark'
+  | 'user'
+  | 'authLoading'
+  | 'hasAdmin'
+  | 'bookmarkIds'
+  | 'addresses'
+  | 'stockAlerts'
+  | 'supportTickets'
+  | 'unreadSupportCount'
+  | 'refreshAuth'
+  | 'refreshAddresses'
+  | 'setAddressesLocal'
+  | 'refreshAlerts'
+  | 'refreshSupportTickets'
+  | 'markSupportRead'
+  | 'toggleStockAlert'
+  | 'markAlertsRead'
+  | 'setAuthenticatedUser'
+  | 'updateUserLocal'
+  | 'logout'
+  | 'toggleBookmark'
 >;
 type CartStoreValue = Pick<
   StoreContextValue,
-  | 'compareIds' | 'cart' | 'cartOpen' | 'setCartOpen' | 'toggleCompare'
-  | 'setCompareSlot' | 'clearCompare' | 'addToCart' | 'updateCartQuantity'
-  | 'removeFromCart' | 'clearCart'
+  | 'compareIds'
+  | 'cart'
+  | 'cartOpen'
+  | 'setCartOpen'
+  | 'toggleCompare'
+  | 'setCompareSlot'
+  | 'clearCompare'
+  | 'addToCart'
+  | 'updateCartQuantity'
+  | 'removeFromCart'
+  | 'clearCart'
 >;
 type UiStoreValue = Pick<
   StoreContextValue,
-  | 'settings' | 'locale' | 't' | 'route' | 'authModalOpen' | 'authModalTab'
-  | 'toastMessage' | 'setLocale' | 'navigate' | 'refreshSettings' | 'openAuthModal'
-  | 'closeAuthModal' | 'showToast'
+  | 'settings'
+  | 'locale'
+  | 't'
+  | 'route'
+  | 'authModalOpen'
+  | 'authModalTab'
+  | 'toastMessage'
+  | 'setLocale'
+  | 'navigate'
+  | 'refreshSettings'
+  | 'openAuthModal'
+  | 'closeAuthModal'
+  | 'showToast'
 >;
 
 const CatalogContext = createContext<CatalogStoreValue | null>(null);
@@ -261,12 +301,9 @@ export const StoreProvider: React.FC<{
     }
   }, [locale, storageHydrated]);
 
-  const showToast = useCallback(
-    (text: string, type: 'success' | 'error' | 'info' = 'info') => {
-      setToastMessage({ id: Date.now(), text, type });
-    },
-    []
-  );
+  const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setToastMessage({ id: Date.now(), text, type });
+  }, []);
 
   const localeRef = useRef<LocaleCode>(locale);
   useEffect(() => {
@@ -348,9 +385,7 @@ export const StoreProvider: React.FC<{
       setAddresses(addrRes.addresses);
       setStockAlerts(alertRes.alerts);
       setSupportTickets(supportRes.tickets);
-      const unreadRestocked = alertRes.alerts.filter(
-        (a) => a.status === 'notified' && !a.isRead
-      );
+      const unreadRestocked = alertRes.alerts.filter((a) => a.status === 'notified' && !a.isRead);
       if (unreadRestocked.length > 0) {
         showToastRef.current(
           localeRef.current === 'en'
@@ -478,7 +513,10 @@ export const StoreProvider: React.FC<{
       setStockAlerts([]);
       setSupportTickets([]);
       navigate({ view: 'home' });
-      showToast(locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید', 'info');
+      showToast(
+        locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید',
+        'info'
+      );
     }
   }, [navigate, showToast, locale]);
 
@@ -497,9 +535,7 @@ export const StoreProvider: React.FC<{
       }
       const exists = bookmarkIds.includes(productId);
       try {
-        const res = exists
-          ? await api.removeBookmark(productId)
-          : await api.addBookmark(productId);
+        const res = exists ? await api.removeBookmark(productId) : await api.addBookmark(productId);
         setBookmarkIds(res.productIds);
         showToast(
           res.bookmarked
@@ -507,8 +543,8 @@ export const StoreProvider: React.FC<{
               ? 'Added to bookmarks'
               : 'محصول به لیست علاقه‌مندی‌ها اضافه شد'
             : locale === 'en'
-            ? 'Removed from bookmarks'
-            : 'محصول از علاقه‌مندی‌ها حذف شد',
+              ? 'Removed from bookmarks'
+              : 'محصول از علاقه‌مندی‌ها حذف شد',
           'success'
         );
       } catch (err) {
@@ -545,8 +581,8 @@ export const StoreProvider: React.FC<{
               ? 'Subscribed! We will alert you here as soon as stock arrives.'
               : 'ثبت شد! به‌محض شارژ موجودی این کالا، در حساب کاربری به شما اطلاع می‌دهیم.'
             : locale === 'en'
-            ? 'Back-in-stock alert removed'
-            : 'درخواست اطلاع‌رسانی موجودی لغو شد',
+              ? 'Back-in-stock alert removed'
+              : 'درخواست اطلاع‌رسانی موجودی لغو شد',
           res.subscribed ? 'success' : 'info'
         );
       } catch (err) {
@@ -674,41 +710,135 @@ export const StoreProvider: React.FC<{
 
   const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
 
-  const catalogValue = useMemo<CatalogStoreValue>(() => ({
-    products, campaigns, banners, productsLoading, refreshProducts, refreshBanners,
-  }), [products, campaigns, banners, productsLoading, refreshProducts, refreshBanners]);
+  const catalogValue = useMemo<CatalogStoreValue>(
+    () => ({
+      products,
+      campaigns,
+      banners,
+      productsLoading,
+      refreshProducts,
+      refreshBanners,
+    }),
+    [products, campaigns, banners, productsLoading, refreshProducts, refreshBanners]
+  );
 
-  const taxonomyValue = useMemo<TaxonomyStoreValue>(() => ({
-    categories, brandsList, specOptions, facets,
-  }), [categories, brandsList, specOptions, facets]);
+  const taxonomyValue = useMemo<TaxonomyStoreValue>(
+    () => ({
+      categories,
+      brandsList,
+      specOptions,
+      facets,
+    }),
+    [categories, brandsList, specOptions, facets]
+  );
 
-  const authValue = useMemo<AuthStoreValue>(() => ({
-    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
-    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
-    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
-    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
-  }), [
-    user, authLoading, hasAdmin, bookmarkIds, addresses, stockAlerts, supportTickets,
-    unreadSupportCount, refreshAuth, refreshAddresses, setAddressesLocal, refreshAlerts,
-    refreshSupportTickets, markSupportRead, toggleStockAlert, markAlertsRead,
-    setAuthenticatedUser, updateUserLocal, logout, toggleBookmark,
-  ]);
+  const authValue = useMemo<AuthStoreValue>(
+    () => ({
+      user,
+      authLoading,
+      hasAdmin,
+      bookmarkIds,
+      addresses,
+      stockAlerts,
+      supportTickets,
+      unreadSupportCount,
+      refreshAuth,
+      refreshAddresses,
+      setAddressesLocal,
+      refreshAlerts,
+      refreshSupportTickets,
+      markSupportRead,
+      toggleStockAlert,
+      markAlertsRead,
+      setAuthenticatedUser,
+      updateUserLocal,
+      logout,
+      toggleBookmark,
+    }),
+    [
+      user,
+      authLoading,
+      hasAdmin,
+      bookmarkIds,
+      addresses,
+      stockAlerts,
+      supportTickets,
+      unreadSupportCount,
+      refreshAuth,
+      refreshAddresses,
+      setAddressesLocal,
+      refreshAlerts,
+      refreshSupportTickets,
+      markSupportRead,
+      toggleStockAlert,
+      markAlertsRead,
+      setAuthenticatedUser,
+      updateUserLocal,
+      logout,
+      toggleBookmark,
+    ]
+  );
 
-  const cartValue = useMemo<CartStoreValue>(() => ({
-    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
-    addToCart, updateCartQuantity, removeFromCart, clearCart,
-  }), [
-    compareIds, cart, cartOpen, setCartOpen, toggleCompare, setCompareSlot, clearCompare,
-    addToCart, updateCartQuantity, removeFromCart, clearCart,
-  ]);
+  const cartValue = useMemo<CartStoreValue>(
+    () => ({
+      compareIds,
+      cart,
+      cartOpen,
+      setCartOpen,
+      toggleCompare,
+      setCompareSlot,
+      clearCompare,
+      addToCart,
+      updateCartQuantity,
+      removeFromCart,
+      clearCart,
+    }),
+    [
+      compareIds,
+      cart,
+      cartOpen,
+      setCartOpen,
+      toggleCompare,
+      setCompareSlot,
+      clearCompare,
+      addToCart,
+      updateCartQuantity,
+      removeFromCart,
+      clearCart,
+    ]
+  );
 
-  const uiValue = useMemo<UiStoreValue>(() => ({
-    settings, locale, t: TRANSLATIONS[locale] || TRANSLATIONS.fa, route, authModalOpen,
-    authModalTab, toastMessage, setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
-  }), [
-    settings, locale, route, authModalOpen, authModalTab, toastMessage,
-    setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast,
-  ]);
+  const uiValue = useMemo<UiStoreValue>(
+    () => ({
+      settings,
+      locale,
+      t: TRANSLATIONS[locale] || TRANSLATIONS.fa,
+      route,
+      authModalOpen,
+      authModalTab,
+      toastMessage,
+      setLocale,
+      navigate,
+      refreshSettings,
+      openAuthModal,
+      closeAuthModal,
+      showToast,
+    }),
+    [
+      settings,
+      locale,
+      route,
+      authModalOpen,
+      authModalTab,
+      toastMessage,
+      setLocale,
+      navigate,
+      refreshSettings,
+      openAuthModal,
+      closeAuthModal,
+      showToast,
+    ]
+  );
 
   return (
     <UiContext.Provider value={uiValue}>
@@ -729,5 +859,8 @@ export function useStore(): StoreContextValue {
   const auth = useAuthStore();
   const cart = useCartStore();
   const ui = useUiStore();
-  return useMemo(() => ({ ...catalog, ...taxonomy, ...auth, ...cart, ...ui }), [catalog, taxonomy, auth, cart, ui]);
+  return useMemo(
+    () => ({ ...catalog, ...taxonomy, ...auth, ...cart, ...ui }),
+    [catalog, taxonomy, auth, cart, ui]
+  );
 }

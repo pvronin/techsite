@@ -17,11 +17,11 @@ import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { formatDate, formatNumber } from '../shared/i18n';
 import { OFFICIAL_SOCIAL_CHANNELS, PERSONAL_SUPPORT_ACCOUNTS } from '../shared/social';
-import { SeoHead } from './SeoHead';
 import { SocialPlatformIcon } from './SocialPlatformIcon';
 
 export const ContactView: React.FC = () => {
-  const { user, supportTickets, unreadSupportCount, refreshSupportTickets, markSupportRead } = useAuthStore();
+  const { user, supportTickets, unreadSupportCount, refreshSupportTickets, markSupportRead } =
+    useAuthStore();
   const { locale, settings, openAuthModal, showToast } = useUiStore();
 
   const [subject, setSubject] = useState('');
@@ -66,8 +66,8 @@ export const ContactView: React.FC = () => {
         err instanceof Error
           ? err.message
           : isEn
-          ? 'Failed to submit support message'
-          : 'خطا در ارسال پیام پشتیبانی',
+            ? 'Failed to submit support message'
+            : 'خطا در ارسال پیام پشتیبانی',
         'error'
       );
     } finally {
@@ -77,20 +77,6 @@ export const ContactView: React.FC = () => {
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <SeoHead
-        title={
-          isEn
-            ? `Contact & Support Inbox | ${siteName}`
-            : `تماس با ما و پشتیبانی حساب کاربری | ${siteName}`
-        }
-        description={
-          isEn
-            ? `Reach ${siteName} on Instagram, Telegram, and Bale or send a persistent support message from your account.`
-            : `ارتباط با ${siteName} در اینستاگرام، تلگرام و بله و ارسال پیام پشتیبانی مستقیم در حساب کاربری.`
-        }
-        canonicalPath="/contact"
-      />
-
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
           {isEn ? 'Contact & Support Center' : 'تماس با ما و مرکز پشتیبانی'}
@@ -131,8 +117,8 @@ export const ContactView: React.FC = () => {
                       ch.platform === 'instagram'
                         ? 'bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600'
                         : ch.platform === 'telegram'
-                        ? 'bg-sky-500'
-                        : 'bg-emerald-600'
+                          ? 'bg-sky-500'
+                          : 'bg-emerald-600'
                     }`}
                   >
                     <SocialPlatformIcon platform={ch.platform} className="w-4 h-4" />
@@ -210,15 +196,7 @@ export const ContactView: React.FC = () => {
                     }`}
                   >
                     <SocialPlatformIcon platform={ch.platform} className="w-3.5 h-3.5" />
-                    <span>
-                      {isTg
-                        ? isEn
-                          ? 'Telegram'
-                          : 'تلگرام'
-                        : isEn
-                        ? 'Bale'
-                        : 'بله'}
-                    </span>
+                    <span>{isTg ? (isEn ? 'Telegram' : 'تلگرام') : isEn ? 'Bale' : 'بله'}</span>
                     <ExternalLink className="w-3 h-3 opacity-85" />
                   </div>
                 </a>
@@ -258,7 +236,9 @@ export const ContactView: React.FC = () => {
             <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
               <MessageSquare className="w-4 h-4 text-blue-700" />
               <span>
-                {isEn ? 'Send Support Message (Account Only)' : 'ارسال پیام به پشتیبانی (ویژه کاربران)'}
+                {isEn
+                  ? 'Send Support Message (Account Only)'
+                  : 'ارسال پیام به پشتیبانی (ویژه کاربران)'}
               </span>
             </h2>
             <p className="text-xs text-slate-500 mt-1">
@@ -371,8 +351,8 @@ export const ContactView: React.FC = () => {
                       ? 'Sending...'
                       : 'در حال ثبت...'
                     : isEn
-                    ? 'Submit Support Ticket'
-                    : 'ثبت و ارسال پیام به پشتیبانی'}
+                      ? 'Submit Support Ticket'
+                      : 'ثبت و ارسال پیام به پشتیبانی'}
                 </span>
               </button>
             </form>
@@ -430,8 +410,8 @@ export const ContactView: React.FC = () => {
                             ? 'Answered'
                             : 'پاسخ داده‌شده'
                           : isEn
-                          ? 'Awaiting Reply'
-                          : 'در انتظار پاسخ'}
+                            ? 'Awaiting Reply'
+                            : 'در انتظار پاسخ'}
                       </span>
                     </span>
                   </div>

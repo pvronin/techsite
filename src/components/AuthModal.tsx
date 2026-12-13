@@ -4,7 +4,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, Eye, EyeOff, ShieldAlert, X } from 'lucide-react';
 import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
-import { validateNationalCode, validatePasswordStrength, validatePhone } from '../shared/validators';
+import {
+  validateNationalCode,
+  validatePasswordStrength,
+  validatePhone,
+} from '../shared/validators';
 
 export const AuthModal: React.FC = () => {
   const { hasAdmin, setAuthenticatedUser } = useAuthStore();
@@ -209,8 +213,8 @@ export const AuthModal: React.FC = () => {
             {tab === 'login'
               ? 'ورود به حساب کاربری'
               : tab === 'register'
-              ? 'ایجاد حساب کاربری'
-              : 'راه‌اندازی مدیر اصلی سایت'}
+                ? 'ایجاد حساب کاربری'
+                : 'راه‌اندازی مدیر اصلی سایت'}
           </h2>
           <button
             type="button"
@@ -280,7 +284,10 @@ export const AuthModal: React.FC = () => {
           {tab === 'login' ? (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label htmlFor="login-identifier" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label
+                  htmlFor="login-identifier"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
                   نام کاربری، ایمیل یا شماره موبایل
                 </label>
                 <input
@@ -296,7 +303,10 @@ export const AuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-semibold text-slate-700 mb-1.5"
+                >
                   رمز عبور
                 </label>
                 <div className="relative">
@@ -342,7 +352,10 @@ export const AuthModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="reg-fullname"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     نام و نام خانوادگی
                   </label>
                   <input
@@ -356,7 +369,10 @@ export const AuthModal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="reg-phone"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     {tab === 'bootstrap' ? 'شماره موبایل (اختیاری)' : 'شماره موبایل'}
                   </label>
                   <input
@@ -374,7 +390,10 @@ export const AuthModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-username" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="reg-username"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     نام کاربری (انگلیسی)
                   </label>
                   <input
@@ -389,7 +408,10 @@ export const AuthModal: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-national-code" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="reg-national-code"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     کد ملی (اختیاری)
                   </label>
                   <input
@@ -407,7 +429,10 @@ export const AuthModal: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="reg-email"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   ایمیل
                 </label>
                 <input
@@ -424,7 +449,10 @@ export const AuthModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="reg-password"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     رمز عبور
                   </label>
                   <div className="relative">
@@ -493,7 +521,9 @@ export const AuthModal: React.FC = () => {
                     passwordsMatch ? 'text-emerald-700' : 'text-red-600'
                   }`}
                 >
-                  {passwordsMatch ? 'تکرار رمز عبور با رمز اصلی یکسان است' : 'رمز عبور و تکرار آن مطابقت ندارند'}
+                  {passwordsMatch
+                    ? 'تکرار رمز عبور با رمز اصلی یکسان است'
+                    : 'رمز عبور و تکرار آن مطابقت ندارند'}
                 </p>
               )}
 
@@ -507,8 +537,8 @@ export const AuthModal: React.FC = () => {
                 {submitting
                   ? 'در حال ثبت...'
                   : tab === 'bootstrap'
-                  ? 'ایجاد حساب مدیر سایت'
-                  : 'ثبت‌نام و ورود'}
+                    ? 'ایجاد حساب مدیر سایت'
+                    : 'ثبت‌نام و ورود'}
               </button>
             </form>
           )}

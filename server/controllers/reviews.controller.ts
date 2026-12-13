@@ -26,7 +26,8 @@ export function createReviewsRouter(
     const existing = reviewRepo.findByProductAndUser(productId, req.user!.id);
     if (existing) {
       res.status(409).json({
-        error: 'شما قبلاً برای این محصول نظر و امتیاز ثبت کرده‌اید. می‌توانید نظر فعلی خود را ویرایش کنید.',
+        error:
+          'شما قبلاً برای این محصول نظر و امتیاز ثبت کرده‌اید. می‌توانید نظر فعلی خود را ویرایش کنید.',
       });
       return;
     }

@@ -1,5 +1,5 @@
 import { getServerContext } from '../db/bootstrap';
-import type { UserProfile, SortOption } from '../../src/shared/types';
+import type { AdminReviewSortOption, SortOption, UserProfile } from '../../src/shared/types';
 
 export function listStorefrontProductsFromParams(params: URLSearchParams) {
   const readArray = (key: string): string[] => {
@@ -58,10 +58,14 @@ export function listStorefrontProductsFromParams(params: URLSearchParams) {
     brandsList,
     specOptions,
     facets: {
-      brands: Array.from(new Set([...brandsList.map((brand) => brand.name), ...facets.brands])).sort(),
+      brands: Array.from(
+        new Set([...brandsList.map((brand) => brand.name), ...facets.brands])
+      ).sort(),
       ramOptions: Array.from(
         new Set([
-          ...specOptions.filter((option) => option.specType === 'ram').map((option) => option.value),
+          ...specOptions
+            .filter((option) => option.specType === 'ram')
+            .map((option) => option.value),
           ...facets.ramOptions,
         ])
       ),
@@ -114,7 +118,12 @@ export function getProductDetailApiPayload(slugOrId: string, user: UserProfile |
     return { status: 404, body: { error: 'محصول مورد نظر یافت نشد' } };
   }
 
-  const reviews = reviewRepo.listByProduct(product.id, false);
+  const reviewsPage = reviewRepo.listPaginatedByProduct(product.id, {
+    page: 1,
+    pageSize: 5,
+    sort: 'newest',
+    includeHidden: false,
+  });
   const isBookmarked = user ? bookmarkRepo.exists(user.id, product.id) : false;
   const myReview = user ? reviewRepo.findByProductAndUser(product.id, user.id) : null;
 
@@ -122,9 +131,51 @@ export function getProductDetailApiPayload(slugOrId: string, user: UserProfile |
     status: 200,
     body: {
       product,
-      reviews,
+      reviews: reviewsPage.items,
+      reviewsPage,
       isBookmarked,
       myReview,
     },
   };
+}
+
+const VALID_REVIEW_SORTS: AdminReviewSortOption[] = [
+  'newest',
+  'oldest',
+  'rating_desc',
+  'rating_asc',
+];
+
+export function getProductReviewsApiPayload(
+  slugOrId: string,
+  params: URLSearchParams,
+  user: UserProfile | null
+) {
+  const { productRepo, reviewRepo } = getServerContext();
+  const product = productRepo.findBySlugOrId(slugOrId);
+  if (!product || (!product.isActive && user?.role !== 'admin')) {
+    return { status: 404, body: { error: 'محصول مورد نظر یافت نشد' } };
+  }
+
+  const rawPage = Number(params.get('page'));
+  const rawPageSize = Number(params.get('pageSize'));
+  const rawRating = params.get('rating');
+  const parsedRating = rawRating && rawRating.trim() ? Number(rawRating) : null;
+  const requestedSort = params.get('sort') as AdminReviewSortOption | null;
+
+  const pageData = reviewRepo.listPaginatedByProduct(product.id, {
+    page: Number.isFinite(rawPage) ? rawPage : 1,
+    pageSize: Number.isFinite(rawPageSize) ? rawPageSize : 5,
+    rating:
+      parsedRating !== null &&
+      Number.isInteger(parsedRating) &&
+      parsedRating >= 1 &&
+      parsedRating <= 5
+        ? parsedRating
+        : null,
+    sort: requestedSort && VALID_REVIEW_SORTS.includes(requestedSort) ? requestedSort : 'newest',
+    includeHidden: false,
+  });
+
+  return { status: 200, body: pageData };
 }

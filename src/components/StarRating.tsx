@@ -26,8 +26,7 @@ export const StarRatingDisplay: React.FC<StarRatingDisplayProps> = ({
   const isRtl = locale !== 'en';
   const t = TRANSLATIONS[locale] || TRANSLATIONS.fa;
 
-  const iconSize =
-    size === 'lg' ? 'w-6 h-6' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
+  const iconSize = size === 'lg' ? 'w-6 h-6' : size === 'md' ? 'w-4 h-4' : 'w-3.5 h-3.5';
 
   return (
     <div
@@ -41,11 +40,7 @@ export const StarRatingDisplay: React.FC<StarRatingDisplayProps> = ({
           const gradId = `${uid}-star-${idx}`;
 
           return (
-            <svg
-              key={idx}
-              viewBox="0 0 24 24"
-              className={`${iconSize} shrink-0`}
-            >
+            <svg key={idx} viewBox="0 0 24 24" className={`${iconSize} shrink-0`}>
               <defs>
                 <linearGradient
                   id={gradId}
@@ -99,7 +94,9 @@ export const StarRatingInput: React.FC<StarRatingInputProps> = ({
       <div
         className="inline-flex items-center gap-1"
         role="group"
-        aria-label={locale === 'en' ? 'Select star rating from 0 to 5' : 'انتخاب امتیاز با ستاره از ۰ تا ۵'}
+        aria-label={
+          locale === 'en' ? 'Select star rating from 0 to 5' : 'انتخاب امتیاز با ستاره از ۰ تا ۵'
+        }
         onMouseLeave={() => setHoverValue(null)}
       >
         {[1, 2, 3, 4, 5].map((star) => {

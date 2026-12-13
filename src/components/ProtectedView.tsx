@@ -55,9 +55,7 @@ export const ProtectedView: React.FC<ProtectedViewProps> = ({
       return (
         <main className="max-w-lg mx-auto my-16 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
           <p className="text-base font-bold text-slate-900">
-            {isEn
-              ? 'Access to warehouse panel is restricted'
-              : 'دسترسی به پنل انباردار مجاز نیست'}
+            {isEn ? 'Access to warehouse panel is restricted' : 'دسترسی به پنل انباردار مجاز نیست'}
           </p>
           <button
             type="button"

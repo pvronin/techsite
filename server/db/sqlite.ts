@@ -33,7 +33,9 @@ export function getDatabase(): DatabaseSync {
 }
 
 function ensureColumn(db: DatabaseSync, table: string, column: string, definition: string): void {
-  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as unknown as Array<{ name: string }>;
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all() as unknown as Array<{
+    name: string;
+  }>;
   if (!cols.some((c) => c.name === column)) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
   }
@@ -318,6 +320,33 @@ export function initializeSchema(db: DatabaseSync): void {
       FOREIGN KEY (actor_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS return_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      request_number TEXT NOT NULL UNIQUE,
+      order_id INTEGER NOT NULL,
+      order_item_id INTEGER NOT NULL,
+      product_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      quantity INTEGER NOT NULL CHECK (quantity > 0),
+      unit_price INTEGER NOT NULL,
+      request_type TEXT NOT NULL CHECK (request_type IN ('return', 'warranty')),
+      reason_category TEXT NOT NULL CHECK (reason_category IN ('defective', 'wrong_item', 'damaged_in_transit', 'not_as_described', 'warranty_claim', 'other')),
+      preferred_resolution TEXT NOT NULL CHECK (preferred_resolution IN ('refund', 'replacement', 'repair')),
+      issue_description TEXT NOT NULL,
+      serial_number TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted', 'under_review', 'approved_pickup', 'received_inspecting', 'warranty_repairing', 'refunded', 'resolved', 'rejected', 'cancelled')),
+      warranty_status TEXT NOT NULL DEFAULT 'eligible' CHECK (warranty_status IN ('eligible', 'inspecting', 'covered', 'out_of_warranty')),
+      inspection_notes TEXT NOT NULL DEFAULT '',
+      refund_amount INTEGER NOT NULL DEFAULT 0,
+      timeline_json TEXT NOT NULL DEFAULT '[]',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+      FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE CASCADE,
+      FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_products_category ON products(category);
     CREATE INDEX IF NOT EXISTS idx_products_brand ON products(brand);
     CREATE INDEX IF NOT EXISTS idx_products_slug ON products(slug);
@@ -343,6 +372,9 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_bookmarks_user_created ON bookmarks(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id, id);
     CREATE INDEX IF NOT EXISTS idx_flash_campaign_items_product ON flash_campaign_items(product_id, campaign_id);
+    CREATE INDEX IF NOT EXISTS idx_return_requests_user ON return_requests(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_return_requests_order_item ON return_requests(order_item_id, status);
+    CREATE INDEX IF NOT EXISTS idx_return_requests_status ON return_requests(status, created_at DESC);
   `);
 
   // Safe migrations for existing databases
@@ -359,7 +391,9 @@ export function initializeSchema(db: DatabaseSync): void {
   ensureColumn(db, 'orders', 'shipping_cost', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'orders', 'customer_national_code', "TEXT NOT NULL DEFAULT ''");
 
-  const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as unknown as Array<{ name: string }>;
+  const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as unknown as Array<{
+    name: string;
+  }>;
   if (!reviewCols.some((c) => c.name === 'moderation_status')) {
     db.exec(
       "ALTER TABLE reviews ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'pending' CHECK (moderation_status IN ('pending', 'approved', 'rejected'));"

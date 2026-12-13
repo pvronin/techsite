@@ -4,6 +4,8 @@ import type {
   AdminOrdersQuery,
   AdminOverviewStats,
   AdminProductsQuery,
+  AdminReturnsQuery,
+  AdminReviewSortOption,
   AdminReviewsQuery,
   AdminSupportQuery,
   AdminUsersQuery,
@@ -20,8 +22,14 @@ import type {
   PaginatedResult,
   Product,
   ProductCategory,
+  ProductReviewsQuery,
   ProductSpecs,
   ProductSuggestion,
+  ReturnPreferredResolution,
+  ReturnReasonCategory,
+  ReturnRequest,
+  ReturnRequestStatus,
+  ReturnRequestType,
   StorefrontProductsQuery,
   Review,
   ReviewModerationStatus,
@@ -33,6 +41,7 @@ import type {
   UserAddress,
   UserProfile,
   UserRole,
+  WarrantyCoverageStatus,
   WarehouseOverviewStats,
 } from '../shared/types';
 
@@ -160,9 +169,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   setDefaultAddress: (id: number) =>
-    request<{ address: UserAddress; addresses: UserAddress[] }>(`/api/auth/addresses/${id}/default`, {
-      method: 'PATCH',
-    }),
+    request<{ address: UserAddress; addresses: UserAddress[] }>(
+      `/api/auth/addresses/${id}/default`,
+      {
+        method: 'PATCH',
+      }
+    ),
   deleteAddress: (id: number) =>
     request<{ ok: boolean; addresses: UserAddress[] }>(`/api/auth/addresses/${id}`, {
       method: 'DELETE',
@@ -269,9 +281,22 @@ export const api = {
     request<{
       product: Product;
       reviews: Review[];
+      reviewsPage?: PaginatedResult<Review>;
       isBookmarked: boolean;
       myReview: Review | null;
     }>(`/api/products/${encodeURIComponent(String(slugOrId))}`),
+  getProductReviews: (
+    slugOrId: string | number,
+    query: ProductReviewsQuery & { sort?: AdminReviewSortOption } = {}
+  ) =>
+    request<PaginatedResult<Review>>(
+      `/api/products/${encodeURIComponent(String(slugOrId))}/reviews${toQueryString({
+        page: query.page,
+        pageSize: query.pageSize,
+        rating: query.rating ?? undefined,
+        sort: query.sort,
+      })}`
+    ),
 
   // Bookmarks
   getBookmarks: () => request<{ productIds: number[]; products: Product[] }>('/api/bookmarks'),
@@ -317,9 +342,7 @@ export const api = {
 
   // Orders & Coupons
   getMyOrders: (page = 1, pageSize = 10) =>
-    request<PaginatedResult<Order>>(
-      `/api/orders/my${toQueryString({ page, pageSize })}`
-    ),
+    request<PaginatedResult<Order>>(`/api/orders/my${toQueryString({ page, pageSize })}`),
   validateCoupon: (code: string, subtotal: number) =>
     request<{
       coupon: { code: string; discountType: 'percent' | 'fixed'; discountValue: number };
@@ -346,15 +369,64 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  // Returns & Warranty
+  getMyReturns: () => request<{ requests: ReturnRequest[]; openCount: number }>('/api/returns/my'),
+  createReturnRequest: (payload: {
+    orderId: number;
+    orderItemId: number;
+    quantity: number;
+    requestType: ReturnRequestType;
+    reasonCategory: ReturnReasonCategory;
+    preferredResolution: ReturnPreferredResolution;
+    issueDescription: string;
+    serialNumber?: string;
+  }) =>
+    request<{ request: ReturnRequest }>('/api/returns', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  cancelMyReturnRequest: (id: number) =>
+    request<{ request: ReturnRequest }>(`/api/returns/${id}`, {
+      method: 'DELETE',
+    }),
+  getManageReturns: (query: AdminReturnsQuery = {}) =>
+    request<PaginatedResult<ReturnRequest> & { openCount: number }>(
+      `/api/returns${toQueryString({
+        status: query.status,
+        requestType: query.requestType,
+        warrantyStatus: query.warrantyStatus,
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+      })}`
+    ),
+  updateManageReturnRequest: (
+    id: number,
+    payload: {
+      status?: ReturnRequestStatus;
+      warrantyStatus?: WarrantyCoverageStatus;
+      inspectionNotes?: string;
+      refundAmount?: number;
+      timelineNote?: string;
+      restock?: boolean;
+    }
+  ) =>
+    request<{ request: ReturnRequest }>(`/api/returns/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
   // Warehouse Keeper
   getWarehouseOverview: () =>
     request<{ stats: WarehouseOverviewStats; logs: InventoryLog[] }>('/api/warehouse/overview'),
-  getWarehouseProducts: (query: {
-    search?: string;
-    stockFilter?: 'all' | 'low' | 'out';
-    page?: number;
-    pageSize?: number;
-  } = {}) =>
+  getWarehouseProducts: (
+    query: {
+      search?: string;
+      stockFilter?: 'all' | 'low' | 'out';
+      page?: number;
+      pageSize?: number;
+    } = {}
+  ) =>
     request<PaginatedResult<Product>>(
       `/api/warehouse/products${toQueryString({
         search: query.search,

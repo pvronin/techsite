@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { Router } from '../next/mini-router';
 import type { DatabaseSync } from 'node:sqlite';
+import { getServerContext } from '../db/bootstrap';
 import { withTransaction } from '../db/sqlite';
 import { SqliteUserRepository } from '../repositories/user.repository';
 import { SqliteProductRepository } from '../repositories/product.repository';
@@ -106,38 +108,67 @@ export function createAdminRouter(
       pendingReviews: reviewRepo.countPending(),
       openSupportTickets: supportRepo ? supportRepo.countOpen() : 0,
       unreadContactMessages: contactRepo.countUnread(),
+      openReturnsCount: getServerContext().returnRepo.countOpen(),
       analytics: orderRepo.getSalesAnalytics(),
     };
 
     res.json({ stats });
   });
 
-  // Safe image upload for product photos (JPEG/PNG/WEBP <= 2.5MB)
-  router.post('/upload', (req, res) => {
+  // Safe async image upload & WebP normalization for product photos (JPG/PNG/WEBP/AVIF <= 2.5MB)
+  router.post('/upload', async (req, res) => {
     const { dataUrl } = req.body || {};
     if (typeof dataUrl !== 'string') {
       res.status(400).json({ error: 'فایل تصویر ارسال نشده است' });
       return;
     }
 
-    const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    const match = /^data:(image\/(?:jpeg|jpg|png|webp|avif));base64,([A-Za-z0-9+/=]+)$/.exec(
+      dataUrl
+    );
     if (!match) {
-      res.status(400).json({ error: 'فقط فرمت‌های JPG، PNG و WebP مجاز هستند' });
+      res.status(400).json({ error: 'فقط فرمت‌های JPG، PNG، WebP و AVIF مجاز هستند' });
       return;
     }
 
     const mime = match[1];
     const base64Data = match[2];
-    const buffer = Buffer.from(base64Data, 'base64');
-    if (buffer.length > 2.5 * 1024 * 1024) {
+    const rawBuffer = Buffer.from(base64Data, 'base64');
+    if (rawBuffer.length > 2.5 * 1024 * 1024) {
       res.status(400).json({ error: 'حجم تصویر نباید بیشتر از ۲.۵ مگابایت باشد' });
       return;
     }
 
-    const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
-    if (!fs.existsSync(UPLOADS_DIR)) {
-      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    let outputBuffer: Buffer = rawBuffer;
+    let ext =
+      mime === 'image/png'
+        ? 'png'
+        : mime === 'image/webp'
+          ? 'webp'
+          : mime === 'image/avif'
+            ? 'avif'
+            : 'jpg';
+
+    if (mime !== 'image/avif') {
+      try {
+        const converted = await sharp(rawBuffer)
+          .rotate()
+          .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 84 })
+          .toBuffer();
+        if (
+          converted.length > 0 &&
+          (mime !== 'image/webp' || converted.length <= rawBuffer.length)
+        ) {
+          outputBuffer = converted;
+          ext = 'webp';
+        }
+      } catch {
+        // Keep original validated buffer if conversion fails for an edge-case file
+      }
     }
+
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
     const filename = `prod_${Date.now()}_${crypto.randomBytes(4).toString('hex')}.${ext}`;
     const targetPath = path.resolve(UPLOADS_DIR, filename);
     if (!targetPath.startsWith(UPLOADS_DIR + path.sep)) {
@@ -145,7 +176,7 @@ export function createAdminRouter(
       return;
     }
 
-    fs.writeFileSync(targetPath, buffer);
+    await fs.writeFile(targetPath, outputBuffer);
     res.status(201).json({ url: `/uploads/${filename}` });
   });
 
@@ -161,9 +192,14 @@ export function createAdminRouter(
       'createdAt',
     ];
     const allowedStock: AdminStockFilter[] = ['all', 'in_stock', 'low', 'out'];
-    const rawSortBy = typeof req.query.sortBy === 'string' ? (req.query.sortBy as AdminProductSortField) : 'createdAt';
+    const rawSortBy =
+      typeof req.query.sortBy === 'string'
+        ? (req.query.sortBy as AdminProductSortField)
+        : 'createdAt';
     const rawStockFilter =
-      typeof req.query.stockFilter === 'string' ? (req.query.stockFilter as AdminStockFilter) : 'all';
+      typeof req.query.stockFilter === 'string'
+        ? (req.query.stockFilter as AdminStockFilter)
+        : 'all';
 
     const result = productRepo.listPaginatedForAdmin({
       search: typeof req.query.search === 'string' ? req.query.search : '',
@@ -226,8 +262,8 @@ export function createAdminRouter(
     const candidateImages = Array.isArray(images)
       ? images.filter((u): u is string => typeof u === 'string' && isSafeAssetUrl(u))
       : typeof imageUrl === 'string' && isSafeAssetUrl(imageUrl)
-      ? [imageUrl]
-      : [];
+        ? [imageUrl]
+        : [];
 
     if (candidateImages.length < 2) {
       res.status(400).json({ error: 'هر محصول باید حداقل ۲ تصویر معتبر داشته باشد' });
@@ -274,7 +310,13 @@ export function createAdminRouter(
       reason: 'تعریف محصول جدید در پنل مدیریت',
     });
 
-    writeAudit(req, 'create', 'product', created.id, `ایجاد محصول جدید «${created.title}» (${created.sku})`);
+    writeAudit(
+      req,
+      'create',
+      'product',
+      created.id,
+      `ایجاد محصول جدید «${created.title}» (${created.sku})`
+    );
 
     res.status(201).json({ product: created });
   });
@@ -307,7 +349,9 @@ export function createAdminRouter(
         res.status(400).json({ error: 'لیست تصاویر نامعتبر است' });
         return;
       }
-      const clean = body.images.filter((u: unknown): u is string => typeof u === 'string' && isSafeAssetUrl(u));
+      const clean = body.images.filter(
+        (u: unknown): u is string => typeof u === 'string' && isSafeAssetUrl(u)
+      );
       if (clean.length < 2) {
         res.status(400).json({ error: 'هر محصول باید حداقل ۲ تصویر معتبر داشته باشد' });
         return;
@@ -327,8 +371,8 @@ export function createAdminRouter(
         body.discountPrice === null || body.discountPrice === ''
           ? null
           : body.discountPrice !== undefined
-          ? Number(body.discountPrice)
-          : undefined,
+            ? Number(body.discountPrice)
+            : undefined,
       stock: body.stock !== undefined ? Number(body.stock) : undefined,
       lowStockThreshold:
         body.lowStockThreshold !== undefined ? Number(body.lowStockThreshold) : undefined,
@@ -353,7 +397,13 @@ export function createAdminRouter(
     }
 
     if (updated) {
-      writeAudit(req, 'update', 'product', updated.id, `ویرایش محصول «${updated.title}» (موجودی: ${updated.stock})`);
+      writeAudit(
+        req,
+        'update',
+        'product',
+        updated.id,
+        `ویرایش محصول «${updated.title}» (موجودی: ${updated.stock})`
+      );
     }
 
     res.json({ product: updated });
@@ -383,7 +433,8 @@ export function createAdminRouter(
       res.json({ ok: true });
     } catch {
       res.status(409).json({
-        error: 'این محصول در سفارش‌های ثبت‌شده وجود دارد و قابل حذف کامل نیست. می‌توانید آن را غیرفعال کنید.',
+        error:
+          'این محصول در سفارش‌های ثبت‌شده وجود دارد و قابل حذف کامل نیست. می‌توانید آن را غیرفعال کنید.',
       });
     }
   });
@@ -435,13 +486,25 @@ export function createAdminRouter(
 
   router.post('/brands', (req, res) => {
     const { name, skuCode } = req.body || {};
-    if (typeof name !== 'string' || !name.trim() || typeof skuCode !== 'string' || !skuCode.trim()) {
+    if (
+      typeof name !== 'string' ||
+      !name.trim() ||
+      typeof skuCode !== 'string' ||
+      !skuCode.trim()
+    ) {
       res.status(400).json({ error: 'نام برند و کد کوتاه SKU برند الزامی است' });
       return;
     }
-    const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const slug = name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-');
     try {
-      const brand = taxonomyRepo.createBrand({ slug: slug || skuCode.toLowerCase(), name, skuCode });
+      const brand = taxonomyRepo.createBrand({
+        slug: slug || skuCode.toLowerCase(),
+        name,
+        skuCode,
+      });
       res.status(201).json({ brand });
     } catch {
       res.status(409).json({ error: 'این برند قبلاً تعریف شده است' });
@@ -520,12 +583,21 @@ export function createAdminRouter(
             ? Number(usageLimit)
             : null,
         perUserLimit:
-          perUserLimit !== null && perUserLimit !== undefined && perUserLimit !== '' && Number(perUserLimit) > 0
+          perUserLimit !== null &&
+          perUserLimit !== undefined &&
+          perUserLimit !== '' &&
+          Number(perUserLimit) > 0
             ? Number(perUserLimit)
             : null,
         expiresAt: typeof expiresAt === 'string' && expiresAt.trim() ? expiresAt.trim() : null,
       });
-      writeAudit(req as AuthenticatedRequest, 'create', 'coupon', coupon.id, `ایجاد کد تخفیف «${coupon.code}»`);
+      writeAudit(
+        req as AuthenticatedRequest,
+        'create',
+        'coupon',
+        coupon.id,
+        `ایجاد کد تخفیف «${coupon.code}»`
+      );
       res.status(201).json({ coupon });
     } catch {
       res.status(409).json({ error: 'این کد تخفیف قبلاً ثبت شده است' });
@@ -600,7 +672,13 @@ export function createAdminRouter(
       items: cleanItems,
     });
 
-    writeAudit(req as AuthenticatedRequest, 'create', 'campaign', campaign.id, `ایجاد جشنواره تخفیف «${campaign.title}»`);
+    writeAudit(
+      req as AuthenticatedRequest,
+      'create',
+      'campaign',
+      campaign.id,
+      `ایجاد جشنواره تخفیف «${campaign.title}»`
+    );
     res.status(201).json({ campaign });
   });
 
@@ -724,7 +802,13 @@ export function createAdminRouter(
       role,
     });
 
-    writeAudit(req as AuthenticatedRequest, 'create', 'user', created.id, `ایجاد کاربر «${created.username}» با نقش ${created.role}`);
+    writeAudit(
+      req as AuthenticatedRequest,
+      'create',
+      'user',
+      created.id,
+      `ایجاد کاربر «${created.username}» با نقش ${created.role}`
+    );
     res.status(201).json({ user: created });
   });
 
@@ -863,7 +947,10 @@ export function createAdminRouter(
     } catch (error) {
       const reason = error instanceof Error ? error.message : '';
       if (reason === 'ORDER_ALREADY_SHIPPED') {
-        res.status(409).json({ error: 'سفارش ارسال‌شده یا تحویل‌شده را نمی‌توان مستقیماً لغو کرد؛ باید فرآیند مرجوعی ثبت شود' });
+        res.status(409).json({
+          error:
+            'سفارش ارسال‌شده یا تحویل‌شده را نمی‌توان مستقیماً لغو کرد؛ باید فرآیند مرجوعی ثبت شود',
+        });
         return;
       }
       if (reason === 'ORDER_ALREADY_CANCELLED') {
@@ -976,7 +1063,8 @@ export function createAdminRouter(
       res.status(501).json({ error: 'ماژول بنرهای اسلایدر فعال نیست' });
       return;
     }
-    const { title, subtitle, kicker, ctaLabel, ctaPath, imageUrl, sortOrder, isActive } = req.body || {};
+    const { title, subtitle, kicker, ctaLabel, ctaPath, imageUrl, sortOrder, isActive } =
+      req.body || {};
     const cleanTitle = typeof title === 'string' ? title.trim() : '';
     if (cleanTitle.length < 3) {
       res.status(400).json({ error: 'عنوان بنر باید حداقل ۳ کاراکتر باشد' });
@@ -986,7 +1074,8 @@ export function createAdminRouter(
       res.status(400).json({ error: 'آدرس تصویر بنر معتبر نیست' });
       return;
     }
-    const cleanPath = typeof ctaPath === 'string' && ctaPath.trim().startsWith('/') ? ctaPath.trim() : '/shop';
+    const cleanPath =
+      typeof ctaPath === 'string' && ctaPath.trim().startsWith('/') ? ctaPath.trim() : '/shop';
 
     const banner = bannerRepo.create({
       title: cleanTitle,
@@ -1013,7 +1102,10 @@ export function createAdminRouter(
       return;
     }
     const body = req.body || {};
-    if (body.imageUrl !== undefined && (typeof body.imageUrl !== 'string' || !isSafeAssetUrl(body.imageUrl))) {
+    if (
+      body.imageUrl !== undefined &&
+      (typeof body.imageUrl !== 'string' || !isSafeAssetUrl(body.imageUrl))
+    ) {
       res.status(400).json({ error: 'آدرس تصویر بنر معتبر نیست' });
       return;
     }
@@ -1087,7 +1179,13 @@ export function createAdminRouter(
 
   router.put('/settings', (req: AuthenticatedRequest, res) => {
     const updated = settingsRepo.updateSettings(req.body || {});
-    writeAudit(req, 'update', 'settings', 'store_config', `بروزرسانی تنظیمات فروشگاه («${updated.storeName}»)`);
+    writeAudit(
+      req,
+      'update',
+      'settings',
+      'store_config',
+      `بروزرسانی تنظیمات فروشگاه («${updated.storeName}»)`
+    );
     res.json({ settings: updated });
   });
 

@@ -3,23 +3,42 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthStore, useCatalogStore, useUiStore } from '../../../context/StoreContext';
 import { api } from '../../../services/api';
-import type { Product, Review } from '../../../shared/types';
+import type {
+  AdminReviewSortOption,
+  PaginatedResult,
+  Product,
+  Review,
+} from '../../../shared/types';
 
 export function useProductDetail({
   slugOrId,
   initialProduct,
   initialReviews = [],
+  initialReviewsPage,
 }: {
   slugOrId: string;
   initialProduct?: Product;
   initialReviews?: Review[];
+  initialReviewsPage?: PaginatedResult<Review>;
 }) {
   const { user } = useAuthStore();
   const { refreshProducts } = useCatalogStore();
   const { locale, openAuthModal, showToast } = useUiStore();
 
   const [product, setProduct] = useState<Product | null>(initialProduct ?? null);
-  const [reviews, setReviews] = useState<Review[]>(initialReviews);
+  const [reviewsPage, setReviewsPage] = useState<PaginatedResult<Review>>(
+    initialReviewsPage ?? {
+      items: initialReviews,
+      total: initialReviews.length,
+      page: 1,
+      pageSize: 5,
+      totalPages: 1,
+    }
+  );
+  const [reviewRatingFilter, setReviewRatingFilter] = useState<number | null>(null);
+  const [reviewSort, setReviewSort] = useState<AdminReviewSortOption>('newest');
+  const [loadingReviews, setLoadingReviews] = useState(false);
+
   const [myReview, setMyReview] = useState<Review | null>(null);
   const [loading, setLoading] = useState(!initialProduct);
   const [notFound, setNotFound] = useState(false);
@@ -69,7 +88,17 @@ export function useProductDetail({
       try {
         const data = await api.getProductDetail(slugOrId);
         setProduct(data.product);
-        setReviews(data.reviews);
+        if (data.reviewsPage) {
+          setReviewsPage(data.reviewsPage);
+        } else {
+          setReviewsPage({
+            items: data.reviews,
+            total: data.reviews.length,
+            page: 1,
+            pageSize: Math.max(5, data.reviews.length || 5),
+            totalPages: 1,
+          });
+        }
         applyMyReviewState(data.myReview);
       } catch {
         if (!backgroundOnly) {
@@ -99,6 +128,76 @@ export function useProductDetail({
     lastFetchedUserIdRef.current = currentUserId;
     void loadDetail(false);
   }, [slugOrId, initialProduct, user?.id, loadDetail]);
+
+  const fetchReviewsPage = useCallback(
+    async (options: {
+      page: number;
+      rating: number | null;
+      sort: AdminReviewSortOption;
+      append?: boolean;
+    }) => {
+      setLoadingReviews(true);
+      try {
+        const res = await api.getProductReviews(slugOrId, {
+          page: options.page,
+          pageSize: 5,
+          rating: options.rating,
+          sort: options.sort,
+        });
+        setReviewsPage((prev) =>
+          options.append
+            ? {
+                ...res,
+                items: [
+                  ...prev.items,
+                  ...res.items.filter(
+                    (item) => !prev.items.some((existing) => existing.id === item.id)
+                  ),
+                ],
+              }
+            : res
+        );
+      } catch {
+        showToast(locale === 'en' ? 'Failed to load reviews' : 'خطا در دریافت دیدگاه‌ها', 'error');
+      } finally {
+        setLoadingReviews(false);
+      }
+    },
+    [slugOrId, showToast, locale]
+  );
+
+  const handleReviewFilterChange = useCallback(
+    (nextRating: number | null) => {
+      setReviewRatingFilter(nextRating);
+      void fetchReviewsPage({ page: 1, rating: nextRating, sort: reviewSort, append: false });
+    },
+    [fetchReviewsPage, reviewSort]
+  );
+
+  const handleReviewSortChange = useCallback(
+    (nextSort: AdminReviewSortOption) => {
+      setReviewSort(nextSort);
+      void fetchReviewsPage({ page: 1, rating: reviewRatingFilter, sort: nextSort, append: false });
+    },
+    [fetchReviewsPage, reviewRatingFilter]
+  );
+
+  const handleLoadMoreReviews = useCallback(() => {
+    if (loadingReviews || reviewsPage.page >= reviewsPage.totalPages) return;
+    void fetchReviewsPage({
+      page: reviewsPage.page + 1,
+      rating: reviewRatingFilter,
+      sort: reviewSort,
+      append: true,
+    });
+  }, [
+    fetchReviewsPage,
+    loadingReviews,
+    reviewsPage.page,
+    reviewsPage.totalPages,
+    reviewRatingFilter,
+    reviewSort,
+  ]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];
@@ -136,10 +235,17 @@ export function useProductDetail({
           : await api.submitReview(product.id, payload);
 
         setProduct(res.product);
-        setReviews(res.reviews);
         setMyReview(res.review);
         setEditingMyReview(false);
-        await refreshProducts();
+        await Promise.all([
+          refreshProducts(),
+          fetchReviewsPage({
+            page: 1,
+            rating: reviewRatingFilter,
+            sort: reviewSort,
+            append: false,
+          }),
+        ]);
         showToast(
           res.message ||
             (locale === 'en'
@@ -164,6 +270,9 @@ export function useProductDetail({
       cons,
       editingMyReview,
       refreshProducts,
+      fetchReviewsPage,
+      reviewRatingFilter,
+      reviewSort,
       showToast,
       locale,
     ]
@@ -175,20 +284,39 @@ export function useProductDetail({
     try {
       const res = await api.deleteMyReview(product.id);
       setProduct(res.product);
-      setReviews(res.reviews);
       applyMyReviewState(null);
-      await refreshProducts();
+      await Promise.all([
+        refreshProducts(),
+        fetchReviewsPage({ page: 1, rating: reviewRatingFilter, sort: reviewSort, append: false }),
+      ]);
       showToast(locale === 'en' ? 'Your review was deleted' : 'نظر شما حذف شد', 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در حذف نظر', 'error');
     } finally {
       setSubmittingReview(false);
     }
-  }, [product, applyMyReviewState, refreshProducts, showToast, locale]);
+  }, [
+    product,
+    applyMyReviewState,
+    refreshProducts,
+    fetchReviewsPage,
+    reviewRatingFilter,
+    reviewSort,
+    showToast,
+    locale,
+  ]);
 
   return {
     product,
-    reviews,
+    reviews: reviewsPage.items,
+    reviewsTotal: reviewsPage.total,
+    hasMoreReviews: reviewsPage.page < reviewsPage.totalPages,
+    loadingReviews,
+    reviewRatingFilter,
+    reviewSort,
+    onReviewRatingFilterChange: handleReviewFilterChange,
+    onReviewSortChange: handleReviewSortChange,
+    onLoadMoreReviews: handleLoadMoreReviews,
     myReview,
     loading,
     notFound,

@@ -26,8 +26,7 @@ export function calculateInstallmentPlan(
 ): InstallmentPlanOption {
   const safeBase = Number.isFinite(baseAmount) && baseAmount > 0 ? Math.round(baseAmount) : 0;
   const spec =
-    IN_PERSON_INSTALLMENT_TERMS.find((t) => t.months === months) ||
-    IN_PERSON_INSTALLMENT_TERMS[0];
+    IN_PERSON_INSTALLMENT_TERMS.find((t) => t.months === months) || IN_PERSON_INSTALLMENT_TERMS[0];
 
   const surchargeAmount = Math.round(safeBase * spec.surchargeRate);
   const totalPayable = safeBase + surchargeAmount;

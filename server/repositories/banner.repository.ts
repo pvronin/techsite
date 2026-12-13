@@ -121,7 +121,9 @@ export class SqliteBannerRepository {
         updates.ctaLabel !== undefined ? updates.ctaLabel.trim() : existing.ctaLabel,
         updates.ctaPath !== undefined ? updates.ctaPath.trim() : existing.ctaPath,
         updates.imageUrl !== undefined ? updates.imageUrl.trim() : existing.imageUrl,
-        updates.sortOrder !== undefined ? Math.round(Number(updates.sortOrder) || 0) : existing.sortOrder,
+        updates.sortOrder !== undefined
+          ? Math.round(Number(updates.sortOrder) || 0)
+          : existing.sortOrder,
         updates.isActive !== undefined ? (updates.isActive ? 1 : 0) : existing.isActive ? 1 : 0,
         now,
         id

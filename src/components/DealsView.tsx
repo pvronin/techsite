@@ -11,7 +11,6 @@ import { formatNumber } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCard } from './ProductCard';
-import { SeoHead } from './SeoHead';
 import type { FlashCampaign } from '../shared/types';
 
 interface DealsViewProps {
@@ -26,7 +25,7 @@ export const DealsView: React.FC<DealsViewProps> = ({
   initialDiscountedProducts,
 }) => {
   const { campaigns } = useCatalogStore();
-  const { settings, locale, t, navigate } = useUiStore();
+  const { locale, t, navigate } = useUiStore();
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
   const [nowMs, setNowMs] = useState<number>(0);
@@ -52,7 +51,10 @@ export const DealsView: React.FC<DealsViewProps> = ({
   }, [activeSourceCampaigns, nowMs]);
 
   const campaignProductIds = useMemo(
-    () => Array.from(new Set(liveCampaigns.flatMap((campaign) => campaign.items.map((item) => item.productId)))),
+    () =>
+      Array.from(
+        new Set(liveCampaigns.flatMap((campaign) => campaign.items.map((item) => item.productId)))
+      ),
     [liveCampaigns]
   );
   const campaignProducts = useProductsByIds(campaignProductIds, initialCampaignProducts);
@@ -85,20 +87,15 @@ export const DealsView: React.FC<DealsViewProps> = ({
 
   const campaignProductIdSet = useMemo(() => new Set(campaignProductIds), [campaignProductIds]);
   const otherDiscountedProducts = useMemo(
-    () => discountedProducts.filter((product) => product.isActive && !campaignProductIdSet.has(product.id)),
+    () =>
+      discountedProducts.filter(
+        (product) => product.isActive && !campaignProductIdSet.has(product.id)
+      ),
     [discountedProducts, campaignProductIdSet]
   );
 
-  const siteName = isEn ? t.brandName : settings.storeName || t.brandName;
-
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-10">
-      <SeoHead
-        title={`${t.dealsTitle} | ${siteName}`}
-        description={t.dealsSubtitle}
-        canonicalPath="/deals"
-      />
-
       {/* Header */}
       <header className="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 space-y-4">
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
@@ -145,7 +142,9 @@ export const DealsView: React.FC<DealsViewProps> = ({
         <section className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-3">
           <Tag className="w-10 h-10 text-slate-300 mx-auto" />
           <h2 className="text-lg font-bold text-slate-900">
-            {isEn ? 'No timed flash campaigns active right now' : 'در حال حاضر جشنواره زمان‌داری فعال نیست'}
+            {isEn
+              ? 'No timed flash campaigns active right now'
+              : 'در حال حاضر جشنواره زمان‌داری فعال نیست'}
           </h2>
           <p className="text-sm text-slate-500">
             {isEn

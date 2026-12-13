@@ -68,7 +68,8 @@ export function loginWithCredentials(options: {
       status: 429,
       headers: { 'Retry-After': String(retryAfter) },
       body: {
-        error: 'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند لحظه دیگر دوباره تلاش کنید.',
+        error:
+          'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند لحظه دیگر دوباره تلاش کنید.',
       },
     };
   }
@@ -122,7 +123,8 @@ export function registerNewCustomer(options: {
       status: 429,
       headers: { 'Retry-After': String(regLimit.retryAfterSeconds) },
       body: {
-        error: 'تعداد درخواست‌های ثبت‌نام بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
+        error:
+          'تعداد درخواست‌های ثبت‌نام بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
       },
     };
   }

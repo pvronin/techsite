@@ -66,7 +66,9 @@ export class SqliteOrderRepository {
       const batch = rows.slice(offset, offset + 400);
       const placeholders = batch.map(() => '?').join(', ');
       const itemRows = this.db
-        .prepare(`SELECT * FROM order_items WHERE order_id IN (${placeholders}) ORDER BY order_id ASC, id ASC`)
+        .prepare(
+          `SELECT * FROM order_items WHERE order_id IN (${placeholders}) ORDER BY order_id ASC, id ASC`
+        )
         .all(...batch.map((row) => row.id)) as unknown as RawOrderItemRow[];
       for (const item of itemRows) {
         const current = itemsByOrderId.get(item.order_id) || [];
@@ -123,7 +125,9 @@ export class SqliteOrderRepository {
     const page = Math.min(totalPages, Math.max(1, Math.round(Number(query.page) || 1)));
     const offset = (page - 1) * pageSize;
     const rows = this.db
-      .prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?')
+      .prepare(
+        'SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?'
+      )
       .all(userId, pageSize, offset) as unknown as RawOrderRow[];
 
     return {
@@ -201,9 +205,8 @@ export class SqliteOrderRepository {
   }
 
   findById(id: number): Order | null {
-    const row = this.db
-      .prepare('SELECT * FROM orders WHERE id = ? LIMIT 1')
-      .get(id) as unknown as RawOrderRow | undefined;
+    const row = this.db.prepare('SELECT * FROM orders WHERE id = ? LIMIT 1').get(id) as unknown as
+      RawOrderRow | undefined;
     if (!row) return null;
     return this.hydrateOrders([row])[0];
   }
@@ -283,11 +286,7 @@ export class SqliteOrderRepository {
     return created;
   }
 
-  updateStatus(
-    id: number,
-    status: OrderStatus,
-    trackingCode?: string | null
-  ): Order | null {
+  updateStatus(id: number, status: OrderStatus, trackingCode?: string | null): Order | null {
     const existing = this.findById(id);
     if (!existing) return null;
     const now = new Date().toISOString();
@@ -306,7 +305,8 @@ export class SqliteOrderRepository {
       .all() as unknown as Array<{ total_amount: number; status: OrderStatus; created_at: string }>;
 
     const totalRevenue = validOrders.reduce((acc, o) => acc + (o.total_amount || 0), 0);
-    const averageOrderValue = validOrders.length > 0 ? Math.round(totalRevenue / validOrders.length) : 0;
+    const averageOrderValue =
+      validOrders.length > 0 ? Math.round(totalRevenue / validOrders.length) : 0;
     const deliveredOrders = validOrders.filter((o) => o.status === 'delivered').length;
 
     // Daily sales for last 14 days

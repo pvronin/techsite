@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Plus,
   Save,
+  ShieldCheck,
   Trash2,
   UserCheck,
   X,
@@ -27,8 +28,15 @@ import { SeoHead } from './SeoHead';
 
 export const ProfileView: React.FC = () => {
   const {
-    user, addresses, stockAlerts, supportTickets, unreadSupportCount,
-    updateUserLocal, setAddressesLocal, toggleStockAlert, markAlertsRead,
+    user,
+    addresses,
+    stockAlerts,
+    supportTickets,
+    unreadSupportCount,
+    updateUserLocal,
+    setAddressesLocal,
+    toggleStockAlert,
+    markAlertsRead,
   } = useAuthStore();
   const { locale, t, navigate, showToast } = useUiStore();
 
@@ -106,17 +114,14 @@ export const ProfileView: React.FC = () => {
       setNationalCode(res.user.nationalCode || '');
       setCurrentPassword('');
       setNewPassword('');
-      showToast(
-        isEn ? 'Profile details saved' : 'اطلاعات حساب کاربری ذخیره شد',
-        'success'
-      );
+      showToast(isEn ? 'Profile details saved' : 'اطلاعات حساب کاربری ذخیره شد', 'success');
     } catch (err) {
       showToast(
         err instanceof Error
           ? err.message
           : isEn
-          ? 'Failed to update profile'
-          : 'خطا در به‌روزرسانی پروفایل',
+            ? 'Failed to update profile'
+            : 'خطا در به‌روزرسانی پروفایل',
         'error'
       );
     } finally {
@@ -172,8 +177,8 @@ export const ProfileView: React.FC = () => {
             ? 'Address updated'
             : 'آدرس ویرایش شد'
           : isEn
-          ? 'Address added to address book'
-          : 'آدرس جدید به دفترچه آدرس‌ها اضافه شد',
+            ? 'Address added to address book'
+            : 'آدرس جدید به دفترچه آدرس‌ها اضافه شد',
         'success'
       );
     } catch (err) {
@@ -265,8 +270,8 @@ export const ProfileView: React.FC = () => {
                   ? `${unreadSupportCount} new reply from support`
                   : `${formatNumber(unreadSupportCount, locale)} پاسخ جدید از پشتیبانی دارید`
                 : isEn
-                ? `${supportTickets.length} submitted ticket(s) in your inbox`
-                : `${formatNumber(supportTickets.length, locale)} پیام ثبت‌شده در حساب کاربری شما`}
+                  ? `${supportTickets.length} submitted ticket(s) in your inbox`
+                  : `${formatNumber(supportTickets.length, locale)} پیام ثبت‌شده در حساب کاربری شما`}
             </p>
           </div>
         </div>
@@ -316,8 +321,8 @@ export const ProfileView: React.FC = () => {
                     ? 'Edit Saved Address'
                     : 'ویرایش آدرس'
                   : isEn
-                  ? 'New Shipping Address'
-                  : 'ثبت آدرس جدید'}
+                    ? 'New Shipping Address'
+                    : 'ثبت آدرس جدید'}
               </h3>
               <button
                 type="button"
@@ -331,7 +336,10 @@ export const ProfileView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="addr-label" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="addr-label"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {isEn ? 'Label (e.g. Home, Office)' : 'عنوان آدرس (مثلاً: منزل، دفتر)'}
                 </label>
                 <input
@@ -345,7 +353,10 @@ export const ProfileView: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="addr-recipient" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="addr-recipient"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {isEn ? 'Recipient Name' : 'نام تحویل‌گیرنده'}
                 </label>
                 <input
@@ -358,7 +369,10 @@ export const ProfileView: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="addr-phone" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="addr-phone"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {isEn ? 'Phone Number' : 'شماره تماس'}
                 </label>
                 <input
@@ -376,7 +390,10 @@ export const ProfileView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="addr-city" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="addr-city"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {isEn ? 'City' : 'شهر مقصد'}
                 </label>
                 <select
@@ -399,7 +416,10 @@ export const ProfileView: React.FC = () => {
                 )}
               </div>
               <div>
-                <label htmlFor="addr-postal" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="addr-postal"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   {isEn ? 'Postal Code' : 'کد پستی (۱۰ رقمی)'}
                 </label>
                 <input
@@ -415,7 +435,10 @@ export const ProfileView: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="addr-street" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="addr-street"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 {isEn ? 'Full Street Address' : 'نشانی دقیق پستی'}
               </label>
               <textarea
@@ -436,7 +459,9 @@ export const ProfileView: React.FC = () => {
                 onChange={(e) => setAddrDefault(e.target.checked)}
                 className="w-4 h-4 accent-blue-700"
               />
-              <span>{isEn ? 'Set as default checkout address' : 'تنظیم به عنوان آدرس پیش‌فرض'}</span>
+              <span>
+                {isEn ? 'Set as default checkout address' : 'تنظیم به عنوان آدرس پیش‌فرض'}
+              </span>
             </label>
 
             <div className="flex items-center gap-2">
@@ -457,8 +482,8 @@ export const ProfileView: React.FC = () => {
                     ? 'Saving...'
                     : 'در حال ذخیره...'
                   : isEn
-                  ? 'Save Address'
-                  : 'ثبت آدرس'}
+                    ? 'Save Address'
+                    : 'ثبت آدرس'}
               </button>
             </div>
           </form>
@@ -490,7 +515,10 @@ export const ProfileView: React.FC = () => {
                     )}
                   </div>
                   <div className="text-xs text-slate-700 font-medium">
-                    {item.recipientName} · <span dir="ltr" className="font-mono">{item.phone}</span>
+                    {item.recipientName} ·{' '}
+                    <span dir="ltr" className="font-mono">
+                      {item.phone}
+                    </span>
                   </div>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {item.city} — {item.address}
@@ -542,6 +570,32 @@ export const ProfileView: React.FC = () => {
         )}
       </section>
 
+      {/* After-Sales Returns & Warranty Quick Access */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-base font-bold text-slate-900">
+              {isEn ? 'Returns & Warranty Services' : 'خدمات پس از فروش، مرجوعی و گارانتی'}
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              {isEn
+                ? 'Submit return or official warranty claims on delivered orders and track technical inspection.'
+                : 'ثبت درخواست مرجوعی یا گارانتی برای سفارش‌های تحویل‌شده و مشاهده تاریخچه کارشناسی فنی.'}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate({ view: 'orders' })}
+          className="px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white text-xs font-semibold text-slate-800 transition-colors"
+        >
+          {isEn ? 'View Orders & Warranty History' : 'مشاهده سفارش‌ها و سوابق گارانتی'}
+        </button>
+      </section>
+
       {/* Back-in-Stock Notifications Section */}
       {stockAlerts.length > 0 && (
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4">
@@ -563,7 +617,10 @@ export const ProfileView: React.FC = () => {
 
           <div className="divide-y divide-slate-100">
             {stockAlerts.map((alert) => (
-              <div key={alert.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
+              <div
+                key={alert.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-3"
+              >
                 <div className="flex items-center gap-3">
                   <img
                     src={alert.productImage}
@@ -592,8 +649,8 @@ export const ProfileView: React.FC = () => {
                           ? `Back in stock (${alert.stock} units available)`
                           : `موجود شد! (${formatNumber(alert.stock, locale)} عدد آماده سفارش)`
                         : isEn
-                        ? 'Subscribed — waiting for restock'
-                        : 'در صف اطلاع‌رسانی هنگام شارژ انبار'}
+                          ? 'Subscribed — waiting for restock'
+                          : 'در صف اطلاع‌رسانی هنگام شارژ انبار'}
                     </div>
                   </div>
                 </div>
@@ -612,7 +669,10 @@ export const ProfileView: React.FC = () => {
       )}
 
       {/* Account Info & Password Form */}
-      <form onSubmit={handleSave} className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6">
+      <form
+        onSubmit={handleSave}
+        className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6"
+      >
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-slate-900 text-white flex items-center justify-center">
@@ -632,7 +692,10 @@ export const ProfileView: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="prof-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="prof-fullname"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               {isEn ? 'Full Name' : 'نام و نام خانوادگی'}
             </label>
             <input
@@ -659,7 +722,10 @@ export const ProfileView: React.FC = () => {
             />
           </div>
           <div>
-            <label htmlFor="prof-national-code" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="prof-national-code"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               {t.nationalCodeLabel}
             </label>
             <input
@@ -697,7 +763,10 @@ export const ProfileView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label htmlFor="prof-postal" className="block text-xs font-semibold text-slate-700 mb-1">
+            <label
+              htmlFor="prof-postal"
+              className="block text-xs font-semibold text-slate-700 mb-1"
+            >
               {isEn ? 'Postal Code (10 digits)' : 'کد پستی (۱۰ رقمی)'}
             </label>
             <input
@@ -734,7 +803,10 @@ export const ProfileView: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="prof-cur-pw" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="prof-cur-pw"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 {isEn ? 'Current Password' : 'رمز عبور فعلی'}
               </label>
               <input
@@ -747,7 +819,10 @@ export const ProfileView: React.FC = () => {
               />
             </div>
             <div>
-              <label htmlFor="prof-new-pw" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="prof-new-pw"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 {isEn
                   ? 'New Password (8+ chars, upper/lower + digit)'
                   : 'رمز عبور جدید (حداقل ۸ کاراکتر + حروف بزرگ و کوچک + عدد)'}
@@ -776,8 +851,8 @@ export const ProfileView: React.FC = () => {
                 ? 'Saving...'
                 : 'در حال ذخیره...'
               : isEn
-              ? 'Save Profile'
-              : 'ذخیره اطلاعات پروفایل'}
+                ? 'Save Profile'
+                : 'ذخیره اطلاعات پروفایل'}
           </span>
         </button>
       </form>

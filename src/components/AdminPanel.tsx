@@ -30,6 +30,7 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   ScrollText,
   Search,
@@ -161,12 +162,20 @@ const AdminTaxonomySection = React.lazy(() =>
     default: module.AdminTaxonomySection,
   }))
 );
+
+const AdminReturnsSection = React.lazy(() =>
+  import('./admin/AdminReturnsSection').then((module) => ({
+    default: module.AdminReturnsSection,
+  }))
+);
 import { useAdminRemoteData, type AdminSection } from './admin/useAdminRemoteData';
-import { AUDIT_ENTITY_LABELS, HERO_BANNER_PRESETS, SPEC_TYPE_LABELS, STUDIO_IMAGES } from '../shared/admin-constants';
+import {
+  AUDIT_ENTITY_LABELS,
+  HERO_BANNER_PRESETS,
+  SPEC_TYPE_LABELS,
+  STUDIO_IMAGES,
+} from '../shared/admin-constants';
 import { downloadCsv } from '../utils/downloadCsv';
-
-
-
 
 export const AdminPanel: React.FC = () => {
   const { user: currentUser } = useAuthStore();
@@ -174,24 +183,119 @@ export const AdminPanel: React.FC = () => {
   const { locale, navigate, refreshSettings, showToast } = useUiStore();
 
   const {
-    section, setSection, loading, overview, storeConfig, setStoreConfig,
-    productsPageData, productsLoading, prodSearch, setProdSearch, prodStockFilter, setProdStockFilter,
-    prodSortBy, setProdSortBy, prodSortDir, setProdSortDir, prodPage, setProdPage,
-    ordersPageData, ordersLoading, orderSearch, setOrderSearch, orderStatusFilter, setOrderStatusFilter, orderPage, setOrderPage,
-    usersPageData, usersLoading, userSearch, setUserSearch, userRoleFilter, setUserRoleFilter, userPage, setUserPage,
-    reviewsPageData, reviewsLoading, reviewStatusFilter, setReviewStatusFilter, reviewRatingBand, setReviewRatingBand,
-    reviewSort, setReviewSort, reviewSearch, setReviewSearch, reviewPage, setReviewPage,
-    supportPageData, supportLoading, supportStatusFilter, setSupportStatusFilter, supportSearch, setSupportSearch, supportPage, setSupportPage,
-    messages, replyDrafts, setReplyDrafts, replyingTicketId, setReplyingTicketId,
-    logsPageData, logsLoading, logExactDate, setLogExactDate, logFromDate, setLogFromDate, logToDate, setLogToDate,
-    logSearch, setLogSearch, logPage, setLogPage, taxonomyCategories, setTaxonomyCategories, taxonomyBrands, setTaxonomyBrands,
-    taxonomySpecs, setTaxonomySpecs, coupons, setCoupons, campaigns, setCampaigns, campaignCatalog, setCampaignCatalog,
-    adminBanners, bannersLoading, auditPageData, auditLoading, auditEntityFilter, setAuditEntityFilter,
-    auditSearch, setAuditSearch, auditPage, setAuditPage, orderTrackingDrafts, setOrderTrackingDrafts,
-    products, orders, users, reviews, supportTickets, logs,
-    fetchOverviewAndTaxonomy, refreshOverviewCounts, fetchProductsSection, fetchCouponsSection,
-    fetchCampaignsSection, fetchOrdersSection, fetchUsersSection, fetchReviewsSection,
-    fetchSupportSection, fetchLogsSection, fetchBannersSection, fetchAuditSection,
+    section,
+    setSection,
+    loading,
+    overview,
+    storeConfig,
+    setStoreConfig,
+    productsPageData,
+    productsLoading,
+    prodSearch,
+    setProdSearch,
+    prodStockFilter,
+    setProdStockFilter,
+    prodSortBy,
+    setProdSortBy,
+    prodSortDir,
+    setProdSortDir,
+    prodPage,
+    setProdPage,
+    ordersPageData,
+    ordersLoading,
+    orderSearch,
+    setOrderSearch,
+    orderStatusFilter,
+    setOrderStatusFilter,
+    orderPage,
+    setOrderPage,
+    usersPageData,
+    usersLoading,
+    userSearch,
+    setUserSearch,
+    userRoleFilter,
+    setUserRoleFilter,
+    userPage,
+    setUserPage,
+    reviewsPageData,
+    reviewsLoading,
+    reviewStatusFilter,
+    setReviewStatusFilter,
+    reviewRatingBand,
+    setReviewRatingBand,
+    reviewSort,
+    setReviewSort,
+    reviewSearch,
+    setReviewSearch,
+    reviewPage,
+    setReviewPage,
+    supportPageData,
+    supportLoading,
+    supportStatusFilter,
+    setSupportStatusFilter,
+    supportSearch,
+    setSupportSearch,
+    supportPage,
+    setSupportPage,
+    messages,
+    replyDrafts,
+    setReplyDrafts,
+    replyingTicketId,
+    setReplyingTicketId,
+    logsPageData,
+    logsLoading,
+    logExactDate,
+    setLogExactDate,
+    logFromDate,
+    setLogFromDate,
+    logToDate,
+    setLogToDate,
+    logSearch,
+    setLogSearch,
+    logPage,
+    setLogPage,
+    taxonomyCategories,
+    setTaxonomyCategories,
+    taxonomyBrands,
+    setTaxonomyBrands,
+    taxonomySpecs,
+    setTaxonomySpecs,
+    coupons,
+    setCoupons,
+    campaigns,
+    setCampaigns,
+    campaignCatalog,
+    setCampaignCatalog,
+    adminBanners,
+    bannersLoading,
+    auditPageData,
+    auditLoading,
+    auditEntityFilter,
+    setAuditEntityFilter,
+    auditSearch,
+    setAuditSearch,
+    auditPage,
+    setAuditPage,
+    orderTrackingDrafts,
+    setOrderTrackingDrafts,
+    products,
+    orders,
+    users,
+    reviews,
+    supportTickets,
+    logs,
+    fetchOverviewAndTaxonomy,
+    refreshOverviewCounts,
+    fetchProductsSection,
+    fetchCouponsSection,
+    fetchCampaignsSection,
+    fetchOrdersSection,
+    fetchUsersSection,
+    fetchReviewsSection,
+    fetchSupportSection,
+    fetchLogsSection,
+    fetchBannersSection,
+    fetchAuditSection,
   } = useAdminRemoteData(showToast);
 
   // Chart display mode stays with the overview presentation.
@@ -378,9 +482,7 @@ export const AdminPanel: React.FC = () => {
     setProdStock(String(p.stock));
     setProdThreshold(String(p.lowStockThreshold));
     setProdLocation(p.warehouseLocation);
-    setProdImages(
-      p.images?.length >= 2 ? p.images : [p.imageUrl, STUDIO_IMAGES[5].url]
-    );
+    setProdImages(p.images?.length >= 2 ? p.images : [p.imageUrl, STUDIO_IMAGES[5].url]);
     setProdProcessor(p.specs.processor || '');
     setProdRam(p.specs.ram || '');
     setProdStorage(p.specs.storage || '');
@@ -405,9 +507,7 @@ export const AdminPanel: React.FC = () => {
     setProdStock(String(p.stock));
     setProdThreshold(String(p.lowStockThreshold));
     setProdLocation(p.warehouseLocation);
-    setProdImages(
-      p.images?.length >= 2 ? [...p.images] : [p.imageUrl, STUDIO_IMAGES[5].url]
-    );
+    setProdImages(p.images?.length >= 2 ? [...p.images] : [p.imageUrl, STUDIO_IMAGES[5].url]);
     setProdProcessor(p.specs.processor || '');
     setProdRam(p.specs.ram || '');
     setProdStorage(p.specs.storage || '');
@@ -633,7 +733,10 @@ export const AdminPanel: React.FC = () => {
       }
       const suggested =
         curr?.flashPrice ||
-        String(Math.round((product.price * 0.9) / 10000) * 10000 || Math.max(1000, product.price - 100000));
+        String(
+          Math.round((product.price * 0.9) / 10000) * 10000 ||
+            Math.max(1000, product.price - 100000)
+        );
       return {
         ...prev,
         [product.id]: { selected: true, flashPrice: suggested },
@@ -674,7 +777,12 @@ export const AdminPanel: React.FC = () => {
     const catalogList = campaignCatalog.length > 0 ? campaignCatalog : products;
     for (const item of selectedItems) {
       const prod = catalogList.find((p) => p.id === item.productId);
-      if (!prod || !Number.isFinite(item.flashPrice) || item.flashPrice <= 0 || item.flashPrice >= prod.price) {
+      if (
+        !prod ||
+        !Number.isFinite(item.flashPrice) ||
+        item.flashPrice <= 0 ||
+        item.flashPrice >= prod.price
+      ) {
         showToast(
           `قیمت ویژه «${prod?.title || item.productId}» باید کمتر از قیمت اصلی محصول باشد`,
           'error'
@@ -746,10 +854,7 @@ export const AdminPanel: React.FC = () => {
     try {
       await api.updateAdminUser(target.id, { isActive: !target.isActive });
       await fetchUsersSection();
-      showToast(
-        target.isActive ? 'حساب کاربری غیرفعال شد' : 'حساب کاربری فعال شد',
-        'info'
-      );
+      showToast(target.isActive ? 'حساب کاربری غیرفعال شد' : 'حساب کاربری فعال شد', 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'خطا در تغییر وضعیت حساب', 'error');
     }
@@ -810,8 +915,8 @@ export const AdminPanel: React.FC = () => {
         moderationStatus === 'approved'
           ? 'دیدگاه تایید و در صفحه محصول منتشر شد'
           : moderationStatus === 'rejected'
-          ? 'دیدگاه رد شد و در فروشگاه نمایش داده نمی‌شود'
-          : 'وضعیت دیدگاه به در انتظار بررسی برگشت',
+            ? 'دیدگاه رد شد و در فروشگاه نمایش داده نمی‌شود'
+            : 'وضعیت دیدگاه به در انتظار بررسی برگشت',
         moderationStatus === 'approved' ? 'success' : 'info'
       );
     } catch (err) {
@@ -944,6 +1049,7 @@ export const AdminPanel: React.FC = () => {
   const unreadMessagesCount =
     (overview?.openSupportTickets ?? 0) + (overview?.unreadContactMessages ?? 0);
   const pendingReviewsCount = overview?.pendingReviews ?? 0;
+  const openReturnsCount = overview?.openReturnsCount ?? 0;
 
   const navItems: Array<{ id: AdminSection; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'نمای کلی و داشبورد فروش', icon: <BarChart3 className="w-4 h-4" /> },
@@ -953,6 +1059,14 @@ export const AdminPanel: React.FC = () => {
     { id: 'campaigns', label: 'تخفیف‌های گروهی زمان‌دار', icon: <Flame className="w-4 h-4" /> },
     { id: 'banners', label: 'بنرهای اسلایدر صفحه اصلی', icon: <ImageIcon className="w-4 h-4" /> },
     { id: 'orders', label: 'مدیریت سفارش‌ها', icon: <ClipboardList className="w-4 h-4" /> },
+    {
+      id: 'returns',
+      label:
+        openReturnsCount > 0
+          ? `مرجوعی و گارانتی (${formatNumber(openReturnsCount, locale)})`
+          : 'مرجوعی و گارانتی',
+      icon: <RotateCcw className="w-4 h-4" />,
+    },
     { id: 'users', label: 'کاربران و نقش‌ها', icon: <Users className="w-4 h-4" /> },
     {
       id: 'reviews',
@@ -1040,7 +1154,9 @@ export const AdminPanel: React.FC = () => {
             <div className="bg-white border border-slate-200 rounded-2xl h-96 animate-pulse" />
           ) : section === 'overview' && overview ? (
             <React.Suspense
-              fallback={<div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />}
+              fallback={
+                <div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
             >
               <AdminOverviewSection
                 overview={overview}
@@ -1058,7 +1174,9 @@ export const AdminPanel: React.FC = () => {
             </React.Suspense>
           ) : section === 'products' ? (
             <React.Suspense
-              fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
             >
               <AdminProductsSection
                 productsPageData={productsPageData}
@@ -1082,7 +1200,11 @@ export const AdminPanel: React.FC = () => {
               />
             </React.Suspense>
           ) : section === 'taxonomy' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminTaxonomySection
                 taxonomyCategories={taxonomyCategories}
                 taxonomyBrands={taxonomyBrands}
@@ -1111,8 +1233,12 @@ export const AdminPanel: React.FC = () => {
                 showToast={showToast}
               />
             </React.Suspense>
-) : section === 'coupons' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'coupons' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminCouponsSection
                 coupons={coupons}
                 couponCode={couponCode}
@@ -1137,8 +1263,12 @@ export const AdminPanel: React.FC = () => {
                 locale={locale}
               />
             </React.Suspense>
-) : section === 'campaigns' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'campaigns' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminCampaignsSection
                 campaigns={campaigns}
                 campaignCatalog={campaignCatalog}
@@ -1164,8 +1294,12 @@ export const AdminPanel: React.FC = () => {
                 locale={locale}
               />
             </React.Suspense>
-) : section === 'banners' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'banners' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminBannersSection
                 adminBanners={adminBanners}
                 bannersLoading={bannersLoading}
@@ -1197,8 +1331,12 @@ export const AdminPanel: React.FC = () => {
                 locale={locale}
               />
             </React.Suspense>
-) : section === 'messages' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'messages' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminMessagesSection
                 supportPageData={supportPageData}
                 supportLoading={supportLoading}
@@ -1218,8 +1356,12 @@ export const AdminPanel: React.FC = () => {
                 locale={locale}
               />
             </React.Suspense>
-) : section === 'orders' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'orders' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminOrdersSection
                 ordersPageData={ordersPageData}
                 orders={orders}
@@ -1237,8 +1379,26 @@ export const AdminPanel: React.FC = () => {
                 setOrderPage={setOrderPage}
               />
             </React.Suspense>
-) : section === 'users' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'returns' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
+              <AdminReturnsSection
+                locale={locale}
+                showToast={showToast}
+                onDataUpdated={() => {
+                  void Promise.all([refreshOverviewCounts(), refreshProducts()]);
+                }}
+              />
+            </React.Suspense>
+          ) : section === 'users' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminUsersSection
                 usersPageData={usersPageData}
                 users={users}
@@ -1257,8 +1417,12 @@ export const AdminPanel: React.FC = () => {
                 setUserPage={setUserPage}
               />
             </React.Suspense>
-) : section === 'reviews' ? (
-            <React.Suspense fallback={<div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'reviews' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminReviewsSection
                 reviewsPageData={reviewsPageData}
                 reviews={reviews}
@@ -1277,8 +1441,12 @@ export const AdminPanel: React.FC = () => {
                 handleDeleteReview={handleDeleteReview}
               />
             </React.Suspense>
-) : section === 'logs' ? (
-            <React.Suspense fallback={<div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'logs' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminLogsSection
                 logsPageData={logsPageData}
                 logs={logs}
@@ -1295,8 +1463,12 @@ export const AdminPanel: React.FC = () => {
                 setLogPage={setLogPage}
               />
             </React.Suspense>
-) : section === 'audit' ? (
-            <React.Suspense fallback={<div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />}>
+          ) : section === 'audit' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-64 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
               <AdminAuditSection
                 auditPageData={auditPageData}
                 auditLoading={auditLoading}
@@ -1308,7 +1480,7 @@ export const AdminPanel: React.FC = () => {
                 setAuditPage={setAuditPage}
               />
             </React.Suspense>
-) : (
+          ) : (
             storeConfig && (
               <form
                 onSubmit={handleSaveSettings}
@@ -1465,7 +1637,10 @@ export const AdminPanel: React.FC = () => {
               {/* Category, Brand, & Auto-Generated SKU */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label htmlFor="prod-cat" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="prod-cat"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     دسته‌بندی (از لیست استاندارد)
                   </label>
                   <select
@@ -1485,7 +1660,10 @@ export const AdminPanel: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="prod-brand" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="prod-brand"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     برند (از لیست استاندارد)
                   </label>
                   <select
@@ -1507,7 +1685,10 @@ export const AdminPanel: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="prod-sku" className="block text-xs font-semibold text-slate-700">
+                    <label
+                      htmlFor="prod-sku"
+                      className="block text-xs font-semibold text-slate-700"
+                    >
                       کد کالا (SKU)
                     </label>
                     <label className="inline-flex items-center gap-1 text-[11px] text-blue-700 cursor-pointer">
@@ -1550,7 +1731,10 @@ export const AdminPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="prod-title" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="prod-title"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     عنوان محصول
                   </label>
                   <input
@@ -1564,7 +1748,10 @@ export const AdminPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label htmlFor="prod-sub" className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label
+                    htmlFor="prod-sub"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
                     زیرعنوان کوتاه
                   </label>
                   <input
@@ -1680,7 +1867,9 @@ export const AdminPanel: React.FC = () => {
               {/* Price, Stock, Threshold, Shelf Code */}
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">قیمت (تومان)</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    قیمت (تومان)
+                  </label>
                   <input
                     type="number"
                     min={1000}
@@ -1691,7 +1880,9 @@ export const AdminPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">قیمت با تخفیف</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    قیمت با تخفیف
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -1712,7 +1903,9 @@ export const AdminPanel: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">آستانه هشدار</label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    آستانه هشدار
+                  </label>
                   <input
                     type="number"
                     min={0}
@@ -1742,10 +1935,12 @@ export const AdminPanel: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-xs font-bold text-slate-900">
-                      گالری تصاویر محصول ({formatNumber(prodImages.length, locale)} تصویر انتخاب‌شده)
+                      گالری تصاویر محصول ({formatNumber(prodImages.length, locale)} تصویر
+                      انتخاب‌شده)
                     </div>
                     <p className="text-[11px] text-slate-500">
-                      حداقل ۲ تصویر الزامی است (تصویر اول: تصویر اصلی · تصویر دوم: نمای هاور و گالری)
+                      حداقل ۲ تصویر الزامی است (تصویر اول: تصویر اصلی · تصویر دوم: نمای هاور و
+                      گالری)
                     </p>
                   </div>
                   <label className="px-3 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 cursor-pointer inline-flex items-center gap-1.5">
@@ -1853,7 +2048,9 @@ export const AdminPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">توضیحات کامل</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  توضیحات کامل
+                </label>
                 <textarea
                   rows={3}
                   value={prodDesc}
@@ -1928,7 +2125,10 @@ export const AdminPanel: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="adm-new-fullname" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="adm-new-fullname"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 نام و نام خانوادگی
               </label>
               <input
@@ -1943,7 +2143,10 @@ export const AdminPanel: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="adm-new-username" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="adm-new-username"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   نام کاربری
                 </label>
                 <input
@@ -1957,7 +2160,10 @@ export const AdminPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label htmlFor="adm-new-role" className="block text-xs font-semibold text-slate-700 mb-1">
+                <label
+                  htmlFor="adm-new-role"
+                  className="block text-xs font-semibold text-slate-700 mb-1"
+                >
                   نقش کاربری
                 </label>
                 <select
@@ -1974,7 +2180,10 @@ export const AdminPanel: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="adm-new-email" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="adm-new-email"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 ایمیل
               </label>
               <input
@@ -1989,7 +2198,10 @@ export const AdminPanel: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="adm-new-password" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="adm-new-password"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 رمز عبور (حداقل ۸ کاراکتر + حروف کوچک و بزرگ + عدد)
               </label>
               <input
@@ -2003,24 +2215,24 @@ export const AdminPanel: React.FC = () => {
               />
             </div>
 
-              <div className="flex gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setUserModalOpen(false)}
-                  className="px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700"
-                >
-                  انصراف
-                </button>
-                <button
-                  type="submit"
-                  className="flex-1 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700"
-                >
-                  ایجاد حساب کاربری
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setUserModalOpen(false)}
+                className="px-4 py-2.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700"
+              >
+                انصراف
+              </button>
+              <button
+                type="submit"
+                className="flex-1 py-2.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700"
+              >
+                ایجاد حساب کاربری
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Admin Reset Password Modal */}
       {resetPwUser && (
@@ -2049,7 +2261,10 @@ export const AdminPanel: React.FC = () => {
             </div>
 
             <div>
-              <label htmlFor="adm-reset-pw" className="block text-xs font-semibold text-slate-700 mb-1">
+              <label
+                htmlFor="adm-reset-pw"
+                className="block text-xs font-semibold text-slate-700 mb-1"
+              >
                 رمز عبور جدید (حداقل ۸ کاراکتر + حروف بزرگ و کوچک + عدد)
               </label>
               <input
@@ -2083,9 +2298,7 @@ export const AdminPanel: React.FC = () => {
         </div>
       )}
 
-      {invoiceOrder && (
-        <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />
-      )}
+      {invoiceOrder && <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />}
     </main>
   );
 };

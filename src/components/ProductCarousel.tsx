@@ -71,8 +71,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           ? step
           : -step
         : direction === 'next'
-        ? -step
-        : step;
+          ? -step
+          : step;
       el.scrollBy({ left: delta, behavior: 'smooth' });
     },
     [isEn]

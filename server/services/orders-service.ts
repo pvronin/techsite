@@ -10,7 +10,13 @@ import {
   getEffectivePrice,
 } from '../../src/shared/catalog';
 import { validateNationalCode } from '../../src/shared/validators';
-import type { DeliveryMethod, Order, PaginatedResult, PaymentMethod, UserProfile } from '../../src/shared/types';
+import type {
+  DeliveryMethod,
+  Order,
+  PaginatedResult,
+  PaymentMethod,
+  UserProfile,
+} from '../../src/shared/types';
 
 export function listCustomerOrders(options: {
   userId: number;
@@ -24,10 +30,10 @@ export function listCustomerOrders(options: {
   });
 }
 
-export function createCustomerOrder(options: {
-  user: UserProfile;
-  body: unknown;
-}): { status: number; body: { order?: Order; error?: string } } {
+export function createCustomerOrder(options: { user: UserProfile; body: unknown }): {
+  status: number;
+  body: { order?: Order; error?: string };
+} {
   const raw = (options.body && typeof options.body === 'object' ? options.body : {}) as Record<
     string,
     unknown
@@ -75,18 +81,21 @@ export function createCustomerOrder(options: {
     resolvedDelivery === 'in_person'
       ? (typeof shippingCity === 'string' && shippingCity.trim()) || 'مشهد (تحویل حضوری)'
       : typeof shippingCity === 'string'
-      ? shippingCity.trim()
-      : '';
+        ? shippingCity.trim()
+        : '';
   const cleanAddress =
     resolvedDelivery === 'in_person'
       ? (typeof shippingAddress === 'string' && shippingAddress.trim()) ||
         'تحویل حضوری در فروشگاه آواتک'
       : typeof shippingAddress === 'string'
-      ? shippingAddress.trim()
-      : '';
+        ? shippingAddress.trim()
+        : '';
   const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
 
-  if (typeof paymentMethod !== 'string' || !['online', 'cod', 'in_person'].includes(paymentMethod)) {
+  if (
+    typeof paymentMethod !== 'string' ||
+    !['online', 'cod', 'in_person'].includes(paymentMethod)
+  ) {
     return { status: 400, body: { error: 'روش پرداخت انتخاب‌شده معتبر نیست' } };
   }
   if (paymentMethod === 'in_person' && resolvedDelivery !== 'in_person') {

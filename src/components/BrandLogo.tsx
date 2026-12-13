@@ -25,26 +25,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         aria-hidden="true"
         className="shrink-0"
       >
-        <rect
-          width="64"
-          height="64"
-          rx="16"
-          fill={dark ? '#2563EB' : '#0F172A'}
-        />
-        <path
-          d="M32 13L15 49H23.2L26.7 41H37.3L40.8 49H49L32 13Z"
-          fill="#FFFFFF"
-        />
-        <path
-          d="M29.2 34.5L32 27.6L34.8 34.5H29.2Z"
-          fill={dark ? '#2563EB' : '#0F172A'}
-        />
-        <circle
-          cx="48"
-          cy="16"
-          r="5"
-          fill={dark ? '#93C5FD' : '#3B82F6'}
-        />
+        <rect width="64" height="64" rx="16" fill={dark ? '#2563EB' : '#0F172A'} />
+        <path d="M32 13L15 49H23.2L26.7 41H37.3L40.8 49H49L32 13Z" fill="#FFFFFF" />
+        <path d="M29.2 34.5L32 27.6L34.8 34.5H29.2Z" fill={dark ? '#2563EB' : '#0F172A'} />
+        <circle cx="48" cy="16" r="5" fill={dark ? '#93C5FD' : '#3B82F6'} />
       </svg>
 
       <span className="flex flex-col leading-none">

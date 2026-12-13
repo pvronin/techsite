@@ -77,7 +77,11 @@ export function createAuthRouter(
     let nextPasswordHash: string | undefined;
     if (typeof newPassword === 'string' && newPassword.length > 0) {
       const existingRecord = userRepo.findById(req.user!.id);
-      if (!existingRecord || typeof currentPassword !== 'string' || !verifyPassword(currentPassword, existingRecord.passwordHash)) {
+      if (
+        !existingRecord ||
+        typeof currentPassword !== 'string' ||
+        !verifyPassword(currentPassword, existingRecord.passwordHash)
+      ) {
         res.status(400).json({ error: 'رمز عبور فعلی صحیح نیست' });
         return;
       }
@@ -144,8 +148,16 @@ export function createAuthRouter(
     const cleanAddress = typeof address === 'string' ? address.trim() : '';
     const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
 
-    if (cleanLabel.length < 2 || cleanRecipient.length < 2 || cleanPhone.length < 8 || cleanCity.length < 2 || cleanAddress.length < 6) {
-      res.status(400).json({ error: 'لطفاً عنوان آدرس، نام تحویل‌گیرنده، شماره تماس، شهر و نشانی کامل را وارد کنید' });
+    if (
+      cleanLabel.length < 2 ||
+      cleanRecipient.length < 2 ||
+      cleanPhone.length < 8 ||
+      cleanCity.length < 2 ||
+      cleanAddress.length < 6
+    ) {
+      res.status(400).json({
+        error: 'لطفاً عنوان آدرس، نام تحویل‌گیرنده، شماره تماس، شهر و نشانی کامل را وارد کنید',
+      });
       return;
     }
 
@@ -181,7 +193,13 @@ export function createAuthRouter(
     const cleanAddress = typeof address === 'string' ? address.trim() : '';
     const cleanPostal = typeof postalCode === 'string' ? postalCode.trim() : '';
 
-    if (cleanLabel.length < 2 || cleanRecipient.length < 2 || cleanPhone.length < 8 || cleanCity.length < 2 || cleanAddress.length < 6) {
+    if (
+      cleanLabel.length < 2 ||
+      cleanRecipient.length < 2 ||
+      cleanPhone.length < 8 ||
+      cleanCity.length < 2 ||
+      cleanAddress.length < 6
+    ) {
       res.status(400).json({ error: 'اطلاعات آدرس کامل نیست' });
       return;
     }
@@ -256,7 +274,9 @@ export function createAuthRouter(
 
   router.post('/bootstrap-admin', (req, res) => {
     if (ENV.NODE_ENV === 'production' || !isLocalBootstrapRequest(req)) {
-      res.status(403).json({ error: 'راه‌اندازی اولیه مدیر فقط از طریق اجرای محلی توسعه مجاز است' });
+      res
+        .status(403)
+        .json({ error: 'راه‌اندازی اولیه مدیر فقط از طریق اجرای محلی توسعه مجاز است' });
       return;
     }
 
@@ -275,7 +295,8 @@ export function createAuthRouter(
       return;
     }
 
-    const { username, email, fullName, phone, nationalCode, password, confirmPassword } = req.body || {};
+    const { username, email, fullName, phone, nationalCode, password, confirmPassword } =
+      req.body || {};
     const usernameCheck = validateUsername(username);
     if (!usernameCheck.valid) {
       res.status(400).json({ error: usernameCheck.error });

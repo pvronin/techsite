@@ -43,10 +43,7 @@ export function clearSessionCookie(res: Response): void {
     res.isSecure !== false
       ? 'HttpOnly; Secure; SameSite=None; Partitioned'
       : 'HttpOnly; SameSite=Lax';
-  res.setHeader(
-    'Set-Cookie',
-    `${ENV.SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`
-  );
+  res.setHeader('Set-Cookie', `${ENV.SESSION_COOKIE_NAME}=; Path=/; Max-Age=0; ${attrs}`);
 }
 
 export function createAuthMiddleware(userRepo: SqliteUserRepository) {

@@ -180,11 +180,15 @@ export const Footer: React.FC = () => {
           <ul className="space-y-2.5 text-xs text-slate-600">
             <li className="flex items-center gap-2">
               <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-              <span dir="ltr" className="font-mono">021-88904510</span>
+              <span dir="ltr" className="font-mono">
+                021-88904510
+              </span>
             </li>
             <li className="flex items-center gap-2">
               <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-              <span dir="ltr" className="font-mono">support@avatech.ir</span>
+              <span dir="ltr" className="font-mono">
+                support@avatech.ir
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <MapPin className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
@@ -217,12 +221,12 @@ export const Footer: React.FC = () => {
                         ? 'Instagram'
                         : 'اینستاگرام'
                       : ch.platform === 'telegram'
-                      ? isEn
-                        ? 'Telegram'
-                        : 'تلگرام'
-                      : isEn
-                      ? 'Bale'
-                      : 'بله'}
+                        ? isEn
+                          ? 'Telegram'
+                          : 'تلگرام'
+                        : isEn
+                          ? 'Bale'
+                          : 'بله'}
                   </span>
                 </a>
               ))}
@@ -251,8 +255,8 @@ export const Footer: React.FC = () => {
                           ? 'Telegram Support'
                           : 'تلگرام پشتیبانی'
                         : isEn
-                        ? 'Bale Support'
-                        : 'بله پشتیبانی'}
+                          ? 'Bale Support'
+                          : 'بله پشتیبانی'}
                     </span>
                   </a>
                 );

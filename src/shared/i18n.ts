@@ -64,13 +64,15 @@ const FA_DICTIONARY = {
   discountedTitle: 'پیشنهادهای تخفیف‌دار و برگزیده',
   notFoundCode: '۴۰۴',
   notFoundTitle: 'صفحه مورد نظر پیدا نشد',
-  notFoundDesc: 'آدرسی که وارد کرده‌اید وجود ندارد یا جابه‌جا شده است. می‌توانید به صفحه اصلی یا فروشگاه برگردید.',
+  notFoundDesc:
+    'آدرسی که وارد کرده‌اید وجود ندارد یا جابه‌جا شده است. می‌توانید به صفحه اصلی یا فروشگاه برگردید.',
   backHome: 'بازگشت به صفحه اصلی',
   goShop: 'مشاهده فروشگاه',
   shippingMethodDelivery: 'ارسال پستی / پیک',
   shippingMethodPickup: 'خرید و تحویل حضوری',
   paymentOnline: 'پرداخت آنلاین (آزمایشی)',
-  demoPaymentNotice: 'در نسخه توسعه درگاه پرداخت فعال نیست. این سفارش فقط برای آزمایش فرایند است و هیچ پرداخت واقعی انجام نمی‌شود.',
+  demoPaymentNotice:
+    'در نسخه توسعه درگاه پرداخت فعال نیست. این سفارش فقط برای آزمایش فرایند است و هیچ پرداخت واقعی انجام نمی‌شود.',
   paymentCod: 'پرداخت در محل',
   paymentInPerson: 'پرداخت حضوری در فروشگاه',
   mashhadHalfNote: '۵۰٪ تخفیف هزینه ارسال ویژه مشهد و نیشابور اعمال شد',
@@ -120,7 +122,8 @@ const FA_DICTIONARY = {
   salePrice: 'قیمت فروش',
   availabilityLabel: 'وضعیت موجودی',
   unitsLabel: 'عدد',
-  notFoundSubtitle: 'آدرسی که وارد کرده‌اید وجود ندارد یا حذف شده است. می‌توانید به صفحه اصلی یا فروشگاه برگردید.',
+  notFoundSubtitle:
+    'آدرسی که وارد کرده‌اید وجود ندارد یا حذف شده است. می‌توانید به صفحه اصلی یا فروشگاه برگردید.',
   bookmarked: 'در علاقه‌مندی‌ها',
   bookmark: 'افزودن به علاقه‌مندی‌ها',
   compared: 'در لیست مقایسه',
@@ -149,7 +152,8 @@ const FA_DICTIONARY = {
   myReviewPending: 'در انتظار تایید مدیریت',
   myReviewPendingNote: 'دیدگاه شما ثبت شده و پس از بررسی مدیر در صفحه محصول نمایش داده می‌شود.',
   myReviewRejected: 'تایید نشده توسط مدیریت',
-  myReviewRejectedNote: 'این دیدگاه منتشر نشده است. می‌توانید متن را ویرایش کرده و دوباره ارسال کنید.',
+  myReviewRejectedNote:
+    'این دیدگاه منتشر نشده است. می‌توانید متن را ویرایش کرده و دوباره ارسال کنید.',
   pros: 'نقاط قوت',
   cons: 'نقاط ضعف',
   editMyReview: 'ویرایش دیدگاه',
@@ -189,7 +193,8 @@ const FA_DICTIONARY = {
   compareSummaryLabel: 'جمع‌بندی برتری مشخصات',
   compareSummaryTie: 'برتری مساوی در مشخصات قابل مقایسه',
   installmentTitle: 'محاسبه‌گر خرید اقساطی (فقط حضوری)',
-  installmentOnlyNote: 'خرید اقساطی فقط به‌صورت مراجعه حضوری در فروشگاه انجام می‌شود و در پرداخت آنلاین فعال نیست.',
+  installmentOnlyNote:
+    'خرید اقساطی فقط به‌صورت مراجعه حضوری در فروشگاه انجام می‌شود و در پرداخت آنلاین فعال نیست.',
   installmentMonthsUnit: 'ماهه',
   installmentSurchargeLabel: 'کارمزد مصوب',
   installmentTotalLabel: 'مبلغ کل بازپرداخت',
@@ -249,13 +254,15 @@ const EN_DICTIONARY: typeof FA_DICTIONARY = {
   discountedTitle: 'Featured Deals & Highlights',
   notFoundCode: '404',
   notFoundTitle: 'Page Not Found',
-  notFoundDesc: 'The page you requested does not exist or may have moved. Return home or browse the catalog.',
+  notFoundDesc:
+    'The page you requested does not exist or may have moved. Return home or browse the catalog.',
   backHome: 'Back to Home',
   goShop: 'Browse Shop',
   shippingMethodDelivery: 'Standard Courier / Post',
   shippingMethodPickup: 'In-Person Store Pickup',
   paymentOnline: 'Online Payment (Demo)',
-  demoPaymentNotice: 'The payment gateway is not connected in this development build. Orders are for testing only; no real payment is collected.',
+  demoPaymentNotice:
+    'The payment gateway is not connected in this development build. Orders are for testing only; no real payment is collected.',
   paymentCod: 'Cash on Delivery',
   paymentInPerson: 'Pay at Store Pickup',
   mashhadHalfNote: '50% discounted shipping applied for Mashhad & Neyshabur',
@@ -305,7 +312,8 @@ const EN_DICTIONARY: typeof FA_DICTIONARY = {
   salePrice: 'Price',
   availabilityLabel: 'Availability',
   unitsLabel: 'units',
-  notFoundSubtitle: 'The page you requested does not exist or may have moved. Return home or browse the catalog.',
+  notFoundSubtitle:
+    'The page you requested does not exist or may have moved. Return home or browse the catalog.',
   bookmarked: 'Bookmarked',
   bookmark: 'Add to Bookmarks',
   compared: 'In Comparison',
@@ -332,9 +340,11 @@ const EN_DICTIONARY: typeof FA_DICTIONARY = {
   loginToAccount: 'Sign In to Account',
   myReviewSubmitted: 'Your review is approved & published',
   myReviewPending: 'Pending Admin Moderation',
-  myReviewPendingNote: 'Your review is saved and will become publicly visible after admin approval.',
+  myReviewPendingNote:
+    'Your review is saved and will become publicly visible after admin approval.',
   myReviewRejected: 'Not Approved by Moderator',
-  myReviewRejectedNote: 'This review was not approved for public listing. You may edit and resubmit it.',
+  myReviewRejectedNote:
+    'This review was not approved for public listing. You may edit and resubmit it.',
   pros: 'Pros',
   cons: 'Cons',
   editMyReview: 'Edit Review',
@@ -374,7 +384,8 @@ const EN_DICTIONARY: typeof FA_DICTIONARY = {
   compareSummaryLabel: 'Specification Advantage Summary',
   compareSummaryTie: 'Tied across comparable specifications',
   installmentTitle: 'Installment Calculator (In-Person Only)',
-  installmentOnlyNote: 'Installment purchases are available strictly in-person at the store and cannot be paid online.',
+  installmentOnlyNote:
+    'Installment purchases are available strictly in-person at the store and cannot be paid online.',
   installmentMonthsUnit: 'Months',
   installmentSurchargeLabel: 'Total Markup',
   installmentTotalLabel: 'Total Payable',
@@ -506,7 +517,9 @@ const ORDER_STATUS_EN_LABELS: Record<OrderStatus, string> = {
 };
 
 export function getOrderStatusLabel(status: OrderStatus, locale: LocaleCode = 'fa'): string {
-  return locale === 'en' ? ORDER_STATUS_EN_LABELS[status] || status : ORDER_STATUS_LABELS[status] || status;
+  return locale === 'en'
+    ? ORDER_STATUS_EN_LABELS[status] || status
+    : ORDER_STATUS_LABELS[status] || status;
 }
 
 export function formatPrice(amount: number, locale: LocaleCode = 'fa'): string {
@@ -539,7 +552,9 @@ export function formatDate(isoString: string, locale: LocaleCode = 'fa'): string
     });
     const parts = formatter.formatToParts(date);
     const clean = (t: string) =>
-      (parts.find((p) => p.type === t)?.value || '').replace(/[\u200e\u200f\u202a-\u202e]/g, '').trim();
+      (parts.find((p) => p.type === t)?.value || '')
+        .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+        .trim();
     const day = clean('day');
     const month = clean('month');
     const year = clean('year');
@@ -550,4 +565,114 @@ export function formatDate(isoString: string, locale: LocaleCode = 'fa'): string
   } catch {
     return isoString;
   }
+}
+
+export function getReturnTypeLabel(type: 'return' | 'warranty', locale: LocaleCode = 'fa'): string {
+  if (locale === 'en') {
+    return type === 'warranty' ? 'Warranty Claim' : 'Return Request';
+  }
+  return type === 'warranty' ? 'درخواست گارانتی' : 'مرجوعی کالا';
+}
+
+export function getReturnReasonLabel(
+  reason:
+    | 'defective'
+    | 'wrong_item'
+    | 'damaged_in_transit'
+    | 'not_as_described'
+    | 'warranty_claim'
+    | 'other',
+  locale: LocaleCode = 'fa'
+): string {
+  const mapFa = {
+    defective: 'نقص فنی یا خرابی سخت‌افزار',
+    wrong_item: 'ارسال کالای اشتباه / مغایرت مدل',
+    damaged_in_transit: 'آسیب‌دیدگی فیزیکی حین ارسال',
+    not_as_described: 'عدم تطابق با مشخصات درج‌شده',
+    warranty_claim: 'استفاده از پوشش گارانتی رسمی',
+    other: 'سایر موارد',
+  };
+  const mapEn = {
+    defective: 'Hardware defect / malfunction',
+    wrong_item: 'Wrong item received',
+    damaged_in_transit: 'Damaged in transit',
+    not_as_described: 'Not as described',
+    warranty_claim: 'Official warranty service',
+    other: 'Other reason',
+  };
+  return (locale === 'en' ? mapEn : mapFa)[reason] || reason;
+}
+
+export function getReturnResolutionLabel(
+  resolution: 'refund' | 'replacement' | 'repair',
+  locale: LocaleCode = 'fa'
+): string {
+  const mapFa = {
+    refund: 'استرداد وجه به حساب',
+    replacement: 'تعویض با کالای سالم',
+    repair: 'تعمیر تخصصی تحت گارانتی',
+  };
+  const mapEn = {
+    refund: 'Full / partial refund',
+    replacement: 'Item replacement',
+    repair: 'Warranty repair',
+  };
+  return (locale === 'en' ? mapEn : mapFa)[resolution] || resolution;
+}
+
+export function getReturnStatusLabel(
+  status:
+    | 'submitted'
+    | 'under_review'
+    | 'approved_pickup'
+    | 'received_inspecting'
+    | 'warranty_repairing'
+    | 'refunded'
+    | 'resolved'
+    | 'rejected'
+    | 'cancelled',
+  locale: LocaleCode = 'fa'
+): string {
+  const mapFa = {
+    submitted: 'ثبت‌شده (در انتظار بررسی)',
+    under_review: 'در حال بررسی اولیه',
+    approved_pickup: 'تاییدشده برای دریافت کالا',
+    received_inspecting: 'تحویل در مرکز و کارشناسی فنی',
+    warranty_repairing: 'در حال تعمیر تحت گارانتی',
+    refunded: 'وجه مسترد شد',
+    resolved: 'تکمیل و مختومه',
+    rejected: 'رد شده',
+    cancelled: 'لغو توسط مشتری',
+  };
+  const mapEn = {
+    submitted: 'Submitted',
+    under_review: 'Under review',
+    approved_pickup: 'Approved for pickup / return',
+    received_inspecting: 'Received & inspecting',
+    warranty_repairing: 'Warranty repairing',
+    refunded: 'Refunded',
+    resolved: 'Resolved',
+    rejected: 'Rejected',
+    cancelled: 'Cancelled',
+  };
+  return (locale === 'en' ? mapEn : mapFa)[status] || status;
+}
+
+export function getWarrantyStatusLabel(
+  status: 'eligible' | 'inspecting' | 'covered' | 'out_of_warranty',
+  locale: LocaleCode = 'fa'
+): string {
+  const mapFa = {
+    eligible: 'واجد شرایط بررسی گارانتی',
+    inspecting: 'در حال کارشناسی پوشش گارانتی',
+    covered: 'مشمول گارانتی رسمی آواتک',
+    out_of_warranty: 'خارج از پوشش گارانتی',
+  };
+  const mapEn = {
+    eligible: 'Warranty eligible',
+    inspecting: 'Warranty inspecting',
+    covered: 'Covered by warranty',
+    out_of_warranty: 'Out of warranty',
+  };
+  return (locale === 'en' ? mapEn : mapFa)[status] || status;
 }

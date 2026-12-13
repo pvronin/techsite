@@ -69,7 +69,10 @@ export const BookmarksView: React.FC = () => {
           در حال بارگذاری علاقه‌مندی‌ها...
         </div>
       ) : loadError ? (
-        <div role="alert" className="bg-white border border-red-200 rounded-2xl p-8 text-center text-sm text-red-700">
+        <div
+          role="alert"
+          className="bg-white border border-red-200 rounded-2xl p-8 text-center text-sm text-red-700"
+        >
           {loadError}
         </div>
       ) : bookmarkedProducts.length === 0 ? (

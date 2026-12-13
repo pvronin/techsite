@@ -1,5 +1,10 @@
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import type { AdminLogsQuery, InventoryLog, PaginatedResult, UserRole } from '../../src/shared/types';
+import type {
+  AdminLogsQuery,
+  InventoryLog,
+  PaginatedResult,
+  UserRole,
+} from '../../src/shared/types';
 
 interface RawInventoryLogRow {
   id: number;
@@ -81,15 +86,18 @@ export class SqliteInventoryRepository {
     const whereClauses: string[] = [];
     const params: SQLInputValue[] = [];
 
-    const exactDate = typeof query.exactDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.exactDate.trim())
-      ? query.exactDate.trim()
-      : '';
-    const fromDate = typeof query.fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.fromDate.trim())
-      ? query.fromDate.trim()
-      : '';
-    const toDate = typeof query.toDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.toDate.trim())
-      ? query.toDate.trim()
-      : '';
+    const exactDate =
+      typeof query.exactDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.exactDate.trim())
+        ? query.exactDate.trim()
+        : '';
+    const fromDate =
+      typeof query.fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.fromDate.trim())
+        ? query.fromDate.trim()
+        : '';
+    const toDate =
+      typeof query.toDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(query.toDate.trim())
+        ? query.toDate.trim()
+        : '';
 
     if (exactDate) {
       whereClauses.push('substr(l.created_at, 1, 10) = ?');

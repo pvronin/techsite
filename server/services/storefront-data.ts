@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { getPublicOrigin } from '../config/env';
 import { getServerContext } from '../db/bootstrap';
 import { getCachedValue } from '../utils/cache';
@@ -51,9 +52,10 @@ export interface StorefrontRouteData {
   collectionJsonLd: Record<string, unknown>;
 }
 
-export function getPublicBootstrapData(): StoreBootstrapData {
+export const getPublicBootstrapData = cache((): StoreBootstrapData => {
   return getCachedValue('bootstrap', 15_000, () => {
-    const { settingsRepo, taxonomyRepo, productRepo, campaignRepo, bannerRepo } = getServerContext();
+    const { settingsRepo, taxonomyRepo, productRepo, campaignRepo, bannerRepo } =
+      getServerContext();
     const settings = settingsRepo.getSettings();
     const categories = taxonomyRepo.listCategories(false);
     const brandsList = taxonomyRepo.listBrands(false);
@@ -86,9 +88,9 @@ export function getPublicBootstrapData(): StoreBootstrapData {
       banners,
     };
   });
-}
+});
 
-export function getHomepageData(): HomepageData {
+export const getHomepageData = cache((): HomepageData => {
   return getCachedValue('homepage', 15_000, () => {
     const { productRepo } = getServerContext();
     const discounted = productRepo.listPaginatedForStorefront({
@@ -147,7 +149,7 @@ export function getHomepageData(): HomepageData {
       },
     };
   });
-}
+});
 
 export function getLiveHomepageCampaignProducts(
   campaigns: FlashCampaign[],
@@ -173,55 +175,68 @@ export function getCatalogListingData(query: StorefrontProductsQuery): Paginated
   return productRepo.listPaginatedForStorefront(query);
 }
 
-export function getStorefrontRouteData(options: {
-  categorySlug: string;
-  searchParams: Record<string, string | string[] | undefined>;
-  pageName: string;
-  description: string;
-  routePath: string;
-}): StorefrontRouteData {
-  const { filters, page } = parseStorefrontSearchParams(options.searchParams, options.categorySlug);
-  const initialPagedProducts = getCatalogListingData({
-    search: filters.search,
-    category: options.categorySlug,
-    brands: filters.brands,
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    inStockOnly: filters.inStockOnly,
-    discountedOnly: filters.discountedOnly,
-    minRating: filters.minRating,
-    rams: filters.rams,
-    storages: filters.storages,
-    sort: filters.sort,
-    page,
-    pageSize: STOREFRONT_PAGE_SIZE,
-  });
+export const getStorefrontRouteData = cache(
+  (options: {
+    categorySlug: string;
+    searchParams: Record<string, string | string[] | undefined>;
+    pageName: string;
+    description: string;
+    routePath: string;
+  }): StorefrontRouteData => {
+    const { filters, page } = parseStorefrontSearchParams(
+      options.searchParams,
+      options.categorySlug
+    );
+    const initialPagedProducts = getCatalogListingData({
+      search: filters.search,
+      category: options.categorySlug,
+      brands: filters.brands,
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      inStockOnly: filters.inStockOnly,
+      discountedOnly: filters.discountedOnly,
+      minRating: filters.minRating,
+      rams: filters.rams,
+      storages: filters.storages,
+      sort: filters.sort,
+      page,
+      pageSize: STOREFRONT_PAGE_SIZE,
+    });
 
-  const origin = getPublicOrigin();
-  return {
-    filters,
-    initialPagedProducts,
-    collectionJsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: options.pageName,
-      description: options.description,
-      url: `${origin}${options.routePath}`,
-    },
-  };
-}
+    const origin = getPublicOrigin();
+    return {
+      filters,
+      initialPagedProducts,
+      collectionJsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: options.pageName,
+        description: options.description,
+        url: `${origin}${options.routePath}`,
+      },
+    };
+  }
+);
 
-export function getProductDetailData(
-  slugOrId: string
-): { product: Product; reviews: Review[] } | null {
-  const { productRepo, reviewRepo } = getServerContext();
-  const product = productRepo.findBySlugOrId(slugOrId);
-  if (!product || !product.isActive) return null;
-  const reviews = reviewRepo.listByProduct(product.id, false);
-  return { product, reviews };
-}
+export const getProductDetailData = cache(
+  (
+    slugOrId: string,
+    reviewsPageSize = 5
+  ): { product: Product; reviews: Review[]; reviewsPage: PaginatedResult<Review> } | null => {
+    const { productRepo, reviewRepo } = getServerContext();
+    const product = productRepo.findBySlugOrId(slugOrId);
+    if (!product || !product.isActive) return null;
+    const reviewsPage = reviewRepo.listPaginatedByProduct(product.id, {
+      page: 1,
+      pageSize: reviewsPageSize,
+      sort: 'newest',
+      includeHidden: false,
+    });
+    return { product, reviews: reviewsPage.items, reviewsPage };
+  }
+);
 
-export function getDealsPageData(): DealsPageData {
+export const getDealsPageData = cache((): DealsPageData => {
   return getCachedValue('deals', 15_000, () => {
     const { campaignRepo, productRepo } = getServerContext();
     const campaigns = campaignRepo.listActive();
@@ -241,9 +256,9 @@ export function getDealsPageData(): DealsPageData {
       discountedProducts: discounted.items,
     };
   });
-}
+});
 
-export function getComparePageData(): Product[] {
+export const getComparePageData = cache((): Product[] => {
   return getCachedValue('compare-selector', 15_000, () => {
     const { productRepo } = getServerContext();
     return productRepo.listPaginatedForStorefront({
@@ -252,9 +267,9 @@ export function getComparePageData(): Product[] {
       pageSize: 48,
     }).items;
   });
-}
+});
 
-export function getSitemapData(): { categories: CategoryItem[]; products: Product[] } {
+export const getSitemapData = cache((): { categories: CategoryItem[]; products: Product[] } => {
   return getCachedValue('sitemap', 30_000, () => {
     const { taxonomyRepo, productRepo } = getServerContext();
     return {
@@ -262,4 +277,4 @@ export function getSitemapData(): { categories: CategoryItem[]; products: Produc
       products: productRepo.listAll(false),
     };
   });
-}
+});

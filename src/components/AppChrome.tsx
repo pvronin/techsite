@@ -39,8 +39,8 @@ const CenterTopToast: React.FC<{
         rendered.type === 'error'
           ? 'bg-red-50 border-red-200 text-red-800'
           : rendered.type === 'success'
-          ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-          : 'bg-slate-900 border-slate-800 text-white'
+            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+            : 'bg-slate-900 border-slate-800 text-white'
       }`}
     >
       {rendered.text}

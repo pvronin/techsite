@@ -21,6 +21,15 @@ test('normalizeOrderItems rejects invalid, empty, oversized, and unsafe carts', 
   assert.equal(normalizeOrderItems(null), null);
   assert.equal(normalizeOrderItems([{ productId: 2, quantity: 0 }]), null);
   assert.equal(normalizeOrderItems([{ productId: -1, quantity: 1 }]), null);
-  assert.equal(normalizeOrderItems([{ productId: 1, quantity: Number.MAX_SAFE_INTEGER }, { productId: 1, quantity: 2 }]), null);
-  assert.equal(normalizeOrderItems(Array.from({ length: 101 }, (_, i) => ({ productId: i + 1, quantity: 1 }))), null);
+  assert.equal(
+    normalizeOrderItems([
+      { productId: 1, quantity: Number.MAX_SAFE_INTEGER },
+      { productId: 1, quantity: 2 },
+    ]),
+    null
+  );
+  assert.equal(
+    normalizeOrderItems(Array.from({ length: 101 }, (_, i) => ({ productId: i + 1, quantity: 1 }))),
+    null
+  );
 });

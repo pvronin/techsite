@@ -41,8 +41,8 @@ function mapReview(row: RawReviewRow): Review {
     row.moderation_status === 'pending'
       ? row.moderation_status
       : row.is_approved === 1
-      ? 'approved'
-      : 'pending';
+        ? 'approved'
+        : 'pending';
 
   return {
     id: row.id,
@@ -81,10 +81,73 @@ export class SqliteReviewRepository {
          FROM reviews r
          JOIN users u ON u.id = r.user_id
          WHERE r.product_id = ? ${filter}
-         ORDER BY r.created_at DESC`
+         ORDER BY r.created_at DESC, r.id DESC`
       )
       .all(productId) as unknown as RawReviewRow[];
     return rows.map(mapReview);
+  }
+
+  listPaginatedByProduct(
+    productId: number,
+    query: {
+      page?: number;
+      pageSize?: number;
+      rating?: number | null;
+      sort?: AdminReviewSortOption;
+      includeHidden?: boolean;
+    } = {}
+  ): PaginatedResult<Review> {
+    const pageSize = Math.min(30, Math.max(1, Math.round(Number(query.pageSize) || 5)));
+    const whereClauses: string[] = ['r.product_id = ?'];
+    const params: SQLInputValue[] = [productId];
+
+    if (!query.includeHidden) {
+      whereClauses.push("r.moderation_status = 'approved'");
+    }
+
+    if (
+      typeof query.rating === 'number' &&
+      Number.isInteger(query.rating) &&
+      query.rating >= 1 &&
+      query.rating <= 5
+    ) {
+      whereClauses.push('ROUND(r.rating) = ?');
+      params.push(query.rating);
+    }
+
+    const whereSql = `WHERE ${whereClauses.join(' AND ')}`;
+    const countRow = this.db
+      .prepare(`SELECT COUNT(*) AS cnt FROM reviews r ${whereSql}`)
+      .get(...params) as { cnt: number };
+
+    const total = countRow.cnt;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(totalPages, Math.max(1, Math.round(Number(query.page) || 1)));
+    const offset = (page - 1) * pageSize;
+
+    const orderBy =
+      query.sort && query.sort in REVIEW_ORDER_MAP
+        ? REVIEW_ORDER_MAP[query.sort]
+        : REVIEW_ORDER_MAP.newest;
+
+    const rows = this.db
+      .prepare(
+        `SELECT r.*, u.full_name as author_name, u.username as author_username
+         FROM reviews r
+         JOIN users u ON u.id = r.user_id
+         ${whereSql}
+         ORDER BY ${orderBy}
+         LIMIT ? OFFSET ?`
+      )
+      .all(...params, pageSize, offset) as unknown as RawReviewRow[];
+
+    return {
+      items: rows.map(mapReview),
+      total,
+      page,
+      pageSize,
+      totalPages,
+    };
   }
 
   listAllForAdmin(): Review[] {

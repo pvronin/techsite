@@ -21,11 +21,7 @@ export function isHttpsRequest(request: Request): boolean {
 }
 
 export function getNextClientIp(request: Request): string {
-  const hostVal = (
-    request.headers.get('x-forwarded-host') ||
-    request.headers.get('host') ||
-    ''
-  )
+  const hostVal = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
     .split(',')[0]
     .trim()
     .toLowerCase();
@@ -139,10 +135,7 @@ export async function parseJsonBodyWithLimit(
     return { data: JSON.parse(rawText) };
   } catch {
     return {
-      errorResponse: NextResponse.json(
-        { error: 'بدنه JSON درخواست نامعتبر است' },
-        { status: 400 }
-      ),
+      errorResponse: NextResponse.json({ error: 'بدنه JSON درخواست نامعتبر است' }, { status: 400 }),
     };
   }
 }
@@ -165,11 +158,7 @@ export function resolveSessionUserFromRequest(request: Request): UserProfile | n
   return toPublicUser(userRecord);
 }
 
-export function attachSessionCookie(
-  response: NextResponse,
-  token: string,
-  request: Request
-): void {
+export function attachSessionCookie(response: NextResponse, token: string, request: Request): void {
   const secure = isHttpsRequest(request);
   const maxAge = Math.floor(ENV.SESSION_TTL_MS / 1000);
   const parts = [
@@ -188,12 +177,7 @@ export function attachSessionCookie(
 
 export function clearNextSessionCookie(response: NextResponse, request: Request): void {
   const secure = isHttpsRequest(request);
-  const parts = [
-    `${ENV.SESSION_COOKIE_NAME}=`,
-    'Path=/',
-    'HttpOnly',
-    'Max-Age=0',
-  ];
+  const parts = [`${ENV.SESSION_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', 'Max-Age=0'];
   if (secure) {
     parts.push('SameSite=None', 'Secure', 'Partitioned');
   } else {

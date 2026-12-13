@@ -1,4 +1,8 @@
-export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number>>) {
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: Array<Array<string | number>>
+) {
   const escape = (cell: string | number) => `"${String(cell ?? '').replace(/"/g, '""')}"`;
   const csvBody = [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join(
     '\r\n'

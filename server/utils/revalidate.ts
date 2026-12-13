@@ -1,11 +1,10 @@
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 
 export function revalidateStorefrontCache(options?: {
   productSlug?: string;
   categorySlug?: string;
 }): void {
   try {
-    revalidateTag('storefront', { expire: 0 });
     revalidatePath('/');
     revalidatePath('/deals');
     revalidatePath('/compare');

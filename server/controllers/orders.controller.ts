@@ -53,7 +53,12 @@ export function createOrdersRouter(
     }
 
     const userUsedCount = couponRepo.countUserRedemptions(coupon.id, req.user!.id);
-    const result = calculateCouponDiscount(Number(subtotal) || 0, coupon, Date.now(), userUsedCount);
+    const result = calculateCouponDiscount(
+      Number(subtotal) || 0,
+      coupon,
+      Date.now(),
+      userUsedCount
+    );
     if (!result.valid) {
       res.status(400).json({ error: result.error });
       return;

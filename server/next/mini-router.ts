@@ -47,10 +47,7 @@ function compileSegments(pattern: string): string[] {
   return norm.slice(1).split('/');
 }
 
-function matchSegments(
-  patternSegments: string[],
-  pathStr: string
-): Record<string, string> | null {
+function matchSegments(patternSegments: string[], pathStr: string): Record<string, string> | null {
   const norm = normalizePath(pathStr);
   const actual = norm === '/' ? [] : norm.slice(1).split('/');
   if (actual.length !== patternSegments.length) return null;

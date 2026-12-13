@@ -91,9 +91,7 @@ export class SqliteCouponRepository {
 
   countUserRedemptions(couponId: number, userId: number): number {
     const row = this.db
-      .prepare(
-        'SELECT COUNT(*) as cnt FROM coupon_redemptions WHERE coupon_id = ? AND user_id = ?'
-      )
+      .prepare('SELECT COUNT(*) as cnt FROM coupon_redemptions WHERE coupon_id = ? AND user_id = ?')
       .get(couponId, userId) as { cnt: number };
     return row?.cnt || 0;
   }

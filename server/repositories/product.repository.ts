@@ -159,7 +159,9 @@ export class SqliteProductRepository {
     const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
     if (search) {
       const pattern = `%${search}%`;
-      where.push('(p.title LIKE ? OR p.subtitle LIKE ? OR p.brand LIKE ? OR p.sku LIKE ? OR p.category LIKE ? OR p.description LIKE ? OR p.specs_json LIKE ?)');
+      where.push(
+        '(p.title LIKE ? OR p.subtitle LIKE ? OR p.brand LIKE ? OR p.sku LIKE ? OR p.category LIKE ? OR p.description LIKE ? OR p.specs_json LIKE ?)'
+      );
       params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
     }
 
@@ -171,7 +173,11 @@ export class SqliteProductRepository {
 
     const addInFilter = (column: string, values: string[] | undefined) => {
       const clean = Array.isArray(values)
-        ? values.filter((value): value is string => typeof value === 'string' && value.trim().length > 0).slice(0, 20)
+        ? values
+            .filter(
+              (value): value is string => typeof value === 'string' && value.trim().length > 0
+            )
+            .slice(0, 20)
         : [];
       if (clean.length) {
         where.push(`${column} IN (${clean.map(() => '?').join(', ')})`);
@@ -182,11 +188,19 @@ export class SqliteProductRepository {
     addInFilter(`json_extract(p.specs_json, '$.ram')`, query.rams);
     addInFilter(`json_extract(p.specs_json, '$.storage')`, query.storages);
 
-    if (query.minPrice !== null && query.minPrice !== undefined && Number.isFinite(query.minPrice)) {
+    if (
+      query.minPrice !== null &&
+      query.minPrice !== undefined &&
+      Number.isFinite(query.minPrice)
+    ) {
       where.push(`${effectivePrice} >= ?`);
       params.push(now, now, Math.max(0, query.minPrice));
     }
-    if (query.maxPrice !== null && query.maxPrice !== undefined && Number.isFinite(query.maxPrice)) {
+    if (
+      query.maxPrice !== null &&
+      query.maxPrice !== undefined &&
+      Number.isFinite(query.maxPrice)
+    ) {
       where.push(`${effectivePrice} <= ?`);
       params.push(now, now, Math.max(0, query.maxPrice));
     }
@@ -221,9 +235,8 @@ export class SqliteProductRepository {
             : sort === 'newest'
               ? 'p.created_at DESC, p.id DESC'
               : 'p.is_featured DESC, p.rating_avg DESC, p.created_at DESC, p.id DESC';
-    const sortParams: SQLInputValue[] = (sort === 'price_asc' || sort === 'price_desc')
-      ? [now, now]
-      : [];
+    const sortParams: SQLInputValue[] =
+      sort === 'price_asc' || sort === 'price_desc' ? [now, now] : [];
 
     const rows = this.db
       .prepare(`SELECT p.* FROM products p ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
@@ -240,19 +253,25 @@ export class SqliteProductRepository {
   }
 
   getStorefrontFacets(): { brands: string[]; ramOptions: string[]; storageOptions: string[] } {
-    const brands = this.db.prepare(
-      'SELECT DISTINCT brand AS value FROM products WHERE is_active = 1 ORDER BY brand COLLATE NOCASE'
-    ).all() as unknown as Array<{ value: string }>;
-    const rams = this.db.prepare(
-      `SELECT DISTINCT json_extract(specs_json, '$.ram') AS value
+    const brands = this.db
+      .prepare(
+        'SELECT DISTINCT brand AS value FROM products WHERE is_active = 1 ORDER BY brand COLLATE NOCASE'
+      )
+      .all() as unknown as Array<{ value: string }>;
+    const rams = this.db
+      .prepare(
+        `SELECT DISTINCT json_extract(specs_json, '$.ram') AS value
        FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.ram') IS NOT NULL
        ORDER BY value`
-    ).all() as unknown as Array<{ value: string }>;
-    const storages = this.db.prepare(
-      `SELECT DISTINCT json_extract(specs_json, '$.storage') AS value
+      )
+      .all() as unknown as Array<{ value: string }>;
+    const storages = this.db
+      .prepare(
+        `SELECT DISTINCT json_extract(specs_json, '$.storage') AS value
        FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.storage') IS NOT NULL
        ORDER BY value`
-    ).all() as unknown as Array<{ value: string }>;
+      )
+      .all() as unknown as Array<{ value: string }>;
 
     return {
       brands: brands.map((row) => row.value).filter(Boolean),
@@ -571,7 +590,13 @@ export class SqliteProductRepository {
         nextPrimaryImage,
         JSON.stringify(nextImages),
         JSON.stringify(updates.specs ?? existing.specs),
-        updates.isFeatured !== undefined ? (updates.isFeatured ? 1 : 0) : existing.isFeatured ? 1 : 0,
+        updates.isFeatured !== undefined
+          ? updates.isFeatured
+            ? 1
+            : 0
+          : existing.isFeatured
+            ? 1
+            : 0,
         updates.isActive !== undefined ? (updates.isActive ? 1 : 0) : existing.isActive ? 1 : 0,
         now,
         id
@@ -598,7 +623,9 @@ export class SqliteProductRepository {
       )
       .run(
         Math.max(0, Math.round(stock)),
-        lowStockThreshold !== undefined ? Math.max(1, Math.round(lowStockThreshold)) : existing.lowStockThreshold,
+        lowStockThreshold !== undefined
+          ? Math.max(1, Math.round(lowStockThreshold))
+          : existing.lowStockThreshold,
         warehouseLocation !== undefined ? warehouseLocation.trim() : existing.warehouseLocation,
         now,
         id

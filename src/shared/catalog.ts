@@ -170,7 +170,8 @@ export function filterAndSortProducts(products: Product[], filters: ProductFilte
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      const haystack = `${p.title} ${p.subtitle} ${p.brand} ${p.sku} ${p.description} ${specsText}`.toLowerCase();
+      const haystack =
+        `${p.title} ${p.subtitle} ${p.brand} ${p.sku} ${p.description} ${specsText}`.toLowerCase();
       if (!haystack.includes(query)) {
         return false;
       }
@@ -195,7 +196,9 @@ export function filterAndSortProducts(products: Product[], filters: ProductFilte
       break;
     case 'featured':
     default:
-      sorted.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || b.ratingAvg - a.ratingAvg);
+      sorted.sort(
+        (a, b) => Number(b.isFeatured) - Number(a.isFeatured) || b.ratingAvg - a.ratingAvg
+      );
       break;
   }
 
@@ -235,11 +238,22 @@ export function generateProductSku(input: {
   storage?: string;
   modelHint?: string;
 }): string {
-  const catPart = (input.categoryPrefix || 'PRD').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'PRD';
-  const brandPart = (input.brandCode || 'GEN').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'GEN';
+  const catPart =
+    (input.categoryPrefix || 'PRD')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 4) || 'PRD';
+  const brandPart =
+    (input.brandCode || 'GEN')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '')
+      .slice(0, 4) || 'GEN';
   const ramPart = normalizeSpecToken(input.ram);
   const storagePart = normalizeSpecToken(input.storage);
-  const hintPart = (input.modelHint || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  const hintPart = (input.modelHint || '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 4);
 
   const parts = [catPart, brandPart];
   if (ramPart) parts.push(ramPart);
@@ -261,11 +275,19 @@ export function calculateCouponDiscount(
   if (coupon.expiresAt) {
     const expMs = new Date(coupon.expiresAt).getTime();
     if (Number.isFinite(expMs) && nowMs > expMs) {
-      return { valid: false, discountAmount: 0, error: 'مهلت استفاده از این کد تخفیف به پایان رسیده است' };
+      return {
+        valid: false,
+        discountAmount: 0,
+        error: 'مهلت استفاده از این کد تخفیف به پایان رسیده است',
+      };
     }
   }
   if (coupon.usageLimit !== null && coupon.usedCount >= coupon.usageLimit) {
-    return { valid: false, discountAmount: 0, error: 'ظرفیت استفاده از این کد تخفیف تکمیل شده است' };
+    return {
+      valid: false,
+      discountAmount: 0,
+      error: 'ظرفیت استفاده از این کد تخفیف تکمیل شده است',
+    };
   }
   if (coupon.perUserLimit !== null && userUsedCount >= coupon.perUserLimit) {
     return {

@@ -3,12 +3,7 @@ export type UserRole = 'customer' | 'warehouse_keeper' | 'admin';
 export type ProductCategory = string;
 
 export type OrderStatus =
-  | 'pending'
-  | 'processing'
-  | 'packed'
-  | 'shipped'
-  | 'delivered'
-  | 'cancelled';
+  'pending' | 'processing' | 'packed' | 'shipped' | 'delivered' | 'cancelled';
 
 export type DeliveryMethod = 'delivery' | 'in_person';
 export type PaymentMethod = 'online' | 'cod' | 'in_person';
@@ -281,12 +276,7 @@ export interface StoreSettings {
   allowRegistration: boolean;
 }
 
-export type SortOption =
-  | 'featured'
-  | 'newest'
-  | 'price_asc'
-  | 'price_desc'
-  | 'rating_desc';
+export type SortOption = 'featured' | 'newest' | 'price_asc' | 'price_desc' | 'rating_desc';
 
 export interface ProductFilters {
   search: string;
@@ -348,6 +338,7 @@ export interface AdminOverviewStats {
   pendingReviews?: number;
   openSupportTickets?: number;
   unreadContactMessages?: number;
+  openReturnsCount?: number;
   analytics?: SalesAnalytics;
 }
 
@@ -360,13 +351,7 @@ export interface PaginatedResult<T> {
 }
 
 export type AdminProductSortField =
-  | 'title'
-  | 'sku'
-  | 'category'
-  | 'price'
-  | 'stock'
-  | 'rating'
-  | 'createdAt';
+  'title' | 'sku' | 'category' | 'price' | 'stock' | 'rating' | 'createdAt';
 
 export type AdminStockFilter = 'all' | 'in_stock' | 'low' | 'out';
 
@@ -467,7 +452,8 @@ export type AuditEntityType =
   | 'review'
   | 'support'
   | 'settings'
-  | 'taxonomy';
+  | 'taxonomy'
+  | 'return';
 
 export interface AuditLog {
   id: number;
@@ -479,6 +465,84 @@ export interface AuditLog {
   entityId: string | null;
   summary: string;
   createdAt: string;
+}
+
+export interface ProductReviewsQuery {
+  rating?: number | null;
+  sort?: AdminReviewSortOption;
+  page?: number;
+  pageSize?: number;
+}
+
+export type ReturnRequestType = 'return' | 'warranty';
+
+export type ReturnReasonCategory =
+  | 'defective'
+  | 'wrong_item'
+  | 'damaged_in_transit'
+  | 'not_as_described'
+  | 'warranty_claim'
+  | 'other';
+
+export type ReturnPreferredResolution = 'refund' | 'replacement' | 'repair';
+
+export type ReturnRequestStatus =
+  | 'submitted'
+  | 'under_review'
+  | 'approved_pickup'
+  | 'received_inspecting'
+  | 'warranty_repairing'
+  | 'refunded'
+  | 'resolved'
+  | 'rejected'
+  | 'cancelled';
+
+export type WarrantyCoverageStatus = 'eligible' | 'inspecting' | 'covered' | 'out_of_warranty';
+
+export interface ReturnTimelineEvent {
+  status: ReturnRequestStatus;
+  warrantyStatus: WarrantyCoverageStatus;
+  note: string;
+  actorName: string;
+  actorRole: UserRole;
+  timestamp: string;
+}
+
+export interface ReturnRequest {
+  id: number;
+  requestNumber: string;
+  orderId: number;
+  orderNumber: string;
+  orderItemId: number;
+  productId: number;
+  productTitle: string;
+  productSku: string;
+  userId: number;
+  customerName?: string;
+  customerPhone?: string;
+  quantity: number;
+  unitPrice: number;
+  requestType: ReturnRequestType;
+  reasonCategory: ReturnReasonCategory;
+  preferredResolution: ReturnPreferredResolution;
+  issueDescription: string;
+  serialNumber: string;
+  status: ReturnRequestStatus;
+  warrantyStatus: WarrantyCoverageStatus;
+  inspectionNotes: string;
+  refundAmount: number;
+  timeline: ReturnTimelineEvent[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminReturnsQuery {
+  status?: ReturnRequestStatus | 'all';
+  requestType?: ReturnRequestType | 'all';
+  warrantyStatus?: WarrantyCoverageStatus | 'all';
+  search?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface AdminAuditLogsQuery {

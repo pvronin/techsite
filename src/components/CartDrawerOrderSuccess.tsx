@@ -61,7 +61,9 @@ export const CartDrawerOrderSuccess: React.FC<CartDrawerOrderSuccessProps> = ({
       </div>
       {order.discountAmount > 0 && (
         <div className="flex justify-between gap-3 text-emerald-700 font-semibold">
-          <span>{isEn ? 'Discount' : 'تخفیف'} ({order.couponCode}):</span>
+          <span>
+            {isEn ? 'Discount' : 'تخفیف'} ({order.couponCode}):
+          </span>
           <span className="tabular-nums">-{formatPrice(order.discountAmount, locale)}</span>
         </div>
       )}

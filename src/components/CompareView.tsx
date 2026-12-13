@@ -3,14 +3,19 @@
 import React, { useMemo } from 'react';
 import Image from 'next/image';
 import { ArrowLeftRight, CheckCircle2, ShoppingBag, Trash2, Trophy } from 'lucide-react';
-import { useCartStore, useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import {
+  useCartStore,
+  useCatalogStore,
+  useTaxonomyStore,
+  useUiStore,
+} from '../context/StoreContext';
 import { useProductsByIds } from '../hooks/useProductsByIds';
 import { getEffectivePrice, getStockState } from '../shared/catalog';
 import { type CompareRowKey, type CompareWinner, compareTwoProducts } from '../shared/compare';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
+import { isOptimizableLocalImage } from '../shared/media';
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product } from '../shared/types';
-import { SeoHead } from './SeoHead';
 import { StarRatingDisplay } from './StarRating';
 
 const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> = [
@@ -33,7 +38,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
   const { products } = useCatalogStore();
   const { categories } = useTaxonomyStore();
   const { compareIds, setCompareSlot, clearCompare, addToCart } = useCartStore();
-  const { navigate, settings, locale, t } = useUiStore();
+  const { navigate, locale, t } = useUiStore();
 
   const selectedProducts = useProductsByIds(compareIds, initialProducts);
   const activeProducts = useMemo(() => {
@@ -73,8 +78,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
 
   const isCellWinner = (rowKey: CompareRowKey | string, idx: number): boolean => {
     if (!comparison) return false;
-    const winner: CompareWinner | undefined =
-      comparison.winners[rowKey as CompareRowKey];
+    const winner: CompareWinner | undefined = comparison.winners[rowKey as CompareRowKey];
     return (idx === 0 && winner === 'left') || (idx === 1 && winner === 'right');
   };
 
@@ -89,12 +93,6 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <SeoHead
-        title={`${t.compareTitle} | ${settings.storeName || t.brandName}`}
-        description={t.compareSubtitle}
-        canonicalPath="/compare"
-      />
-
       <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
@@ -143,12 +141,12 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                   {comparison.leftAdvantages === comparison.rightAdvantages
                     ? t.compareSummaryTie
                     : comparison.leftAdvantages > comparison.rightAdvantages
-                    ? `${leftProduct.title} (${formatNumber(comparison.leftAdvantages, locale)} ${
-                        locale === 'en' ? 'metrics' : 'معیار برتر'
-                      })`
-                    : `${rightProduct.title} (${formatNumber(comparison.rightAdvantages, locale)} ${
-                        locale === 'en' ? 'metrics' : 'معیار برتر'
-                      })`}
+                      ? `${leftProduct.title} (${formatNumber(comparison.leftAdvantages, locale)} ${
+                          locale === 'en' ? 'metrics' : 'معیار برتر'
+                        })`
+                      : `${rightProduct.title} (${formatNumber(comparison.rightAdvantages, locale)} ${
+                          locale === 'en' ? 'metrics' : 'معیار برتر'
+                        })`}
                 </span>
               </div>
               <div className="flex items-center gap-4 text-xs font-semibold tabular-nums text-emerald-900">
@@ -163,192 +161,180 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
           )}
 
           <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse min-w-[680px]">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70">
-                  <th className="w-48 p-5 text-start font-bold text-slate-700 align-top">
-                    {locale === 'en' ? 'Specification' : 'مشخصات محصول'}
-                  </th>
-                  {[leftProduct, rightProduct].map((prod, idx) => (
-                    <th key={idx} className="p-5 text-start align-top border-s border-slate-200 w-[calc((100%-12rem)/2)]">
-                      <div className="space-y-4">
-                        <select
-                          aria-label={idx === 0 ? t.selectFirstProduct : t.selectSecondProduct}
-                          value={prod?.id ?? ''}
-                          onChange={(e) =>
-                            setCompareSlot(idx as 0 | 1, e.target.value ? Number(e.target.value) : null)
-                          }
-                          className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-white text-slate-800"
-                        >
-                          {activeProducts.map((opt) => (
-                            <option key={opt.id} value={opt.id}>
-                              {opt.title} ({opt.brand})
-                            </option>
-                          ))}
-                        </select>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse min-w-[680px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/70">
+                    <th className="w-48 p-5 text-start font-bold text-slate-700 align-top">
+                      {locale === 'en' ? 'Specification' : 'مشخصات محصول'}
+                    </th>
+                    {[leftProduct, rightProduct].map((prod, idx) => (
+                      <th
+                        key={idx}
+                        className="p-5 text-start align-top border-s border-slate-200 w-[calc((100%-12rem)/2)]"
+                      >
+                        <div className="space-y-4">
+                          <select
+                            aria-label={idx === 0 ? t.selectFirstProduct : t.selectSecondProduct}
+                            value={prod?.id ?? ''}
+                            onChange={(e) =>
+                              setCompareSlot(
+                                idx as 0 | 1,
+                                e.target.value ? Number(e.target.value) : null
+                              )
+                            }
+                            className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-white text-slate-800"
+                          >
+                            {activeProducts.map((opt) => (
+                              <option key={opt.id} value={opt.id}>
+                                {opt.title} ({opt.brand})
+                              </option>
+                            ))}
+                          </select>
 
-                        {prod && (
-                          <div className="space-y-3 font-normal">
-                            {(() => {
-                              const thumb = prod.images[0] || prod.imageUrl;
-                              return (
+                          {prod && (
+                            <div className="space-y-3 font-normal">
+                              {(() => {
+                                const thumb = prod.images[0] || prod.imageUrl;
+                                return (
+                                  <a
+                                    href={routeToPath({ view: 'product', slugOrId: prod.slug })}
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      navigate({ view: 'product', slugOrId: prod.slug });
+                                    }}
+                                    className="relative block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
+                                  >
+                                    <Image
+                                      src={thumb}
+                                      alt={prod.title}
+                                      fill
+                                      sizes="(max-width: 768px) 100vw, 40vw"
+                                      priority={idx < 2}
+                                      unoptimized={!isOptimizableLocalImage(thumb)}
+                                      className="object-cover"
+                                    />
+                                  </a>
+                                );
+                              })()}
+                              <div>
+                                <div className="text-xs text-slate-500">
+                                  {getCategoryLabel(prod.category, categories, locale)} ·{' '}
+                                  {prod.brand}
+                                </div>
                                 <a
                                   href={routeToPath({ view: 'product', slugOrId: prod.slug })}
                                   onClick={(e) => {
                                     e.preventDefault();
                                     navigate({ view: 'product', slugOrId: prod.slug });
                                   }}
-                                  className="relative block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
+                                  className="text-base font-extrabold text-slate-900 hover:text-blue-700 block mt-0.5"
                                 >
-                                  <Image
-                                    src={thumb}
-                                    alt={prod.title}
-                                    fill
-                                    sizes="(max-width: 768px) 100vw, 40vw"
-                                    priority={idx < 2}
-                                    unoptimized={!thumb.startsWith('/assets/images/')}
-                                    className="object-cover"
-                                  />
+                                  {prod.title}
                                 </a>
-                              );
-                            })()}
-                            <div>
-                              <div className="text-xs text-slate-500">
-                                {getCategoryLabel(prod.category, categories, locale)} · {prod.brand}
-                              </div>
-                              <a
-                                href={routeToPath({ view: 'product', slugOrId: prod.slug })}
-                                onClick={(e) => {
-                                  e.preventDefault();
-                                  navigate({ view: 'product', slugOrId: prod.slug });
-                                }}
-                                className="text-base font-extrabold text-slate-900 hover:text-blue-700 block mt-0.5"
-                              >
-                                {prod.title}
-                              </a>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-
-              <tbody className="divide-y divide-slate-100">
-                <tr>
-                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">{t.salePrice}</td>
-                  {[leftProduct, rightProduct].map((prod, idx) => {
-                    const wins = isCellWinner('price', idx);
-                    return (
-                      <td
-                        key={idx}
-                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
-                      >
-                        {prod ? (
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="space-y-0.5">
-                              {prod.discountPrice && prod.discountPrice < prod.price && (
-                                <div className="text-xs text-slate-400 line-through tabular-nums">
-                                  {formatPrice(prod.price, locale)}
-                                </div>
-                              )}
-                              <div className="text-base font-extrabold text-slate-900 tabular-nums">
-                                {formatPrice(getEffectivePrice(prod), locale)}
                               </div>
                             </div>
-                            {wins && renderWinnerBadge()}
-                          </div>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                <tr>
-                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
-                    {locale === 'en' ? 'User Rating' : 'امتیاز کاربران'}
-                  </td>
-                  {[leftProduct, rightProduct].map((prod, idx) => {
-                    const wins = isCellWinner('rating', idx);
-                    return (
-                      <td
-                        key={idx}
-                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
-                      >
-                        {prod ? (
-                          <div className="flex items-center justify-between gap-2">
-                            <StarRatingDisplay
-                              rating={prod.ratingAvg}
-                              count={prod.reviewCount}
-                              locale={locale}
-                              size="md"
-                            />
-                            {wins && renderWinnerBadge()}
-                          </div>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-
-                <tr>
-                  <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
-                    {t.availabilityLabel}
-                  </td>
-                  {[leftProduct, rightProduct].map((prod, idx) => {
-                    if (!prod) return <td key={idx} className="p-4 border-s border-slate-100">—</td>;
-                    const st = getStockState(prod.stock, prod.lowStockThreshold);
-                    const wins = isCellWinner('stock', idx);
-                    return (
-                      <td
-                        key={idx}
-                        className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span
-                            className={`text-xs font-bold ${
-                              st === 'out_of_stock'
-                                ? 'text-red-600'
-                                : st === 'low_stock'
-                                ? 'text-amber-700'
-                                : 'text-emerald-700'
-                            }`}
-                          >
-                            {st === 'out_of_stock'
-                              ? t.outOfStock
-                              : `${t.inStock} (${formatNumber(prod.stock, locale)} ${t.unitsLabel})`}
-                          </span>
-                          {wins && renderWinnerBadge()}
+                          )}
                         </div>
-                      </td>
-                    );
-                  })}
-                </tr>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
 
-                {visibleSpecRows.map((row) => (
-                  <tr key={String(row.key)}>
-                    <td className="p-4 font-medium text-slate-600 bg-slate-50/40">
-                      {getLabel(row.fa, row.en, locale)}
+                <tbody className="divide-y divide-slate-100">
+                  <tr>
+                    <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
+                      {t.salePrice}
                     </td>
                     {[leftProduct, rightProduct].map((prod, idx) => {
-                      const wins = isCellWinner(String(row.key), idx);
+                      const wins = isCellWinner('price', idx);
                       return (
                         <td
                           key={idx}
-                          dir="auto"
-                          className={`p-4 border-s border-slate-100 text-slate-900 font-medium ${
-                            wins ? 'bg-emerald-50/60' : ''
-                          }`}
+                          className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
+                        >
+                          {prod ? (
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-0.5">
+                                {prod.discountPrice && prod.discountPrice < prod.price && (
+                                  <div className="text-xs text-slate-400 line-through tabular-nums">
+                                    {formatPrice(prod.price, locale)}
+                                  </div>
+                                )}
+                                <div className="text-base font-extrabold text-slate-900 tabular-nums">
+                                  {formatPrice(getEffectivePrice(prod), locale)}
+                                </div>
+                              </div>
+                              {wins && renderWinnerBadge()}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+
+                  <tr>
+                    <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
+                      {locale === 'en' ? 'User Rating' : 'امتیاز کاربران'}
+                    </td>
+                    {[leftProduct, rightProduct].map((prod, idx) => {
+                      const wins = isCellWinner('rating', idx);
+                      return (
+                        <td
+                          key={idx}
+                          className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
+                        >
+                          {prod ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <StarRatingDisplay
+                                rating={prod.ratingAvg}
+                                count={prod.reviewCount}
+                                locale={locale}
+                                size="md"
+                              />
+                              {wins && renderWinnerBadge()}
+                            </div>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+
+                  <tr>
+                    <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
+                      {t.availabilityLabel}
+                    </td>
+                    {[leftProduct, rightProduct].map((prod, idx) => {
+                      if (!prod)
+                        return (
+                          <td key={idx} className="p-4 border-s border-slate-100">
+                            —
+                          </td>
+                        );
+                      const st = getStockState(prod.stock, prod.lowStockThreshold);
+                      const wins = isCellWinner('stock', idx);
+                      return (
+                        <td
+                          key={idx}
+                          className={`p-4 border-s border-slate-100 ${wins ? 'bg-emerald-50/60' : ''}`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="min-w-0 break-words">
-                              {prod?.specs?.[row.key] || '—'}
+                            <span
+                              className={`text-xs font-bold ${
+                                st === 'out_of_stock'
+                                  ? 'text-red-600'
+                                  : st === 'low_stock'
+                                    ? 'text-amber-700'
+                                    : 'text-emerald-700'
+                              }`}
+                            >
+                              {st === 'out_of_stock'
+                                ? t.outOfStock
+                                : `${t.inStock} (${formatNumber(prod.stock, locale)} ${t.unitsLabel})`}
                             </span>
                             {wins && renderWinnerBadge()}
                           </div>
@@ -356,36 +342,62 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                       );
                     })}
                   </tr>
-                ))}
 
-                <tr className="bg-slate-50/60">
-                  <td className="p-4 font-semibold text-slate-600">
-                    {locale === 'en' ? 'Action' : 'خرید سریع'}
-                  </td>
-                  {[leftProduct, rightProduct].map((prod, idx) => (
-                    <td key={idx} className="p-4 border-s border-slate-100">
-                      {prod && (
-                        <button
-                          type="button"
-                          disabled={prod.stock <= 0}
-                          onClick={() => addToCart(prod, 1)}
-                          className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 ${
-                            prod.stock <= 0
-                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                              : 'bg-slate-900 text-white hover:bg-blue-700'
-                          }`}
-                        >
-                          <ShoppingBag className="w-4 h-4" />
-                          <span>{prod.stock <= 0 ? t.outOfStock : t.addToCart}</span>
-                        </button>
-                      )}
-                    </td>
+                  {visibleSpecRows.map((row) => (
+                    <tr key={String(row.key)}>
+                      <td className="p-4 font-medium text-slate-600 bg-slate-50/40">
+                        {getLabel(row.fa, row.en, locale)}
+                      </td>
+                      {[leftProduct, rightProduct].map((prod, idx) => {
+                        const wins = isCellWinner(String(row.key), idx);
+                        return (
+                          <td
+                            key={idx}
+                            dir="auto"
+                            className={`p-4 border-s border-slate-100 text-slate-900 font-medium ${
+                              wins ? 'bg-emerald-50/60' : ''
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="min-w-0 break-words">
+                                {prod?.specs?.[row.key] || '—'}
+                              </span>
+                              {wins && renderWinnerBadge()}
+                            </div>
+                          </td>
+                        );
+                      })}
+                    </tr>
                   ))}
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+
+                  <tr className="bg-slate-50/60">
+                    <td className="p-4 font-semibold text-slate-600">
+                      {locale === 'en' ? 'Action' : 'خرید سریع'}
+                    </td>
+                    {[leftProduct, rightProduct].map((prod, idx) => (
+                      <td key={idx} className="p-4 border-s border-slate-100">
+                        {prod && (
+                          <button
+                            type="button"
+                            disabled={prod.stock <= 0}
+                            onClick={() => addToCart(prod, 1)}
+                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 ${
+                              prod.stock <= 0
+                                ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                                : 'bg-slate-900 text-white hover:bg-blue-700'
+                            }`}
+                          >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>{prod.stock <= 0 ? t.outOfStock : t.addToCart}</span>
+                          </button>
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
         </>
       )}
     </main>

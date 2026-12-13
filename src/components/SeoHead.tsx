@@ -43,7 +43,9 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
       upsertMeta('property', 'og:image', fullImg);
     }
 
-    let canonicalEl = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    let canonicalEl = document.head.querySelector(
+      'link[rel="canonical"]'
+    ) as HTMLLinkElement | null;
     if (!canonicalEl) {
       canonicalEl = document.createElement('link');
       canonicalEl.setAttribute('rel', 'canonical');

@@ -12,6 +12,7 @@ import {
 } from '../shared/catalog';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
+import { isOptimizableLocalImage } from '../shared/media';
 import type { Product } from '../shared/types';
 import { StarRatingDisplay } from './StarRating';
 
@@ -65,7 +66,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
               fill
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
               priority={priority}
-              unoptimized={!primaryImg.startsWith('/assets/images/')}
+              unoptimized={!isOptimizableLocalImage(primaryImg)}
               draggable={false}
               onDragStart={(e) => e.preventDefault()}
               onError={() => setImgError(true)}
@@ -87,7 +88,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
               ? 'bg-slate-900 text-white border-slate-900'
               : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-white'
           }`}
-          aria-label={isBookmarked ? `${t.bookmarked}: ${product.title}` : `${t.bookmark}: ${product.title}`}
+          aria-label={
+            isBookmarked ? `${t.bookmarked}: ${product.title}` : `${t.bookmark}: ${product.title}`
+          }
           aria-pressed={isBookmarked}
         >
           <Bookmark className={`w-4 h-4 ${isBookmarked ? 'fill-current' : ''}`} />
@@ -101,7 +104,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
               ? 'bg-blue-700 text-white border-blue-700'
               : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-white'
           }`}
-          aria-label={isCompared ? `${t.compared}: ${product.title}` : `${t.compareAction}: ${product.title}`}
+          aria-label={
+            isCompared ? `${t.compared}: ${product.title}` : `${t.compareAction}: ${product.title}`
+          }
           aria-pressed={isCompared}
         >
           <ArrowLeftRight className="w-3.5 h-3.5" />
@@ -142,9 +147,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
             </h3>
           </a>
 
-          <p className="text-xs text-slate-500 line-clamp-1 min-h-[1.15rem]">
-            {product.subtitle}
-          </p>
+          <p className="text-xs text-slate-500 line-clamp-1 min-h-[1.15rem]">{product.subtitle}</p>
         </div>
 
         {/* Footer: Aligned Price Slot + Remaining Stock + Action CTA */}
@@ -172,15 +175,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
                 stockState === 'out_of_stock'
                   ? 'text-red-600'
                   : stockState === 'low_stock'
-                  ? 'text-amber-700'
-                  : 'text-emerald-700'
+                    ? 'text-amber-700'
+                    : 'text-emerald-700'
               }`}
             >
               {stockState === 'out_of_stock'
                 ? t.outOfStock
                 : stockState === 'low_stock'
-                ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)}`
-                : t.inStock}
+                  ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)}`
+                  : t.inStock}
             </span>
           </div>
 

@@ -86,7 +86,10 @@ test('storefront repository applies server-side pagination, stock filters, searc
 
   const sorted = products.listPaginatedForStorefront({ sort: 'price_asc', pageSize: 48 });
   const prices = sorted.items.map(getEffectivePrice);
-  assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+  assert.deepEqual(
+    prices,
+    [...prices].sort((a, b) => a - b)
+  );
   db.close();
 });
 
@@ -99,19 +102,28 @@ test('findManyByIds returns only active products in requested order without dupl
 
   const [first, second, third] = active;
   const result = products.findManyByIds([third.id, first.id, third.id, -1, 0]);
-  assert.deepEqual(result.map((product) => product.id), [third.id, first.id]);
+  assert.deepEqual(
+    result.map((product) => product.id),
+    [third.id, first.id]
+  );
 
   products.update(second.id, { isActive: false });
   assert.deepEqual(products.findManyByIds([second.id]), []);
-  assert.deepEqual(products.findManyByIds([second.id], true).map((product) => product.id), [second.id]);
+  assert.deepEqual(
+    products.findManyByIds([second.id], true).map((product) => product.id),
+    [second.id]
+  );
   db.close();
 });
 
 test('database initializes storefront, bookmark, order-item and campaign lookup indexes', () => {
   const db = createMemoryDatabase();
   const indexes = new Set(
-    (db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{ name: string }>)
-      .map((row) => row.name)
+    (
+      db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all() as Array<{
+        name: string;
+      }>
+    ).map((row) => row.name)
   );
 
   for (const indexName of [

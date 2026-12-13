@@ -5,10 +5,7 @@ import { getProductDetailApiPayload } from '../../../../../server/services/produ
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ slugOrId: string }> }
-) {
+export async function GET(request: Request, context: { params: Promise<{ slugOrId: string }> }) {
   const { slugOrId } = await context.params;
   const user = resolveSessionUserFromRequest(request);
   const result = getProductDetailApiPayload(decodeURIComponent(slugOrId), user);

@@ -70,7 +70,7 @@ export function createWarehouseRouter(
   router.get('/orders', (req, res) => {
     const result = orderRepo.listPaginatedForAdmin({
       search: typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '',
-      status: typeof req.query.status === 'string' ? req.query.status as OrderStatus : 'all',
+      status: typeof req.query.status === 'string' ? (req.query.status as OrderStatus) : 'all',
       page: Number(req.query.page) || 1,
       pageSize: Number(req.query.pageSize) || 10,
     });
@@ -105,16 +105,22 @@ export function createWarehouseRouter(
           ? warehouseLocation.trim().slice(0, 32)
           : existing.warehouseLocation;
 
-      const product = productRepo.updateInventoryFields(productId, nextStock, nextThreshold, nextLocation);
+      const product = productRepo.updateInventoryFields(
+        productId,
+        nextStock,
+        nextThreshold,
+        nextLocation
+      );
       if (product && nextStock !== existing.stock) {
         inventoryRepo.recordLog({
           productId,
           actorId: req.user!.id,
           previousStock: existing.stock,
           newStock: nextStock,
-          reason: typeof reason === 'string' && reason.trim()
-            ? reason.trim().slice(0, 180)
-            : 'به‌روزرسانی موجودی توسط انباردار',
+          reason:
+            typeof reason === 'string' && reason.trim()
+              ? reason.trim().slice(0, 180)
+              : 'به‌روزرسانی موجودی توسط انباردار',
         });
         if (existing.stock <= 0 && nextStock > 0) {
           alertRepo.notifyProductRestocked(productId);

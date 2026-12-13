@@ -12,6 +12,7 @@ import { SqliteCouponRepository } from '../repositories/coupon.repository';
 import { SqliteInventoryRepository } from '../repositories/inventory.repository';
 import { SqliteOrderRepository } from '../repositories/order.repository';
 import { SqliteProductRepository } from '../repositories/product.repository';
+import { SqliteReturnRepository } from '../repositories/return.repository';
 import { SqliteReviewRepository } from '../repositories/review.repository';
 import { SqliteSettingsRepository } from '../repositories/settings.repository';
 import { SqliteSupportRepository } from '../repositories/support.repository';
@@ -36,6 +37,7 @@ export interface ServerRepositories {
   supportRepo: SqliteSupportRepository;
   bannerRepo: SqliteBannerRepository;
   auditRepo: SqliteAuditRepository;
+  returnRepo: SqliteReturnRepository;
 }
 
 const globalForSeed = globalThis as typeof globalThis & {
@@ -70,6 +72,7 @@ export function getServerContext(): ServerRepositories {
       supportRepo: new SqliteSupportRepository(db),
       bannerRepo: new SqliteBannerRepository(db),
       auditRepo: new SqliteAuditRepository(db),
+      returnRepo: new SqliteReturnRepository(db),
     };
   }
 

@@ -19,15 +19,14 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
   const itemsSubtotal = order.items.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
   const storeName = settings.storeName || t.brandName;
 
-  const deliveryText =
-    order.deliveryMethod === 'in_person' ? t.inPersonPickup : t.standardDelivery;
+  const deliveryText = order.deliveryMethod === 'in_person' ? t.inPersonPickup : t.standardDelivery;
 
   const paymentText =
     order.paymentMethod === 'in_person'
       ? t.payInPerson
       : order.paymentMethod === 'cod'
-      ? t.payCod
-      : t.payOnline;
+        ? t.payCod
+        : t.payOnline;
 
   return createPortal(
     <div
@@ -157,10 +156,16 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
                 {order.items.map((item, idx) => (
                   <tr key={item.id}>
                     <td className="py-2.5 px-3 tabular-nums">{formatNumber(idx + 1, locale)}</td>
-                    <td className="py-2.5 px-3 font-semibold text-slate-900">{item.productTitle}</td>
+                    <td className="py-2.5 px-3 font-semibold text-slate-900">
+                      {item.productTitle}
+                    </td>
                     <td className="py-2.5 px-3 font-mono text-slate-500">{item.productSku}</td>
-                    <td className="py-2.5 px-3 tabular-nums">{formatNumber(item.quantity, locale)}</td>
-                    <td className="py-2.5 px-3 tabular-nums">{formatPrice(item.unitPrice, locale)}</td>
+                    <td className="py-2.5 px-3 tabular-nums">
+                      {formatNumber(item.quantity, locale)}
+                    </td>
+                    <td className="py-2.5 px-3 tabular-nums">
+                      {formatPrice(item.unitPrice, locale)}
+                    </td>
                     <td className="py-2.5 px-3 font-bold tabular-nums">
                       {formatPrice(item.unitPrice * item.quantity, locale)}
                     </td>
@@ -175,7 +180,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ order, onClose }) =>
             <div className="w-full sm:w-80 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-xs">
               <div className="flex justify-between text-slate-600">
                 <span>{t.subtotal}</span>
-                <span className="tabular-nums font-medium">{formatPrice(itemsSubtotal, locale)}</span>
+                <span className="tabular-nums font-medium">
+                  {formatPrice(itemsSubtotal, locale)}
+                </span>
               </div>
               {order.discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">

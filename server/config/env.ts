@@ -19,9 +19,7 @@ export function isProductionRuntime(env: NodeJS.ProcessEnv = process.env): boole
 export function resolveAppUrl(env: NodeJS.ProcessEnv = process.env): string {
   const raw = env.APP_URL?.trim() || '';
   const valid =
-    raw && raw !== 'MY_APP_URL' && /^https?:\/\//i.test(raw)
-      ? raw.replace(/\/+$/, '')
-      : '';
+    raw && raw !== 'MY_APP_URL' && /^https?:\/\//i.test(raw) ? raw.replace(/\/+$/, '') : '';
   if (valid) return valid;
   if (isProductionRuntime(env)) {
     throw new Error(
@@ -33,12 +31,12 @@ export function resolveAppUrl(env: NodeJS.ProcessEnv = process.env): string {
 
 export function resolveSessionSecret(env: NodeJS.ProcessEnv = process.env): string {
   const configured = env.SESSION_SECRET?.trim() || '';
-  if (configured && !PLACEHOLDER_SECRETS.has(configured)) {
+  if (configured.length >= 32 && !PLACEHOLDER_SECRETS.has(configured.toLowerCase())) {
     return configured;
   }
   if (isProductionRuntime(env)) {
     throw new Error(
-      '[AvaTech] SESSION_SECRET must be set to a strong secret when running in production.'
+      '[AvaTech] SESSION_SECRET must be set to a strong random secret (at least 32 characters) when running in production.'
     );
   }
   if (!globalForEnv.__avatechSessionSecret) {

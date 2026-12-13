@@ -113,15 +113,15 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               stockState === 'out_of_stock'
                 ? 'text-red-600'
                 : stockState === 'low_stock'
-                ? 'text-amber-700'
-                : 'text-emerald-700'
+                  ? 'text-amber-700'
+                  : 'text-emerald-700'
             }`}
           >
             {stockState === 'out_of_stock'
               ? t.outOfStock
               : stockState === 'low_stock'
-              ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)} ${t.unitsLabel}`
-              : `${t.inStock} (${formatNumber(product.stock, locale)} ${t.unitsLabel})`}
+                ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)} ${t.unitsLabel}`
+                : `${t.inStock} (${formatNumber(product.stock, locale)} ${t.unitsLabel})`}
           </span>
         </div>
 
@@ -129,7 +129,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           <div className="flex items-center justify-between text-sm text-slate-400">
             <span>{t.originalPrice}</span>
             <div className="flex items-center gap-2">
-              <span className="line-through tabular-nums">{formatPrice(product.price, locale)}</span>
+              <span className="line-through tabular-nums">
+                {formatPrice(product.price, locale)}
+              </span>
               <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-xs font-bold tabular-nums">
                 {formatNumber(discountPct, locale)}
                 {isEn ? '%' : '٪'}
@@ -261,15 +263,15 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               stockState === 'out_of_stock'
                 ? 'bg-red-100 text-red-700'
                 : stockState === 'low_stock'
-                ? 'bg-amber-100 text-amber-800'
-                : 'bg-emerald-100 text-emerald-800'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-emerald-100 text-emerald-800'
             }`}
           >
             {stockState === 'out_of_stock'
               ? t.outOfStock
               : stockState === 'low_stock'
-              ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)} ${t.unitsLabel}`
-              : t.inStock}
+                ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)} ${t.unitsLabel}`
+                : t.inStock}
           </span>
         </div>
 
@@ -407,7 +409,9 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
         <div className="min-w-0">
           {discountPct > 0 && (
             <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className="line-through tabular-nums">{formatPrice(product.price, locale)}</span>
+              <span className="line-through tabular-nums">
+                {formatPrice(product.price, locale)}
+              </span>
               <span className="px-1 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold tabular-nums">
                 {formatNumber(discountPct, locale)}
                 {isEn ? '%' : '٪'}

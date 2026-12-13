@@ -24,7 +24,6 @@ import {
 } from '../shared/storefront-query';
 import type { PaginatedResult, Product, ProductFilters, SortOption } from '../shared/types';
 import { ProductCard } from './ProductCard';
-import { SeoHead } from './SeoHead';
 
 interface StorefrontViewProps {
   categorySlug?: string;
@@ -42,7 +41,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   initialPagedProducts,
 }) => {
   const { categories, facets } = useTaxonomyStore();
-  const { settings, locale, t, navigate, showToast } = useUiStore();
+  const { locale, t, navigate, showToast } = useUiStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
 
@@ -186,8 +185,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               error instanceof Error
                 ? error.message
                 : isEn
-                ? 'Could not load the product catalogue'
-                : 'بارگذاری فهرست محصولات ناموفق بود',
+                  ? 'Could not load the product catalogue'
+                  : 'بارگذاری فهرست محصولات ناموفق بود',
               'error'
             );
           })
@@ -207,7 +206,10 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
   const catalogStartIndex =
     pagedProducts.total === 0 ? 0 : (pagedProducts.page - 1) * pagedProducts.pageSize + 1;
-  const catalogEndIndex = Math.min(pagedProducts.total, pagedProducts.page * pagedProducts.pageSize);
+  const catalogEndIndex = Math.min(
+    pagedProducts.total,
+    pagedProducts.page * pagedProducts.pageSize
+  );
 
   const handlePageChange = (nextPage: number) => {
     const clamped = Math.min(pagedProducts.totalPages, Math.max(1, nextPage));
@@ -221,17 +223,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     setCurrentPage(1);
   };
 
-  const siteName = isEn ? t.brandName : settings.storeName || t.brandName;
   const activeCatLabel = getCategoryLabel(activeCatSlug, categories, locale);
-
-  const pageTitle =
-    activeCatSlug === 'all'
-      ? isEn
-        ? `Shop & Hardware Catalog | ${siteName}`
-        : `فروشگاه و کاتالوگ محصولات | ${siteName}`
-      : isEn
-      ? `${activeCatLabel} | ${siteName}`
-      : `خرید ${activeCategoryObj?.name || activeCatLabel} با گارانتی رسمی | ${siteName}`;
 
   const pageDesc =
     activeCatSlug === 'all'
@@ -364,19 +356,26 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           <input
             type="checkbox"
             checked={filters.discountedOnly}
-            onChange={(e) => updateFilters((prev) => ({ ...prev, discountedOnly: e.target.checked }))}
+            onChange={(e) =>
+              updateFilters((prev) => ({ ...prev, discountedOnly: e.target.checked }))
+            }
             className="w-4 h-4 rounded accent-blue-700"
           />
         </label>
 
         <div className="pt-1">
-          <label htmlFor="min-rating-select" className="block text-xs font-bold text-slate-900 mb-2">
+          <label
+            htmlFor="min-rating-select"
+            className="block text-xs font-bold text-slate-900 mb-2"
+          >
             {isEn ? 'Minimum User Rating' : 'حداقل امتیاز کاربران'}
           </label>
           <select
             id="min-rating-select"
             value={filters.minRating}
-            onChange={(e) => updateFilters((prev) => ({ ...prev, minRating: Number(e.target.value) }))}
+            onChange={(e) =>
+              updateFilters((prev) => ({ ...prev, minRating: Number(e.target.value) }))
+            }
             className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
           >
             <option value={0}>{isEn ? 'All Ratings' : 'همه امتیازها'}</option>
@@ -388,12 +387,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
       {/* Brands */}
       <div className="pt-4 border-t border-slate-200">
-        <h3 className="text-xs font-bold text-slate-900 mb-3">
-          {isEn ? 'Brands' : 'برند سازنده'}
-        </h3>
+        <h3 className="text-xs font-bold text-slate-900 mb-3">{isEn ? 'Brands' : 'برند سازنده'}</h3>
         <div className="space-y-2 max-h-48 overflow-y-auto">
           {facets.brands.map((brand) => (
-            <label key={brand} className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <label
+              key={brand}
+              className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer"
+            >
               <input
                 type="checkbox"
                 checked={filters.brands.includes(brand)}
@@ -551,19 +551,12 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <SeoHead
-        title={pageTitle}
-        description={pageDesc}
-        canonicalPath={
-          activeCatSlug === 'all'
-            ? '/shop'
-            : routeToPath({ view: 'category', categorySlug: activeCatSlug })
-        }
-      />
-
       {/* Semantic Breadcrumb & Category/Shop Header */}
       <header className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
-        <nav aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'} className="flex items-center gap-2 text-xs text-slate-500">
+        <nav
+          aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'}
+          className="flex items-center gap-2 text-xs text-slate-500"
+        >
           <Link
             href="/"
             onClick={(e) => {
@@ -581,7 +574,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               e.preventDefault();
               navigate({ view: 'store' });
             }}
-            className={activeCatSlug === 'all' ? 'text-slate-900 font-semibold' : 'hover:text-slate-900'}
+            className={
+              activeCatSlug === 'all' ? 'text-slate-900 font-semibold' : 'hover:text-slate-900'
+            }
           >
             {t.navStore}
           </a>
@@ -601,8 +596,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   ? 'Hardware Shop & Catalog'
                   : 'فروشگاه و کاتالوگ محصولات'
                 : isEn
-                ? activeCatLabel
-                : `خرید ${activeCategoryObj?.name || activeCatLabel}`}
+                  ? activeCatLabel
+                  : `خرید ${activeCategoryObj?.name || activeCatLabel}`}
             </h1>
             <p className="text-sm text-slate-600 mt-1 max-w-2xl">{pageDesc}</p>
           </div>
@@ -612,11 +607,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 ? '0 products'
                 : '۰ کالا'
               : isEn
-              ? `Showing ${catalogStartIndex}–${catalogEndIndex} of ${pagedProducts.total} products`
-              : `نمایش ${formatNumber(catalogStartIndex, locale)} تا ${formatNumber(
-                  catalogEndIndex,
-                  locale
-                )} از ${formatNumber(pagedProducts.total, locale)} کالا`}
+                ? `Showing ${catalogStartIndex}–${catalogEndIndex} of ${pagedProducts.total} products`
+                : `نمایش ${formatNumber(catalogStartIndex, locale)} تا ${formatNumber(
+                    catalogEndIndex,
+                    locale
+                  )} از ${formatNumber(pagedProducts.total, locale)} کالا`}
           </span>
         </div>
       </header>
@@ -658,14 +653,18 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <select
                 id="sort-select"
                 value={filters.sort}
-                onChange={(e) => updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))}
+                onChange={(e) =>
+                  updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))
+                }
                 className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
               >
                 <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
                 <option value="newest">{isEn ? 'Newest Arrivals' : 'جدیدترین‌ها'}</option>
                 <option value="price_asc">{isEn ? 'Price: Low to High' : 'ارزان‌ترین'}</option>
                 <option value="price_desc">{isEn ? 'Price: High to Low' : 'گران‌ترین'}</option>
-                <option value="rating_desc">{isEn ? 'Highest Rated' : 'بیشترین امتیاز کاربران'}</option>
+                <option value="rating_desc">
+                  {isEn ? 'Highest Rated' : 'بیشترین امتیاز کاربران'}
+                </option>
               </select>
             </div>
           </div>

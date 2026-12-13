@@ -77,7 +77,7 @@ export class SqliteAuditRepository {
     if (search) {
       const pattern = `%${search}%`;
       whereClauses.push(
-        '(actor_name LIKE ? OR actor_username LIKE ? OR summary LIKE ? OR action LIKE ? OR COALESCE(entity_id, \'\') LIKE ?)'
+        "(actor_name LIKE ? OR actor_username LIKE ? OR summary LIKE ? OR action LIKE ? OR COALESCE(entity_id, '') LIKE ?)"
       );
       params.push(pattern, pattern, pattern, pattern, pattern);
     }

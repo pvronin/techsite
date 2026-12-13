@@ -355,7 +355,10 @@ test('Multi-address book enforces ownership, back-in-stock alerts trigger on res
   });
   const enriched = productRepo.findById(pSample.id)!;
   assert.ok(enriched.flashSale);
-  assert.equal(getEffectivePrice(enriched), Math.min(enriched.discountPrice ?? enriched.price, flashPrice));
+  assert.equal(
+    getEffectivePrice(enriched),
+    Math.min(enriched.discountPrice ?? enriched.price, flashPrice)
+  );
 
   // Sales analytics non-empty on seeded orders
   const analytics = orderRepo.getSalesAnalytics();
@@ -401,7 +404,12 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   const inventoryRepo = new SqliteInventoryRepository(db);
 
   // 1. Products pagination, search, stock filter, and sorting
-  const prodPage1 = productRepo.listPaginatedForAdmin({ page: 1, pageSize: 12, sortBy: 'price', sortDir: 'asc' });
+  const prodPage1 = productRepo.listPaginatedForAdmin({
+    page: 1,
+    pageSize: 12,
+    sortBy: 'price',
+    sortDir: 'asc',
+  });
   assert.equal(prodPage1.items.length, 12);
   assert.ok(prodPage1.total >= 20);
   assert.ok(prodPage1.totalPages >= 2);
@@ -413,7 +421,11 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   assert.ok(outStockOnly.items.every((p) => p.stock === 0));
   const searchAsus = productRepo.listPaginatedForAdmin({ search: 'ASUS', pageSize: 20 });
   assert.ok(searchAsus.total >= 1);
-  assert.ok(searchAsus.items.every((p) => p.brand === 'ASUS' || p.title.includes('ASUS') || p.sku.includes('ASU')));
+  assert.ok(
+    searchAsus.items.every(
+      (p) => p.brand === 'ASUS' || p.title.includes('ASUS') || p.sku.includes('ASU')
+    )
+  );
 
   // 2. Orders search by orderNumber, status filter, and newest-first order
   const ordersPage = orderRepo.listPaginatedForAdmin({ page: 1, pageSize: 12 });
@@ -460,7 +472,12 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   const pendingReviews = reviewRepo.listPaginatedForAdmin({ status: 'pending', pageSize: 20 });
   assert.ok(pendingReviews.total >= 4);
   assert.ok(pendingReviews.items.every((r) => r.moderationStatus === 'pending'));
-  const band45 = reviewRepo.listPaginatedForAdmin({ status: 'all', ratingBand: '4-5', sort: 'rating_asc', pageSize: 50 });
+  const band45 = reviewRepo.listPaginatedForAdmin({
+    status: 'all',
+    ratingBand: '4-5',
+    sort: 'rating_asc',
+    pageSize: 50,
+  });
   assert.ok(band45.total >= 1);
   assert.ok(band45.items.every((r) => r.rating >= 4 && r.rating <= 5));
   for (let i = 1; i < band45.items.length; i += 1) {
@@ -471,7 +488,10 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   const openTickets = supportRepo.listPaginatedForAdmin({ status: 'open', pageSize: 12 });
   assert.ok(openTickets.total >= 2);
   assert.ok(openTickets.items.every((tk) => tk.status === 'open'));
-  const answeredTickets = supportRepo.listPaginatedForAdmin({ status: 'answered', search: 'تیپاکس' });
+  const answeredTickets = supportRepo.listPaginatedForAdmin({
+    status: 'answered',
+    search: 'تیپاکس',
+  });
   assert.ok(answeredTickets.total >= 1);
   assert.ok(answeredTickets.items.every((tk) => tk.status === 'answered'));
 
@@ -480,9 +500,7 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   assert.equal(allLogs.items.length, 12);
   assert.ok(allLogs.total >= 16);
   const fullLogsCheck = inventoryRepo.listLogsPaginated({ page: 1, pageSize: 50 });
-  const warehouseOpsLogs = fullLogsCheck.items.filter(
-    (l) => !l.reason.includes('سفارش مشتری')
-  );
+  const warehouseOpsLogs = fullLogsCheck.items.filter((l) => !l.reason.includes('سفارش مشتری'));
   assert.ok(warehouseOpsLogs.length >= 10);
   assert.ok(
     warehouseOpsLogs.every((l) => l.actorRole === 'warehouse_keeper' || l.actorRole === 'admin')
@@ -492,9 +510,17 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
   assert.ok(exactDateLogs.total >= 1);
   assert.ok(exactDateLogs.items.every((l) => l.createdAt.slice(0, 10) === sampleDate));
   const earliestDate = allLogs.items[allLogs.items.length - 1].createdAt.slice(0, 10);
-  const rangeLogs = inventoryRepo.listLogsPaginated({ fromDate: earliestDate, toDate: sampleDate, pageSize: 30 });
+  const rangeLogs = inventoryRepo.listLogsPaginated({
+    fromDate: earliestDate,
+    toDate: sampleDate,
+    pageSize: 30,
+  });
   assert.ok(rangeLogs.total >= exactDateLogs.total);
-  assert.ok(rangeLogs.items.every((l) => l.createdAt.slice(0, 10) >= earliestDate && l.createdAt.slice(0, 10) <= sampleDate));
+  assert.ok(
+    rangeLogs.items.every(
+      (l) => l.createdAt.slice(0, 10) >= earliestDate && l.createdAt.slice(0, 10) <= sampleDate
+    )
+  );
 });
 
 test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders work end-to-end', () => {
@@ -520,7 +546,9 @@ test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders w
   const suggestions = productRepo.suggestActive('MacBook', 6);
   assert.ok(suggestions.length >= 1);
   assert.ok(suggestions.length <= 6);
-  assert.ok(suggestions.every((s) => s.title.toLowerCase().includes('macbook') || s.brand === 'Apple'));
+  assert.ok(
+    suggestions.every((s) => s.title.toLowerCase().includes('macbook') || s.brand === 'Apple')
+  );
 
   // Hero Banners CRUD & sortOrder
   const initialBanners = bannerRepo.listActive();
@@ -538,7 +566,10 @@ test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders w
   const ordered = bannerRepo.listActive();
   assert.equal(ordered[0].id, newBanner.id);
   bannerRepo.update(newBanner.id, { isActive: false });
-  assert.equal(bannerRepo.listActive().some((b) => b.id === newBanner.id), false);
+  assert.equal(
+    bannerRepo.listActive().some((b) => b.id === newBanner.id),
+    false
+  );
   assert.equal(bannerRepo.delete(newBanner.id), true);
 
   // Order with customerNationalCode & postalCode
@@ -600,4 +631,3 @@ test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders w
   const searchLogs = auditRepo.listPaginated({ search: 'اسلایدر' });
   assert.equal(searchLogs.total, 1);
 });
-

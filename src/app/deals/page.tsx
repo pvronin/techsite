@@ -8,9 +8,13 @@ export const revalidate = 30;
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = getPublicBootstrapData();
   const siteName = settings.storeName || 'آواتک';
+  const title = `تخفیف‌های ویژه زمان‌دار | ${siteName}`;
+  const description = 'جشنواره‌های تخفیف گروهی و فروش شگفت‌انگیز زمان‌دار با قیمت مصوب در آواتک.';
   return {
-    title: `تخفیف‌های ویژه زمان‌دار | ${siteName}`,
-    description: 'جشنواره‌های تخفیف گروهی و فروش شگفت‌انگیز زمان‌دار با قیمت مصوب در آواتک.',
+    title,
+    description,
+    alternates: { canonical: '/deals' },
+    openGraph: { title, description, url: '/deals' },
   };
 }
 

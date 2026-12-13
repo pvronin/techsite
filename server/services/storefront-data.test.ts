@@ -34,7 +34,12 @@ test('SlidingWindowRateLimiter enforces limits, computes Retry-After, expires ol
 });
 
 test('ProgressiveAccountLimiter throttles across rotating IPs without permanent account lockout and resets on success', () => {
-  const acctLimiter = new ProgressiveAccountLimiter(15 * 60 * 1000, 3, [2_000, 5_000, 60_000], false);
+  const acctLimiter = new ProgressiveAccountLimiter(
+    15 * 60 * 1000,
+    3,
+    [2_000, 5_000, 60_000],
+    false
+  );
   const accountKey = 'login-acct:victim@avatech.ir';
 
   // First 3 wrong passwords across different IPs consume grace threshold cleanly
@@ -62,28 +67,41 @@ test('ProgressiveAccountLimiter throttles across rotating IPs without permanent 
   assert.equal(acctLimiter.check(accountKey, 12_500).allowed, true);
 });
 
-test('Production config enforcement requires SESSION_SECRET and valid APP_URL outside Next build phase', () => {
+test('Production config enforcement requires SESSION_SECRET (>=32 chars) and valid APP_URL outside Next build phase', () => {
   assert.throws(
     () => resolveSessionSecret({ NODE_ENV: 'production' }),
     /SESSION_SECRET must be set/
   );
   assert.throws(
-    () => resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'replace-with-a-long-random-secret' }),
+    () =>
+      resolveSessionSecret({
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'replace-with-a-long-random-secret',
+      }),
+    /SESSION_SECRET must be set/
+  );
+  assert.throws(
+    () =>
+      resolveSessionSecret({
+        NODE_ENV: 'production',
+        SESSION_SECRET: 'too-short-production-secret-12',
+      }),
     /SESSION_SECRET must be set/
   );
   assert.equal(
-    resolveSessionSecret({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' }).length >= 32,
+    resolveSessionSecret({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' }).length >=
+      32,
     true
   );
   assert.equal(
-    resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'super-strong-prod-secret-value' }),
-    'super-strong-prod-secret-value'
+    resolveSessionSecret({
+      NODE_ENV: 'production',
+      SESSION_SECRET: 'super-strong-prod-secret-value-32ch',
+    }),
+    'super-strong-prod-secret-value-32ch'
   );
 
-  assert.throws(
-    () => resolveAppUrl({ NODE_ENV: 'production' }),
-    /APP_URL must be configured/
-  );
+  assert.throws(() => resolveAppUrl({ NODE_ENV: 'production' }), /APP_URL must be configured/);
   assert.equal(
     resolveAppUrl({ NODE_ENV: 'production', APP_URL: 'https://avatech.ir/' }),
     'https://avatech.ir'

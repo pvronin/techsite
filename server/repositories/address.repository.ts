@@ -35,9 +35,7 @@ export class SqliteAddressRepository {
 
   listByUser(userId: number): UserAddress[] {
     const rows = this.db
-      .prepare(
-        'SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, id DESC'
-      )
+      .prepare('SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, id DESC')
       .all(userId) as unknown as RawAddressRow[];
     return rows.map(mapAddress);
   }
@@ -118,9 +116,7 @@ export class SqliteAddressRepository {
     return withTransaction(this.db, () => {
       const makeDefault = updates.isDefault ?? existing.isDefault;
       if (makeDefault) {
-        this.db
-          .prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?')
-          .run(userId);
+        this.db.prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?').run(userId);
       }
 
       this.db
@@ -150,9 +146,7 @@ export class SqliteAddressRepository {
     if (!existing || existing.userId !== userId) return null;
 
     return withTransaction(this.db, () => {
-      this.db
-        .prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?')
-        .run(userId);
+      this.db.prepare('UPDATE user_addresses SET is_default = 0 WHERE user_id = ?').run(userId);
       this.db
         .prepare('UPDATE user_addresses SET is_default = 1 WHERE id = ? AND user_id = ?')
         .run(id, userId);
@@ -173,9 +167,7 @@ export class SqliteAddressRepository {
           .prepare('SELECT id FROM user_addresses WHERE user_id = ? ORDER BY id DESC LIMIT 1')
           .get(userId) as { id: number } | undefined;
         if (nextRow) {
-          this.db
-            .prepare('UPDATE user_addresses SET is_default = 1 WHERE id = ?')
-            .run(nextRow.id);
+          this.db.prepare('UPDATE user_addresses SET is_default = 1 WHERE id = ?').run(nextRow.id);
         }
       }
       return Number(res.changes) > 0;
