@@ -626,6 +626,17 @@ export async function reviewSupplierProduct(
     const product = productRepo.findById(productId);
     if (!product) throw new Error('محصول مقصد در کاتالوگ فروشگاه پیدا نشد.');
 
+    const existingSupplierLink = db
+      .prepare(
+        "SELECT id FROM supplier_products WHERE product_id = ? AND status = 'linked' AND id != ? LIMIT 1"
+      )
+      .get(productId, supplierProductId);
+    if (existingSupplierLink) {
+      throw new Error(
+        'این محصول قبلاً به یک تأمین‌کننده دیگر متصل شده است. برای جلوگیری از تداخل قیمت و موجودی، هر محصول فقط یک تأمین‌کننده فعال می‌پذیرد.'
+      );
+    }
+
     const updated = db
       .prepare(
         'UPDATE supplier_products SET status = ?, product_id = ?, updated_at = ? WHERE id = ? AND status != ?'
