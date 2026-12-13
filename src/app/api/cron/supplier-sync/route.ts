@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 
 function hasValidCronSecret(request: Request): boolean {
   // Vercel automatically sends CRON_SECRET as a Bearer token. Self-hosted schedulers may use SUPPLIER_SYNC_SECRET.
-  const expected = process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
+  const expected =
+    process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
   if (expected.length < 32) return false;
 
   const authorization = request.headers.get('authorization') || '';
@@ -32,7 +33,10 @@ export async function GET(request: Request) {
     process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
   if (configuredSecret.length < 32) {
     return NextResponse.json(
-      { error: 'برای فعال‌سازی زمان‌بندی، CRON_SECRET یا SUPPLIER_SYNC_SECRET با حداقل ۳۲ کاراکتر تنظیم کنید.' },
+      {
+        error:
+          'برای فعال‌سازی زمان‌بندی، CRON_SECRET یا SUPPLIER_SYNC_SECRET با حداقل ۳۲ کاراکتر تنظیم کنید.',
+      },
       { status: 503 }
     );
   }
