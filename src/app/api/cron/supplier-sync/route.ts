@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function hasValidCronSecret(request: Request): boolean {
-  // Vercel automatically sends CRON_SECRET as a Bearer token. Self-hosted schedulers may use SUPPLIER_SYNC_SECRET.
+  // Accept a shared secret from an external scheduler; CRON_SECRET is supported for Vercel-compatible callers.
   const expected =
     process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
   if (expected.length < 32) return false;
