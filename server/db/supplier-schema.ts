@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 
 export function initializeSupplierSchema(db: DatabaseSync): void {
-  db.exec(\`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS suppliers (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -72,5 +72,5 @@ export function initializeSupplierSchema(db: DatabaseSync): void {
       ON supplier_sync_runs(supplier_id, started_at DESC);
     CREATE INDEX IF NOT EXISTS idx_suppliers_due
       ON suppliers(is_active, is_syncing, last_sync_started_at);
-  \`);
+  `);
 }
