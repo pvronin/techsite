@@ -196,11 +196,11 @@ export function createSuppliersRouter(
 
   router.get('/', (_req, res) => {
     const rows = db.prepare(
-      \`SELECT s.*,
+      `SELECT s.*,
         (SELECT COUNT(*) FROM supplier_products sp WHERE sp.supplier_id = s.id) AS product_count,
         (SELECT COUNT(*) FROM supplier_products sp WHERE sp.supplier_id = s.id AND sp.status = 'pending') AS pending_count,
         (SELECT COUNT(*) FROM supplier_sync_runs sr WHERE sr.supplier_id = s.id) AS run_count
-       FROM suppliers s ORDER BY s.created_at ASC, s.id ASC\`
+       FROM suppliers s ORDER BY s.created_at ASC, s.id ASC`
     ).all() as unknown as Array<SupplierRow & {
       product_count: number;
       pending_count: number;
@@ -221,12 +221,12 @@ export function createSuppliersRouter(
   router.post('/seed-defaults', (req: AuthenticatedRequest, res) => {
     const timestamp = new Date().toISOString();
     const insert = db.prepare(
-      \`INSERT OR IGNORE INTO suppliers (
+      `INSERT OR IGNORE INTO suppliers (
         name, website_url, source_type, source_config_json, is_active,
         auto_publish_new_products, sync_interval_minutes, price_factor,
         markup_percent, markup_fixed, stock_buffer, fallback_stock_quantity,
         created_at, updated_at
-      ) VALUES (?, ?, ?, ?, 1, 0, 120, 1, 10, 0, 1, 1, ?, ?)\`
+      ) VALUES (?, ?, ?, ?, 1, 0, 120, 1, 10, 0, 1, 1, ?, ?)`
     );
 
     let added = 0;
@@ -275,12 +275,12 @@ export function createSuppliersRouter(
           : { maxProducts: 300 };
 
       const result = db.prepare(
-        \`INSERT INTO suppliers (
+        `INSERT INTO suppliers (
           name, website_url, source_type, source_config_json, is_active,
           auto_publish_new_products, sync_interval_minutes, price_factor,
           markup_percent, markup_fixed, stock_buffer, fallback_stock_quantity,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)\`
+        ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).run(
         name,
         safeUrl.toString(),
