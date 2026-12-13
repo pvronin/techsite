@@ -551,3 +551,67 @@ export interface AdminAuditLogsQuery {
   page?: number;
   pageSize?: number;
 }
+
+
+export type SupplierSourceType = 'website' | 'telegram_public' | 'manual';
+export type SupplierProductStatus = 'pending' | 'linked' | 'ignored';
+
+export interface SupplierSummary {
+  products: number;
+  pending: number;
+  runs: number;
+}
+
+export interface Supplier {
+  id: number;
+  name: string;
+  websiteUrl: string;
+  sourceType: SupplierSourceType;
+  sourceConfig: Record<string, unknown>;
+  isActive: boolean;
+  autoPublishNewProducts: boolean;
+  syncIntervalMinutes: number;
+  priceFactor: number;
+  markupPercent: number;
+  markupFixed: number;
+  stockBuffer: number;
+  fallbackStockQuantity: number;
+  isSyncing: boolean;
+  lastSyncStartedAt: string | null;
+  lastSyncSucceededAt: string | null;
+  lastSyncError: string | null;
+  createdAt: string;
+  updatedAt: string;
+  counts?: SupplierSummary;
+}
+
+export interface SupplierCatalogProduct {
+  id: number;
+  supplierId: number;
+  externalId: string;
+  sourceUrl: string;
+  title: string;
+  description: string;
+  supplierPrice: number | null;
+  stockQuantity: number | null;
+  isInStock: boolean | null;
+  thumbnailUrl: string;
+  currency: string;
+  status: SupplierProductStatus;
+  productId: number | null;
+  lastSeenAt: string;
+  lastSyncedAt: string;
+}
+
+export interface SupplierSyncRun {
+  id: number;
+  supplier_id: number;
+  status: 'running' | 'success' | 'partial' | 'failed';
+  discovered_count: number;
+  updated_count: number;
+  pending_count: number;
+  error_count: number;
+  message: string;
+  started_at: string;
+  finished_at: string | null;
+}
