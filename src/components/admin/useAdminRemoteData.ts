@@ -31,6 +31,7 @@ import { ADMIN_PAGE_SIZE, emptyPage, useDebouncedValue } from './AdminShared';
 export type AdminSection =
   | 'overview'
   | 'products'
+  | 'suppliers'
   | 'taxonomy'
   | 'coupons'
   | 'campaigns'
