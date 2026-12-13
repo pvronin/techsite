@@ -12,10 +12,9 @@ function hasValidCronSecret(request: Request): boolean {
   if (expected.length < 32) return false;
 
   const authorization = request.headers.get('authorization') || '';
-  const supplied =
-    authorization.startsWith('Bearer ')
-      ? authorization.slice(7).trim()
-      : request.headers.get('x-cron-secret') || '';
+  const supplied = authorization.startsWith('Bearer ')
+    ? authorization.slice(7).trim()
+    : request.headers.get('x-cron-secret') || '';
 
   if (!supplied) return false;
   const expectedBuffer = Buffer.from(expected, 'utf8');
@@ -59,7 +58,10 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error('[supplier-sync-cron] failed:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'اجرای همگام‌سازی زمان‌بندی‌شده ناموفق بود.' },
+      {
+        error:
+          error instanceof Error ? error.message : 'اجرای همگام‌سازی زمان‌بندی‌شده ناموفق بود.',
+      },
       { status: 500 }
     );
   }

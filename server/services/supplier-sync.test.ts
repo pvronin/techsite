@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { initializeSchema } from '../db/sqlite';
 import { initializeSupplierSchema } from '../db/supplier-schema';
-import {
-  calculateSupplierAvailableStock,
-  calculateSupplierSalePrice,
-} from './supplier-sync';
+import { calculateSupplierAvailableStock, calculateSupplierSalePrice } from './supplier-sync';
 import { parseLocalizedPrice } from './supplier-fetchers';
 
 function testSupplierSettings() {
@@ -40,7 +37,12 @@ test('parses Persian and Arabic digit prices as integer Toman values', () => {
 });
 
 test('applies a supplier markup after the configured unit conversion factor', () => {
-  const settings = { ...testSupplierSettings(), price_factor: 0.1, markup_percent: 15, markup_fixed: 500 };
+  const settings = {
+    ...testSupplierSettings(),
+    price_factor: 0.1,
+    markup_percent: 15,
+    markup_fixed: 500,
+  };
   assert.equal(calculateSupplierSalePrice(1_000_000, settings), 115_500);
 });
 
@@ -52,10 +54,7 @@ test('does not apply an invalid or unknown supplier price', () => {
 
 test('keeps a safety stock buffer when a supplier reports exact quantity', () => {
   const settings = { ...testSupplierSettings(), stock_buffer: 2 };
-  assert.equal(
-    calculateSupplierAvailableStock({ stockQuantity: 7, isInStock: true }, settings),
-    5
-  );
+  assert.equal(calculateSupplierAvailableStock({ stockQuantity: 7, isInStock: true }, settings), 5);
 });
 
 test('uses a conservative fallback when only an in-stock flag is available', () => {
@@ -87,13 +86,14 @@ test('supplier tables initialize repeatedly without changing existing product da
   initializeSupplierSchema(db);
   initializeSupplierSchema(db);
 
-  const tableNames = db.prepare(
-    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'supplier_%'"
-  ).all() as Array<{ name: string }>;
+  const tableNames = db
+    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'supplier_%'")
+    .all() as Array<{ name: string }>;
 
-  assert.deepEqual(
-    tableNames.map((row) => row.name).sort(),
-    ['supplier_products', 'supplier_sync_runs', 'suppliers']
-  );
+  assert.deepEqual(tableNames.map((row) => row.name).sort(), [
+    'supplier_products',
+    'supplier_sync_runs',
+    'suppliers',
+  ]);
   db.close();
 });

@@ -30,12 +30,17 @@ const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 
 function isBlockedIpv4(address: string): boolean {
   const values = address.split('.').map(Number);
-  if (values.length !== 4 || values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) {
+  if (
+    values.length !== 4 ||
+    values.some((value) => !Number.isInteger(value) || value < 0 || value > 255)
+  ) {
     return true;
   }
   const [a, b, c] = values;
   return (
-    a === 0 || a === 10 || a === 127 ||
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
@@ -57,9 +62,12 @@ function isBlockedAddress(address: string): boolean {
     if (net.isIP(mapped) === 4) return isBlockedIpv4(mapped);
   }
   return (
-    normalized === '::' || normalized === '::1' ||
-    normalized.startsWith('fc') || normalized.startsWith('fd') ||
-    /^fe[89ab]/i.test(normalized) || normalized.startsWith('ff')
+    normalized === '::' ||
+    normalized === '::1' ||
+    normalized.startsWith('fc') ||
+    normalized.startsWith('fd') ||
+    /^fe[89ab]/i.test(normalized) ||
+    normalized.startsWith('ff')
   );
 }
 
@@ -80,8 +88,11 @@ export async function assertSafeExternalUrl(value: string): Promise<URL> {
 
   const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   if (
-    !hostname || hostname === 'localhost' || hostname.endsWith('.localhost') ||
-    hostname.endsWith('.local') || hostname.endsWith('.internal') ||
+    !hostname ||
+    hostname === 'localhost' ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
     hostname === 'metadata.google.internal'
   ) {
     throw new Error('نشانی محلی یا شبکه داخلی مجاز نیست.');
@@ -176,7 +187,9 @@ function stripHtml(value: unknown): string {
 
 export function parseLocalizedPrice(value: unknown): number | null {
   if (value === null || value === undefined || value === '') return null;
-  const normalized = normalizeDigits(value).replace(/[٬,\s]/g, '').replace(/[^\d.]/g, '');
+  const normalized = normalizeDigits(value)
+    .replace(/[٬,\s]/g, '')
+    .replace(/[^\d.]/g, '');
   if (!normalized || normalized === '.') return null;
   const price = Number(normalized);
   if (!Number.isFinite(price) || price <= 0) return null;
@@ -213,12 +226,17 @@ function extractMetaTags(html: string): Record<string, string> {
 function readStockStatus(value: unknown): boolean | null {
   const text = String(value ?? '');
   if (/OutOfStock|SoldOut|Discontinued|ناموجود|اتمام موجودی|فروخته شده/i.test(text)) return false;
-  if (/InStock|LimitedAvailability|PreOrder|موجود در انبار|موجود است|آماده ارسال/i.test(text)) return true;
+  if (/InStock|LimitedAvailability|PreOrder|موجود در انبار|موجود است|آماده ارسال/i.test(text))
+    return true;
   return null;
 }
 
 function readJsonLdProducts(html: string, pageUrl: string): SupplierCatalogItem[] {
-  const scripts = [...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  const scripts = [
+    ...html.matchAll(
+      /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+    ),
+  ];
   const products: SupplierCatalogItem[] = [];
 
   const visit = (node: unknown): void => {
@@ -306,11 +324,12 @@ function mapWooCommerceProduct(
   const prices = (product.prices || {}) as Record<string, unknown>;
   const rawPrice = Number(prices.price);
   const minorUnit = Math.max(0, Math.min(6, Number(prices.currency_minor_unit) || 0));
-  const price = Number.isFinite(rawPrice) && rawPrice > 0
-    ? Math.round(rawPrice / Math.pow(10, minorUnit))
-    : null;
+  const price =
+    Number.isFinite(rawPrice) && rawPrice > 0
+      ? Math.round(rawPrice / Math.pow(10, minorUnit))
+      : null;
   const images = Array.isArray(product.images)
-    ? product.images as Array<Record<string, unknown>>
+    ? (product.images as Array<Record<string, unknown>>)
     : [];
   const firstImage = images[0];
 
@@ -324,9 +343,10 @@ function mapWooCommerceProduct(
       Number.isInteger(Number(product.stock_quantity)) && Number(product.stock_quantity) >= 0
         ? Number(product.stock_quantity)
         : null,
-    isInStock: typeof product.is_in_stock === 'boolean'
-      ? product.is_in_stock
-      : readStockStatus(product.stock_status),
+    isInStock:
+      typeof product.is_in_stock === 'boolean'
+        ? product.is_in_stock
+        : readStockStatus(product.stock_status),
     thumbnailUrl: safeHttpUrl(firstImage?.src || firstImage?.thumbnail, baseUrl),
     currency: String(prices.currency_code || '').slice(0, 10),
     rawData: { adapter: 'woocommerce-store-api', sourceId: product.id ?? null },
@@ -405,9 +425,11 @@ async function fetchSitemapCatalog(
       productUrls = [...new Set(productUrls)].filter((value) => {
         try {
           const parsed = new URL(value);
-          return parsed.origin === base.origin &&
+          return (
+            parsed.origin === base.origin &&
             !/\.xml(?:\?|$)/i.test(parsed.pathname) &&
-            !/\/(category|tag|brand|author)\//i.test(parsed.pathname);
+            !/\/(category|tag|brand|author)\//i.test(parsed.pathname)
+          );
         } catch {
           return false;
         }
@@ -467,7 +489,8 @@ async function fetchPublicTelegramCatalog(
 
   for (let index = 0; index < posts.length && items.length < maxProducts; index += 1) {
     const start = posts[index].index ?? 0;
-    const end = index + 1 < posts.length ? (posts[index + 1].index ?? page.text.length) : page.text.length;
+    const end =
+      index + 1 < posts.length ? (posts[index + 1].index ?? page.text.length) : page.text.length;
     const block = page.text.slice(start, end);
     const textMatch = block.match(
       /class=["'][^"']*tgme_widget_message_text[^"']*["'][^>]*>([\s\S]*?)<\/div>/i
@@ -478,9 +501,13 @@ async function fetchPublicTelegramCatalog(
     const priceMatch = normalizeDigits(message).match(/([\d,٬.]+)\s*(تومان|تومن|ریال)/i);
     if (!priceMatch) continue;
 
-    const lines = message.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-    const title = (lines.find((line) => !/([\d,٬.]+)\s*(تومان|تومن|ریال)/i.test(line)) || message)
-      .slice(0, 255);
+    const lines = message
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const title = (
+      lines.find((line) => !/([\d,٬.]+)\s*(تومان|تومن|ریال)/i.test(line)) || message
+    ).slice(0, 255);
     const stockText = normalizeDigits(message);
     let isInStock: boolean | null = null;
     if (/ناموجود|اتمام موجودی|تمام شد|فروخته شد/i.test(stockText)) isInStock = false;
@@ -534,7 +561,12 @@ export async function fetchSupplierCatalog(
     return await fetchSitemapCatalog(supplier, maxProducts);
   } catch (error) {
     const sitemapError = error instanceof Error ? error.message : 'استخراج sitemap ناموفق بود.';
-    throw new Error('استخراج خودکار از سایت ناموفق بود. Store API: ' + storeApiError + ' | Sitemap: ' + sitemapError);
+    throw new Error(
+      'استخراج خودکار از سایت ناموفق بود. Store API: ' +
+        storeApiError +
+        ' | Sitemap: ' +
+        sitemapError
+    );
   }
 }
 
@@ -558,5 +590,8 @@ export async function fetchSupplierImage(url: string): Promise<Buffer> {
 export function stableExternalId(item: SupplierCatalogItem): string {
   const explicit = String(item.externalId || '').trim();
   if (explicit) return explicit.slice(0, 300);
-  return crypto.createHash('sha256').update(item.sourceUrl || item.title).digest('hex');
+  return crypto
+    .createHash('sha256')
+    .update(item.sourceUrl || item.title)
+    .digest('hex');
 }

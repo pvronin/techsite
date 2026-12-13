@@ -768,8 +768,7 @@ export const api = {
       })}`
     ),
   // Admin Supplier Catalog & Inventory Synchronization
-  getAdminSuppliers: () =>
-    request<{ suppliers: Supplier[] }>('/api/admin/suppliers'),
+  getAdminSuppliers: () => request<{ suppliers: Supplier[] }>('/api/admin/suppliers'),
   seedAdminSuppliers: () =>
     request<{ success: boolean; added: number; suppliers: Supplier[] }>(
       '/api/admin/suppliers/seed-defaults',
@@ -838,15 +837,23 @@ export const api = {
       total: number;
       totalPages: number;
     }>(
-      '/api/admin/suppliers/' + id + '/products' + toQueryString({
-        status: query.status,
-        page: query.page,
-        pageSize: query.pageSize,
-      })
+      '/api/admin/suppliers/' +
+        id +
+        '/products' +
+        toQueryString({
+          status: query.status,
+          page: query.page,
+          pageSize: query.pageSize,
+        })
     ),
   reviewAdminSupplierProduct: (
     id: number,
-    payload: { action: 'create' | 'link' | 'ignore'; productId?: number; title?: string; description?: string }
+    payload: {
+      action: 'create' | 'link' | 'ignore';
+      productId?: number;
+      title?: string;
+      description?: string;
+    }
   ) =>
     request<{ result: { supplierProductId: number; product?: Product } }>(
       '/api/admin/suppliers/products/' + id + '/review',

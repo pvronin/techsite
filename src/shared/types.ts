@@ -552,7 +552,6 @@ export interface AdminAuditLogsQuery {
   pageSize?: number;
 }
 
-
 export type SupplierSourceType = 'website' | 'telegram_public' | 'manual';
 export type SupplierProductStatus = 'pending' | 'linked' | 'ignored';
 

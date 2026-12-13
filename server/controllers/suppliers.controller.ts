@@ -59,14 +59,17 @@ function parseConfig(raw: string): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(raw || '{}');
     return value && typeof value === 'object' && !Array.isArray(value)
-      ? value as Record<string, unknown>
+      ? (value as Record<string, unknown>)
       : {};
   } catch {
     return {};
   }
 }
 
-function mapSupplier(row: SupplierRow, counts?: { products: number; pending: number; runs: number }) {
+function mapSupplier(
+  row: SupplierRow,
+  counts?: { products: number; pending: number; runs: number }
+) {
   return {
     id: row.id,
     name: row.name,
@@ -195,17 +198,21 @@ export function createSuppliersRouter(
   router.use(requireRole(['admin']));
 
   router.get('/', (_req, res) => {
-    const rows = db.prepare(
-      `SELECT s.*,
+    const rows = db
+      .prepare(
+        `SELECT s.*,
         (SELECT COUNT(*) FROM supplier_products sp WHERE sp.supplier_id = s.id) AS product_count,
         (SELECT COUNT(*) FROM supplier_products sp WHERE sp.supplier_id = s.id AND sp.status = 'pending') AS pending_count,
         (SELECT COUNT(*) FROM supplier_sync_runs sr WHERE sr.supplier_id = s.id) AS run_count
        FROM suppliers s ORDER BY s.created_at ASC, s.id ASC`
-    ).all() as unknown as Array<SupplierRow & {
-      product_count: number;
-      pending_count: number;
-      run_count: number;
-    }>;
+      )
+      .all() as unknown as Array<
+      SupplierRow & {
+        product_count: number;
+        pending_count: number;
+        run_count: number;
+      }
+    >;
 
     res.json({
       suppliers: rows.map((row) =>
@@ -243,7 +250,8 @@ export function createSuppliersRouter(
     }
 
     writeAudit(auditRepo, req, 'seed', 'defaults', 'افزودن منابع تأمین‌کننده اولیه');
-    const suppliers = db.prepare('SELECT * FROM suppliers ORDER BY id ASC')
+    const suppliers = db
+      .prepare('SELECT * FROM suppliers ORDER BY id ASC')
       .all() as unknown as SupplierRow[];
 
     res.json({
@@ -258,7 +266,7 @@ export function createSuppliersRouter(
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 150) : '';
     const websiteUrl = typeof body.websiteUrl === 'string' ? body.websiteUrl.trim() : '';
     const sourceType = ['website', 'telegram_public', 'manual'].includes(body.sourceType)
-      ? body.sourceType as SupplierRow['source_type']
+      ? (body.sourceType as SupplierRow['source_type'])
       : 'website';
 
     if (!name || !websiteUrl) {
@@ -270,36 +278,41 @@ export function createSuppliersRouter(
       const safeUrl = await assertSafeExternalUrl(websiteUrl);
       const timestamp = new Date().toISOString();
       const sourceConfig =
-        body.sourceConfig && typeof body.sourceConfig === 'object' && !Array.isArray(body.sourceConfig)
+        body.sourceConfig &&
+        typeof body.sourceConfig === 'object' &&
+        !Array.isArray(body.sourceConfig)
           ? body.sourceConfig
           : { maxProducts: 300 };
 
-      const result = db.prepare(
-        `INSERT INTO suppliers (
+      const result = db
+        .prepare(
+          `INSERT INTO suppliers (
           name, website_url, source_type, source_config_json, is_active,
           auto_publish_new_products, sync_interval_minutes, price_factor,
           markup_percent, markup_fixed, stock_buffer, fallback_stock_quantity,
           created_at, updated_at
         ) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        name,
-        safeUrl.toString(),
-        sourceType,
-        JSON.stringify(sourceConfig),
-        body.autoPublishNewProducts === true ? 1 : 0,
-        integer(body.syncIntervalMinutes, 120, 15, 1440),
-        numeric(body.priceFactor, 1, 0.0001, 1000),
-        numeric(body.markupPercent, 10, 0, 1000),
-        integer(body.markupFixed, 0, 0, 1_000_000_000),
-        integer(body.stockBuffer, 1, 0, 100_000),
-        integer(body.fallbackStockQuantity, 1, 1, 100),
-        timestamp,
-        timestamp
-      );
+        )
+        .run(
+          name,
+          safeUrl.toString(),
+          sourceType,
+          JSON.stringify(sourceConfig),
+          body.autoPublishNewProducts === true ? 1 : 0,
+          integer(body.syncIntervalMinutes, 120, 15, 1440),
+          numeric(body.priceFactor, 1, 0.0001, 1000),
+          numeric(body.markupPercent, 10, 0, 1000),
+          integer(body.markupFixed, 0, 0, 1_000_000_000),
+          integer(body.stockBuffer, 1, 0, 100_000),
+          integer(body.fallbackStockQuantity, 1, 1, 100),
+          timestamp,
+          timestamp
+        );
 
       const id = Number(result.lastInsertRowid);
       writeAudit(auditRepo, req, 'create', id, 'ثبت تأمین‌کننده «' + name + '»');
-      const created = db.prepare('SELECT * FROM suppliers WHERE id = ?')
+      const created = db
+        .prepare('SELECT * FROM suppliers WHERE id = ?')
         .get(id) as unknown as SupplierRow;
       res.status(201).json({ supplier: mapSupplier(created) });
     } catch (error) {
@@ -320,8 +333,8 @@ export function createSuppliersRouter(
       return;
     }
 
-    const existing = db.prepare('SELECT * FROM suppliers WHERE id = ?')
-      .get(id) as unknown as SupplierRow | undefined;
+    const existing = db.prepare('SELECT * FROM suppliers WHERE id = ?').get(id) as unknown as
+      SupplierRow | undefined;
     if (!existing) {
       res.status(404).json({ error: 'تأمین‌کننده پیدا نشد.' });
       return;
@@ -356,7 +369,11 @@ export function createSuppliersRouter(
         add('source_type', body.sourceType);
       }
       if (body.sourceConfig !== undefined) {
-        if (!body.sourceConfig || typeof body.sourceConfig !== 'object' || Array.isArray(body.sourceConfig)) {
+        if (
+          !body.sourceConfig ||
+          typeof body.sourceConfig !== 'object' ||
+          Array.isArray(body.sourceConfig)
+        ) {
           res.status(400).json({ error: 'تنظیمات منبع معتبر نیست.' });
           return;
         }
@@ -401,7 +418,8 @@ export function createSuppliersRouter(
       values.push(id);
       db.prepare('UPDATE suppliers SET ' + updates.join(', ') + ' WHERE id = ?').run(...values);
 
-      const updated = db.prepare('SELECT * FROM suppliers WHERE id = ?')
+      const updated = db
+        .prepare('SELECT * FROM suppliers WHERE id = ?')
         .get(id) as unknown as SupplierRow;
       writeAudit(auditRepo, req, 'update', id, 'ویرایش تنظیمات تأمین‌کننده «' + updated.name + '»');
       res.json({ supplier: mapSupplier(updated) });
@@ -418,8 +436,8 @@ export function createSuppliersRouter(
 
   router.delete('/:id', (req: AuthenticatedRequest, res) => {
     const id = Number(req.params.id);
-    const existing = db.prepare('SELECT name FROM suppliers WHERE id = ?')
-      .get(id) as { name: string } | undefined;
+    const existing = db.prepare('SELECT name FROM suppliers WHERE id = ?').get(id) as
+      { name: string } | undefined;
     if (!existing) {
       res.status(404).json({ error: 'تأمین‌کننده پیدا نشد.' });
       return;
@@ -427,7 +445,10 @@ export function createSuppliersRouter(
 
     db.prepare('DELETE FROM suppliers WHERE id = ?').run(id);
     writeAudit(auditRepo, req, 'delete', id, 'حذف تأمین‌کننده «' + existing.name + '»');
-    res.json({ ok: true, message: 'تأمین‌کننده حذف شد؛ محصولات کاتالوگ اصلی فروشگاه باقی می‌مانند.' });
+    res.json({
+      ok: true,
+      message: 'تأمین‌کننده حذف شد؛ محصولات کاتالوگ اصلی فروشگاه باقی می‌مانند.',
+    });
   });
 
   router.post('/:id/sync', async (req: AuthenticatedRequest, res) => {
@@ -444,7 +465,8 @@ export function createSuppliersRouter(
       res.json({ result });
     } catch (error) {
       res.status(502).json({
-        error: error instanceof Error ? error.message : 'همگام‌سازی ناموفق بود؛ داده‌های قبلی حفظ شدند.',
+        error:
+          error instanceof Error ? error.message : 'همگام‌سازی ناموفق بود؛ داده‌های قبلی حفظ شدند.',
       });
     }
   });
@@ -459,14 +481,19 @@ export function createSuppliersRouter(
     const where = status ? 'WHERE supplier_id = ? AND status = ?' : 'WHERE supplier_id = ?';
     const params = status ? [supplierId, status] : [supplierId];
 
-    const total = (db.prepare(
-      'SELECT COUNT(*) AS count FROM supplier_products ' + where
-    ).get(...params) as { count: number }).count;
+    const total = (
+      db.prepare('SELECT COUNT(*) AS count FROM supplier_products ' + where).get(...params) as {
+        count: number;
+      }
+    ).count;
 
-    const rows = db.prepare(
-      'SELECT * FROM supplier_products ' + where +
-        ' ORDER BY CASE status WHEN \'pending\' THEN 0 WHEN \'linked\' THEN 1 ELSE 2 END, last_seen_at DESC LIMIT ? OFFSET ?'
-    ).all(...params, pageSize, (page - 1) * pageSize) as unknown as SupplierProductRow[];
+    const rows = db
+      .prepare(
+        'SELECT * FROM supplier_products ' +
+          where +
+          " ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'linked' THEN 1 ELSE 2 END, last_seen_at DESC LIMIT ? OFFSET ?"
+      )
+      .all(...params, pageSize, (page - 1) * pageSize) as unknown as SupplierProductRow[];
 
     res.json({
       products: rows.map(mapSupplierProduct),
@@ -511,39 +538,55 @@ export function createSuppliersRouter(
 
   router.get('/:id/runs', (req, res) => {
     const supplierId = Number(req.params.id);
-    const runs = db.prepare(
-      'SELECT * FROM supplier_sync_runs WHERE supplier_id = ? ORDER BY started_at DESC LIMIT 20'
-    ).all(supplierId);
+    const runs = db
+      .prepare(
+        'SELECT * FROM supplier_sync_runs WHERE supplier_id = ? ORDER BY started_at DESC LIMIT 20'
+      )
+      .all(supplierId);
     res.json({ runs });
   });
 
   router.get('/:id/export', (req, res) => {
     const supplierId = Number(req.params.id);
-    const rows = db.prepare(
-      'SELECT * FROM supplier_products WHERE supplier_id = ? ORDER BY title COLLATE NOCASE ASC'
-    ).all(supplierId) as unknown as SupplierProductRow[];
+    const rows = db
+      .prepare(
+        'SELECT * FROM supplier_products WHERE supplier_id = ? ORDER BY title COLLATE NOCASE ASC'
+      )
+      .all(supplierId) as unknown as SupplierProductRow[];
 
     const headers = [
-      'external_id', 'source_url', 'title', 'description',
-      'supplier_price', 'stock_quantity', 'is_in_stock',
-      'thumbnail_url', 'status', 'product_id', 'last_seen_at',
+      'external_id',
+      'source_url',
+      'title',
+      'description',
+      'supplier_price',
+      'stock_quantity',
+      'is_in_stock',
+      'thumbnail_url',
+      'status',
+      'product_id',
+      'last_seen_at',
     ];
     const lines = [headers.map(csvCell).join(',')];
 
     for (const row of rows) {
-      lines.push([
-        row.external_id,
-        row.source_url,
-        row.title,
-        row.description,
-        row.supplier_price ?? '',
-        row.stock_quantity ?? '',
-        row.is_in_stock === null ? '' : row.is_in_stock === 1 ? 'true' : 'false',
-        row.thumbnail_url,
-        row.status,
-        row.product_id ?? '',
-        row.last_seen_at,
-      ].map(csvCell).join(','));
+      lines.push(
+        [
+          row.external_id,
+          row.source_url,
+          row.title,
+          row.description,
+          row.supplier_price ?? '',
+          row.stock_quantity ?? '',
+          row.is_in_stock === null ? '' : row.is_in_stock === 1 ? 'true' : 'false',
+          row.thumbnail_url,
+          row.status,
+          row.product_id ?? '',
+          row.last_seen_at,
+        ]
+          .map(csvCell)
+          .join(',')
+      );
     }
 
     res.json({ csv: '\uFEFF' + lines.join('\r\n') });

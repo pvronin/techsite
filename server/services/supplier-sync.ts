@@ -72,7 +72,7 @@ function parseJsonObject(value: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(value || '{}');
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-      ? parsed as Record<string, unknown>
+      ? (parsed as Record<string, unknown>)
       : {};
   } catch {
     return {};
@@ -107,7 +107,7 @@ export function calculateSupplierSalePrice(
   if (!Number.isFinite(markupFixed) || markupFixed < 0) return null;
 
   const converted = supplierPrice * factor;
-  const result = converted + (converted * markupPercent / 100) + markupFixed;
+  const result = converted + (converted * markupPercent) / 100 + markupFixed;
   if (!Number.isFinite(result) || result <= 0) return null;
   return Math.round(result);
 }
@@ -145,12 +145,13 @@ function mapSupplierProduct(row: SupplierProductRow) {
 }
 
 function getSupplier(db: DatabaseSync, supplierId: number): SupplierRow | undefined {
-  return db.prepare('SELECT * FROM suppliers WHERE id = ? LIMIT 1')
-    .get(supplierId) as unknown as SupplierRow | undefined;
+  return db.prepare('SELECT * FROM suppliers WHERE id = ? LIMIT 1').get(supplierId) as unknown as
+    SupplierRow | undefined;
 }
 
 function makeSupplierProductSku(supplierId: number, externalId: string): string {
-  const digest = crypto.createHash('sha256')
+  const digest = crypto
+    .createHash('sha256')
     .update(supplierId + ':' + externalId)
     .digest('hex')
     .slice(0, 12)
@@ -187,7 +188,10 @@ async function persistSupplierImage(
     throw new Error('تصویر پس از تبدیل، از محدودیت حجم مجاز بیشتر است.');
   }
 
-  const digest = crypto.createHash('sha256').update(supplierId + ':' + externalId).digest('hex');
+  const digest = crypto
+    .createHash('sha256')
+    .update(supplierId + ':' + externalId)
+    .digest('hex');
   const filename = digest + '.webp';
   const directory = path.resolve(process.cwd(), 'data/uploads/suppliers');
   await fs.mkdir(directory, { recursive: true });
@@ -198,7 +202,16 @@ async function persistSupplierImage(
 function createStoreProduct(
   db: DatabaseSync,
   supplier: SupplierRow,
-  item: Pick<SupplierProductRow, 'external_id' | 'title' | 'description' | 'supplier_price' | 'stock_quantity' | 'is_in_stock' | 'thumbnail_url'>,
+  item: Pick<
+    SupplierProductRow,
+    | 'external_id'
+    | 'title'
+    | 'description'
+    | 'supplier_price'
+    | 'stock_quantity'
+    | 'is_in_stock'
+    | 'thumbnail_url'
+  >,
   productRepo: SqliteProductRepository,
   taxonomyRepo: SqliteTaxonomyRepository,
   imageUrl: string
@@ -206,13 +219,14 @@ function createStoreProduct(
   const salePrice = calculateSupplierSalePrice(item.supplier_price, supplier);
   if (!salePrice) throw new Error('قیمت خرید معتبر نیست یا قانون قیمت‌گذاری نتیجه معتبری ندارد.');
 
-  const stock = calculateSupplierAvailableStock(
-    {
-      stockQuantity: item.stock_quantity,
-      isInStock: item.is_in_stock === null ? null : item.is_in_stock === 1,
-    },
-    supplier
-  ) ?? 0;
+  const stock =
+    calculateSupplierAvailableStock(
+      {
+        stockQuantity: item.stock_quantity,
+        isInStock: item.is_in_stock === null ? null : item.is_in_stock === 1,
+      },
+      supplier
+    ) ?? 0;
 
   const categories = taxonomyRepo.listCategories(true);
   const accessoryCategory = categories.find((category) =>
@@ -229,7 +243,8 @@ function createStoreProduct(
     slug: makeProductSlug(item.title, item.external_id),
     title: item.title.slice(0, 255),
     subtitle: '',
-    description: item.description || 'اطلاعات اولیه دریافت‌شده از تأمین‌کننده؛ پیش از انتشار بررسی شود.',
+    description:
+      item.description || 'اطلاعات اولیه دریافت‌شده از تأمین‌کننده؛ پیش از انتشار بررسی شود.',
     category,
     brand: 'متفرقه',
     price: salePrice,
@@ -243,8 +258,9 @@ function createStoreProduct(
     isActive: true,
   });
 
-  db.prepare('UPDATE supplier_products SET status = ?, product_id = ?, updated_at = ? WHERE supplier_id = ? AND external_id = ?')
-    .run('linked', created.id, new Date().toISOString(), supplier.id, item.external_id);
+  db.prepare(
+    'UPDATE supplier_products SET status = ?, product_id = ?, updated_at = ? WHERE supplier_id = ? AND external_id = ?'
+  ).run('linked', created.id, new Date().toISOString(), supplier.id, item.external_id);
 
   return created;
 }
@@ -286,7 +302,8 @@ async function maybeAutoPublish(
   );
 
   withTransaction(db, () => {
-    const current = db.prepare('SELECT * FROM supplier_products WHERE id = ?')
+    const current = db
+      .prepare('SELECT * FROM supplier_products WHERE id = ?')
       .get(supplierProduct.id) as unknown as SupplierProductRow | undefined;
     if (!current || current.status !== 'pending') return;
     createStoreProduct(db, supplier, current, productRepo, taxonomyRepo, image);
@@ -312,20 +329,22 @@ export async function runSupplierSync(
   const now = new Date();
   const isoNow = now.toISOString();
   const staleBefore = new Date(now.getTime() - 30 * 60 * 1000).toISOString();
-  const claim = db.prepare(
-    `UPDATE suppliers
+  const claim = db
+    .prepare(
+      `UPDATE suppliers
      SET is_syncing = 1, last_sync_started_at = ?, last_sync_error = NULL, updated_at = ?
      WHERE id = ? AND is_active = 1
        AND (is_syncing = 0 OR COALESCE(last_sync_started_at, '') < ?)`
-  ).run(isoNow, isoNow, supplierId, staleBefore);
+    )
+    .run(isoNow, isoNow, supplierId, staleBefore);
 
   if (Number(claim.changes) === 0) {
     throw new Error('همگام‌سازی این تأمین‌کننده در حال اجرا است.');
   }
 
-  const runInsert = db.prepare(
-    'INSERT INTO supplier_sync_runs (supplier_id, status, started_at) VALUES (?, ?, ?)'
-  ).run(supplierId, 'running', isoNow);
+  const runInsert = db
+    .prepare('INSERT INTO supplier_sync_runs (supplier_id, status, started_at) VALUES (?, ?, ?)')
+    .run(supplierId, 'running', isoNow);
   const runId = Number(runInsert.lastInsertRowid);
 
   let discoveredCount = 0;
@@ -345,8 +364,12 @@ export async function runSupplierSync(
         const item: SupplierCatalogItem = {
           ...rawItem,
           externalId: stableExternalId(rawItem),
-          title: String(rawItem.title || '').trim().slice(0, 255),
-          description: String(rawItem.description || '').trim().slice(0, 12_000),
+          title: String(rawItem.title || '')
+            .trim()
+            .slice(0, 255),
+          description: String(rawItem.description || '')
+            .trim()
+            .slice(0, 12_000),
           supplierPrice:
             Number.isFinite(Number(rawItem.supplierPrice)) && Number(rawItem.supplierPrice) > 0
               ? Math.round(Number(rawItem.supplierPrice))
@@ -366,9 +389,11 @@ export async function runSupplierSync(
           continue;
         }
 
-        let existing = db.prepare(
-          'SELECT * FROM supplier_products WHERE supplier_id = ? AND external_id = ? LIMIT 1'
-        ).get(supplierId, item.externalId) as unknown as SupplierProductRow | undefined;
+        let existing = db
+          .prepare(
+            'SELECT * FROM supplier_products WHERE supplier_id = ? AND external_id = ? LIMIT 1'
+          )
+          .get(supplierId, item.externalId) as unknown as SupplierProductRow | undefined;
 
         if (existing) {
           db.prepare(
@@ -393,34 +418,38 @@ export async function runSupplierSync(
             existing.id
           );
         } else {
-          const result = db.prepare(
-            `INSERT INTO supplier_products (
+          const result = db
+            .prepare(
+              `INSERT INTO supplier_products (
               supplier_id, external_id, source_url, title, description, supplier_price,
               stock_quantity, is_in_stock, thumbnail_url, currency, status, raw_data_json,
               last_seen_at, last_synced_at, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`
-          ).run(
-            supplierId,
-            item.externalId,
-            item.sourceUrl,
-            item.title,
-            item.description,
-            item.supplierPrice,
-            item.stockQuantity,
-            item.isInStock === null ? null : item.isInStock ? 1 : 0,
-            item.thumbnailUrl,
-            item.currency,
-            JSON.stringify(item.rawData || {}).slice(0, 30_000),
-            timestamp,
-            timestamp,
-            timestamp,
-            timestamp
-          );
-          existing = db.prepare('SELECT * FROM supplier_products WHERE id = ?')
+            )
+            .run(
+              supplierId,
+              item.externalId,
+              item.sourceUrl,
+              item.title,
+              item.description,
+              item.supplierPrice,
+              item.stockQuantity,
+              item.isInStock === null ? null : item.isInStock ? 1 : 0,
+              item.thumbnailUrl,
+              item.currency,
+              JSON.stringify(item.rawData || {}).slice(0, 30_000),
+              timestamp,
+              timestamp,
+              timestamp,
+              timestamp
+            );
+          existing = db
+            .prepare('SELECT * FROM supplier_products WHERE id = ?')
             .get(Number(result.lastInsertRowid)) as unknown as SupplierProductRow;
         }
 
-        const saved = db.prepare('SELECT * FROM supplier_products WHERE id = ?')
+        const saved = db
+          .prepare('SELECT * FROM supplier_products WHERE id = ?')
           .get(existing!.id) as unknown as SupplierProductRow;
 
         if (saved.status === 'linked' && saved.product_id) {
@@ -452,10 +481,14 @@ export async function runSupplierSync(
     const finishedAt = new Date().toISOString();
     const status = errorCount > 0 ? 'partial' : 'success';
     const message =
-      discoveredCount + ' کالا شناسایی شد؛ ' +
-      updatedCount + ' محصول به‌روزرسانی شد؛ ' +
-      pendingCount + ' محصول در انتظار بررسی است؛ ' +
-      errorCount + ' خطا.';
+      discoveredCount +
+      ' کالا شناسایی شد؛ ' +
+      updatedCount +
+      ' محصول به‌روزرسانی شد؛ ' +
+      pendingCount +
+      ' محصول در انتظار بررسی است؛ ' +
+      errorCount +
+      ' خطا.';
 
     db.prepare(
       `UPDATE supplier_sync_runs SET status = ?, discovered_count = ?, updated_count = ?,
@@ -521,14 +554,21 @@ export async function runDueSupplierSyncs(
   taxonomyRepo: SqliteTaxonomyRepository
 ): Promise<Array<{ supplierId: number; success: boolean; message?: string; result?: SyncResult }>> {
   initializeSupplierSchema(db);
-  const rows = db.prepare(
-    `SELECT * FROM suppliers
+  const rows = db
+    .prepare(
+      `SELECT * FROM suppliers
      WHERE is_active = 1 AND is_syncing = 0 AND source_type != 'manual'
      ORDER BY COALESCE(last_sync_started_at, created_at) ASC`
-  ).all() as unknown as SupplierRow[];
+    )
+    .all() as unknown as SupplierRow[];
 
   const now = Date.now();
-  const results: Array<{ supplierId: number; success: boolean; message?: string; result?: SyncResult }> = [];
+  const results: Array<{
+    supplierId: number;
+    success: boolean;
+    message?: string;
+    result?: SyncResult;
+  }> = [];
 
   for (const supplier of rows) {
     const reference = supplier.last_sync_started_at || supplier.created_at;
@@ -561,16 +601,18 @@ export async function reviewSupplierProduct(
 ): Promise<{ product?: Product; supplierProductId: number }> {
   initializeSupplierSchema(db);
 
-  const supplierProduct = db.prepare(
-    'SELECT * FROM supplier_products WHERE id = ? LIMIT 1'
-  ).get(supplierProductId) as unknown as SupplierProductRow | undefined;
+  const supplierProduct = db
+    .prepare('SELECT * FROM supplier_products WHERE id = ? LIMIT 1')
+    .get(supplierProductId) as unknown as SupplierProductRow | undefined;
 
   if (!supplierProduct) throw new Error('محصول تأمین‌کننده پیدا نشد.');
-  if (supplierProduct.status === 'linked') throw new Error('این محصول قبلاً به فروشگاه متصل شده است.');
+  if (supplierProduct.status === 'linked')
+    throw new Error('این محصول قبلاً به فروشگاه متصل شده است.');
 
   if (action === 'ignore') {
-    db.prepare('UPDATE supplier_products SET status = ?, product_id = NULL, updated_at = ? WHERE id = ?')
-      .run('ignored', new Date().toISOString(), supplierProductId);
+    db.prepare(
+      'UPDATE supplier_products SET status = ?, product_id = NULL, updated_at = ? WHERE id = ?'
+    ).run('ignored', new Date().toISOString(), supplierProductId);
     return { supplierProductId };
   }
 
@@ -579,15 +621,19 @@ export async function reviewSupplierProduct(
 
   if (action === 'link') {
     const productId = Number(input.productId);
-    if (!Number.isInteger(productId) || productId <= 0) throw new Error('شناسه محصول مقصد معتبر نیست.');
+    if (!Number.isInteger(productId) || productId <= 0)
+      throw new Error('شناسه محصول مقصد معتبر نیست.');
     const product = productRepo.findById(productId);
     if (!product) throw new Error('محصول مقصد در کاتالوگ فروشگاه پیدا نشد.');
 
-    const updated = db.prepare(
-      'UPDATE supplier_products SET status = ?, product_id = ?, updated_at = ? WHERE id = ? AND status != ?'
-    ).run('linked', productId, new Date().toISOString(), supplierProductId, 'linked');
+    const updated = db
+      .prepare(
+        'UPDATE supplier_products SET status = ?, product_id = ?, updated_at = ? WHERE id = ? AND status != ?'
+      )
+      .run('linked', productId, new Date().toISOString(), supplierProductId, 'linked');
 
-    if (Number(updated.changes) === 0) throw new Error('این محصول هم‌زمان توسط درخواست دیگری متصل شده است.');
+    if (Number(updated.changes) === 0)
+      throw new Error('این محصول هم‌زمان توسط درخواست دیگری متصل شده است.');
 
     const salePrice = calculateSupplierSalePrice(supplierProduct.supplier_price, supplier);
     const stock = calculateSupplierAvailableStock(
@@ -605,8 +651,12 @@ export async function reviewSupplierProduct(
     return { supplierProductId, product: productRepo.findById(productId) || undefined };
   }
 
-  const title = String(input.title || supplierProduct.title).trim().slice(0, 255);
-  const description = String(input.description || supplierProduct.description || '').trim().slice(0, 12_000);
+  const title = String(input.title || supplierProduct.title)
+    .trim()
+    .slice(0, 255);
+  const description = String(input.description || supplierProduct.description || '')
+    .trim()
+    .slice(0, 12_000);
   if (!title) throw new Error('عنوان محصول الزامی است.');
 
   const imageUrl = await persistSupplierImage(
@@ -616,7 +666,8 @@ export async function reviewSupplierProduct(
   );
 
   const product = withTransaction(db, () => {
-    const existing = db.prepare('SELECT status FROM supplier_products WHERE id = ?')
+    const existing = db
+      .prepare('SELECT status FROM supplier_products WHERE id = ?')
       .get(supplierProductId) as { status: string } | undefined;
     if (!existing || existing.status !== 'pending') {
       throw new Error('وضعیت محصول تغییر کرده است؛ فهرست را دوباره بارگذاری کنید.');
