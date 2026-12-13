@@ -28,9 +28,11 @@ function hasValidCronSecret(request: Request): boolean {
 }
 
 export async function GET(request: Request) {
-  if (!process.env.SUPPLIER_SYNC_SECRET || process.env.SUPPLIER_SYNC_SECRET.trim().length < 32) {
+  const configuredSecret =
+    process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
+  if (configuredSecret.length < 32) {
     return NextResponse.json(
-      { error: 'برای فعال‌سازی زمان‌بندی، SUPPLIER_SYNC_SECRET با حداقل ۳۲ کاراکتر تنظیم کنید.' },
+      { error: 'برای فعال‌سازی زمان‌بندی، CRON_SECRET یا SUPPLIER_SYNC_SECRET با حداقل ۳۲ کاراکتر تنظیم کنید.' },
       { status: 503 }
     );
   }
