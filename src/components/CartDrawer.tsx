@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuthStore, useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
+import { useProductsByIds } from '../hooks/useProductsByIds';
 import { api } from '../services/api';
 import {
   IRAN_CITIES,
@@ -85,9 +86,16 @@ export const CartDrawer: React.FC = () => {
     }
   }, [phase]);
 
+  const liveCartProducts = useProductsByIds(
+    cartOpen && cart.length > 0 ? cart.map((item) => item.product.id) : []
+  );
+
   const resolvedCart = cart.map((item) => ({
     ...item,
-    product: products.find((p) => p.id === item.product.id) || item.product,
+    product:
+      liveCartProducts.find((p) => p.id === item.product.id) ||
+      products.find((p) => p.id === item.product.id) ||
+      item.product,
   }));
 
   const subtotal = resolvedCart.reduce(

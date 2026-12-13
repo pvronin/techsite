@@ -20,6 +20,10 @@ export function getDatabase(): DatabaseSync {
 
   const db = new DatabaseSync(ENV.SQLITE_DB_PATH);
   db.exec('PRAGMA journal_mode = WAL;');
+  db.exec('PRAGMA synchronous = NORMAL;');
+  db.exec('PRAGMA busy_timeout = 5000;');
+  db.exec('PRAGMA temp_store = MEMORY;');
+  db.exec('PRAGMA cache_size = -16000;');
   db.exec('PRAGMA foreign_keys = ON;');
 
   initializeSchema(db);
@@ -364,6 +368,18 @@ export function initializeSchema(db: DatabaseSync): void {
       "UPDATE reviews SET moderation_status = CASE WHEN is_approved = 1 THEN 'approved' ELSE 'rejected' END;"
     );
   }
+
+  // Normalize legacy asset URLs in pre-existing databases after deduplication to /assets/images/
+  db.exec(`
+    UPDATE products
+    SET image_url = REPLACE(image_url, '/src/assets/images/', '/assets/images/'),
+        images_json = REPLACE(images_json, '/src/assets/images/', '/assets/images/')
+    WHERE image_url LIKE '%/src/assets/images/%' OR images_json LIKE '%/src/assets/images/%';
+
+    UPDATE hero_banners
+    SET image_url = REPLACE(image_url, '/src/assets/images/', '/assets/images/')
+    WHERE image_url LIKE '%/src/assets/images/%';
+  `);
 }
 
 export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {

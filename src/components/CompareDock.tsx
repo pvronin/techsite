@@ -3,16 +3,22 @@
 import React from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
 import { useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
+import { useProductsByIds } from '../hooks/useProductsByIds';
 
 export const CompareDock: React.FC = () => {
   const { products } = useCatalogStore();
   const { compareIds, toggleCompare, clearCompare } = useCartStore();
   const { route, navigate, locale, t } = useUiStore();
+  const fetchedCompareProducts = useProductsByIds(route.view === 'compare' ? [] : compareIds);
 
   if (compareIds.length === 0 || route.view === 'compare') return null;
 
   const selectedProducts = compareIds
-    .map((id) => products.find((p) => p.id === id))
+    .map(
+      (id) =>
+        fetchedCompareProducts.find((p) => p.id === id) ||
+        products.find((p) => p.id === id)
+    )
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   if (selectedProducts.length === 0) return null;

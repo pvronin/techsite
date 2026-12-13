@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ENV } from '../../../server/config/env';
-import { getServerContext } from '../../../server/db/bootstrap';
+import { getSitemapData } from '../../../server/services/storefront-data';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,9 +22,7 @@ export async function GET(request: Request) {
     ENV.APP_URL || (xfHost ? `${xfProto}://${xfHost}` : reqUrl.origin)
   ).replace(/\/+$/, '');
 
-  const { taxonomyRepo, productRepo } = getServerContext();
-  const categories = taxonomyRepo.listCategories(false);
-  const products = productRepo.listAll(false);
+  const { categories, products } = getSitemapData();
 
   type SitemapUrl = {
     loc: string;

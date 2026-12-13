@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerContext } from '../db/bootstrap';
+import { invalidateStoreCache } from '../utils/cache';
 import { createAuthMiddleware, csrfOriginGuard } from '../middleware/auth.middleware';
 import { createAdminRouter } from '../controllers/admin.controller';
 import { createAlertsRouter } from '../controllers/alerts.controller';
@@ -135,6 +136,76 @@ function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+async function readBodyWithinLimit(
+  request: globalThis.Request,
+  maxBytes: number
+): Promise<{ ok: true; text: string } | { ok: false; response: NextResponse }> {
+  const declaredLen = request.headers.get('content-length');
+  if (declaredLen !== null) {
+    const parsedLen = Number(declaredLen);
+    if (Number.isFinite(parsedLen) && parsedLen > maxBytes) {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: 'حجم درخواست بیش از حد مجاز است' }, { status: 413 }),
+      };
+    }
+  }
+
+  if (!request.body) {
+    return { ok: true, text: '' };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return {
+            ok: false,
+            response: NextResponse.json({ error: 'حجم درخواست بیش از حد مجاز است' }, { status: 413 }),
+          };
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (totalBytes === 0) {
+    return { ok: true, text: '' };
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, text: new TextDecoder('utf-8').decode(merged) };
+}
+
+function shouldInvalidateCacheForMutation(pathname: string, method: string, status: number): boolean {
+  if (status >= 400) return false;
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
+  if (
+    pathname.startsWith('/api/admin') ||
+    pathname.startsWith('/api/warehouse') ||
+    pathname === '/api/orders' ||
+    pathname.includes('/reviews')
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function handleApiRequest(request: globalThis.Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const pathname = url.pathname;
@@ -148,10 +219,11 @@ export async function handleApiRequest(request: globalThis.Request): Promise<Nex
   const maxBytes = pathname === '/api/admin/upload' ? 5 * 1024 * 1024 : 1024 * 1024;
   let parsedBody: unknown = {};
   if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
-    const rawText = await request.text();
-    if (Buffer.byteLength(rawText, 'utf8') > maxBytes) {
-      return NextResponse.json({ error: 'حجم درخواست بیش از حد مجاز است' }, { status: 413 });
+    const bodyResult = await readBodyWithinLimit(request, maxBytes);
+    if ('response' in bodyResult) {
+      return bodyResult.response;
     }
+    const rawText = bodyResult.text;
     if (rawText.trim()) {
       try {
         parsedBody = JSON.parse(rawText);
@@ -230,6 +302,9 @@ export async function handleApiRequest(request: globalThis.Request): Promise<Nex
       req.params = {};
       const handled = await mount.router.dispatch(req, res);
       if (handled || res.sent) {
+        if (shouldInvalidateCacheForMutation(pathname, method, res.statusCode)) {
+          invalidateStoreCache();
+        }
         return buildResponse(res);
       }
     }

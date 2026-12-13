@@ -17,6 +17,11 @@ import {
   validatePhone,
   validateUsername,
 } from '../../src/shared/validators';
+import { SlidingWindowRateLimiter, getClientIp } from '../middleware/rate-limit.middleware';
+
+const loginAccountLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 8);
+const loginIpLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 25);
+const registerIpLimiter = new SlidingWindowRateLimiter(15 * 60 * 1000, 12);
 
 function isLocalBootstrapRequest(req: Request): boolean {
   const remoteAddress = (req.socket.remoteAddress || '').toLowerCase();
@@ -254,6 +259,16 @@ export function createAuthRouter(
       return;
     }
 
+    const bootstrapIp = getClientIp(req);
+    const bootstrapLimit = registerIpLimiter.record(`bootstrap:${bootstrapIp}`);
+    if (!bootstrapLimit.allowed) {
+      res.setHeader('Retry-After', String(bootstrapLimit.retryAfterSeconds));
+      res.status(429).json({
+        error: 'تعداد درخواست‌های راه‌اندازی بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
+      });
+      return;
+    }
+
     if (userRepo.countAdmins() > 0) {
       res.status(403).json({ error: 'حساب مدیر سایت قبلاً راه‌اندازی شده است' });
       return;
@@ -339,6 +354,16 @@ export function createAuthRouter(
   });
 
   router.post('/register', (req, res) => {
+    const regIp = getClientIp(req);
+    const regLimit = registerIpLimiter.record(`register:${regIp}`);
+    if (!regLimit.allowed) {
+      res.setHeader('Retry-After', String(regLimit.retryAfterSeconds));
+      res.status(429).json({
+        error: 'تعداد درخواست‌های ثبت‌نام بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
+      });
+      return;
+    }
+
     const settings = settingsRepo.getSettings();
     if (!settings.allowRegistration) {
       res.status(403).json({ error: 'ثبت‌نام کاربر جدید موقتاً غیرفعال شده است' });
@@ -427,8 +452,26 @@ export function createAuthRouter(
       return;
     }
 
+    const clientIp = getClientIp(req);
+    const normalizedId = identifier.trim().toLowerCase();
+    const ipKey = `login-ip:${clientIp}`;
+    const accountKey = `login-acct:${clientIp}:${normalizedId}`;
+
+    const ipStatus = loginIpLimiter.check(ipKey);
+    const acctStatus = loginAccountLimiter.check(accountKey);
+    if (!ipStatus.allowed || !acctStatus.allowed) {
+      const retryAfter = Math.max(ipStatus.retryAfterSeconds, acctStatus.retryAfterSeconds, 60);
+      res.setHeader('Retry-After', String(retryAfter));
+      res.status(429).json({
+        error: 'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
+      });
+      return;
+    }
+
     const userRecord = userRepo.findByIdentifier(identifier);
     if (!userRecord || !verifyPassword(password, userRecord.passwordHash)) {
+      loginIpLimiter.record(ipKey);
+      loginAccountLimiter.record(accountKey);
       res.status(401).json({ error: 'نام کاربری/ایمیل/شماره موبایل یا رمز عبور اشتباه است' });
       return;
     }
@@ -438,6 +481,7 @@ export function createAuthRouter(
       return;
     }
 
+    loginAccountLimiter.reset(accountKey);
     const publicUser = toPublicUser(userRecord);
     const token = signSessionToken(publicUser.id, publicUser.role);
     setSessionCookie(res, token);

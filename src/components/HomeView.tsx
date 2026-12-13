@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,21 +24,23 @@ import {
   getProductDiscountPercent,
 } from '../shared/catalog';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
-import { type AppRoute, parseUrlToRoute, routeToPath } from '../shared/routing';
+import type { AppRoute } from '../shared/routing';
+import { parseUrlToRoute, routeToPath } from '../shared/routing';
+import type { Product } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCarousel } from './ProductCarousel';
 import { SeoHead } from './SeoHead';
 
 const CATEGORY_PREVIEW_IMAGE: Record<string, string> = {
-  laptop: '/src/assets/images/product_laptop_pro_1796758619144.jpg',
-  mobile: '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-  accessory: '/src/assets/images/product_audio_headphone_1796758618192.jpg',
+  laptop: '/assets/images/product_laptop_pro_1796758619144.jpg',
+  mobile: '/assets/images/product_phone_flagship_1796758619926.jpg',
+  accessory: '/assets/images/product_audio_headphone_1796758618192.jpg',
 };
 
 const CAMPAIGN_BANNERS = {
-  flagships: '/src/assets/images/hero_campaign_flagships_1796999444243.jpg',
-  laptops: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
-  audio: '/src/assets/images/hero_campaign_audio_1796999444045.jpg',
+  flagships: '/assets/images/hero_campaign_flagships_1796999444243.jpg',
+  laptops: '/assets/images/hero_campaign_laptops_1796999443819.jpg',
+  audio: '/assets/images/hero_campaign_audio_1796999444045.jpg',
 };
 
 interface FullWidthHeroSlide {
@@ -55,7 +58,12 @@ interface FullWidthHeroSlide {
   highlightNote?: string;
 }
 
-export const HomeView: React.FC = () => {
+export type HomepageProductsPayload = Awaited<ReturnType<typeof api.getHomepageProducts>>;
+
+export const HomeView: React.FC<{
+  initialHomepageData?: HomepageProductsPayload;
+  initialCampaignProducts?: Product[];
+}> = ({ initialHomepageData, initialCampaignProducts }) => {
   const { campaigns, banners } = useCatalogStore();
   const { categories } = useTaxonomyStore();
   const { settings, locale, t, navigate } = useUiStore();
@@ -63,9 +71,15 @@ export const HomeView: React.FC = () => {
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroAutoplayAllowed, setHeroAutoplayAllowed] = useState(false);
   const heroDragStart = useRef<number | null>(null);
-  const [homepageProducts, setHomepageProducts] = useState<Awaited<ReturnType<typeof api.getHomepageProducts>> | null>(null);
+  const [homepageProducts, setHomepageProducts] = useState<HomepageProductsPayload | null>(
+    initialHomepageData ?? null
+  );
 
   useEffect(() => {
+    if (initialHomepageData) {
+      setHomepageProducts(initialHomepageData);
+      return;
+    }
     const controller = new AbortController();
     api.getHomepageProducts(controller.signal)
       .then((result) => setHomepageProducts(result))
@@ -73,7 +87,7 @@ export const HomeView: React.FC = () => {
         if (!controller.signal.aborted) setHomepageProducts(null);
       });
     return () => controller.abort();
-  }, []);
+  }, [initialHomepageData]);
 
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
@@ -96,7 +110,7 @@ export const HomeView: React.FC = () => {
     () => Array.from(new Set(liveCampaign?.items.map((item) => item.productId) || [])),
     [liveCampaign]
   );
-  const fetchedCampaignProducts = useProductsByIds(campaignProductIds);
+  const fetchedCampaignProducts = useProductsByIds(campaignProductIds, initialCampaignProducts);
   const liveCampaignProducts = useMemo(() => {
     if (!liveCampaign) return [];
     const byId = new Map(fetchedCampaignProducts.map((product) => [product.id, product]));
@@ -302,20 +316,6 @@ export const HomeView: React.FC = () => {
     setSlideIdx((prev) => (prev + 1) % heroSlides.length);
   };
 
-  const jsonLd = useMemo(
-    () => ({
-      '@context': 'https://schema.org',
-      '@type': 'WebSite',
-      name: isEn ? t.brandName : settings.storeName || t.brandName,
-      url: typeof window !== 'undefined' ? window.location.origin : '',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: `${typeof window !== 'undefined' ? window.location.origin : ''}/shop`,
-      },
-    }),
-    [settings.storeName, isEn, t.brandName]
-  );
-
   return (
     <main className="pb-12 space-y-12">
       <SeoHead
@@ -331,7 +331,6 @@ export const HomeView: React.FC = () => {
         }
         canonicalPath="/"
         ogImage={CAMPAIGN_BANNERS.flagships}
-        jsonLd={jsonLd}
       />
 
       {/* Full-Width Top Editorial Campaign Banner Slider */}
@@ -373,15 +372,15 @@ export const HomeView: React.FC = () => {
                   isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
                 }`}
               >
-                <img
+                <Image
                   src={slide.image}
                   alt={slide.alt}
-                  loading={isActive ? 'eager' : 'lazy'}
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  decoding="async"
-                  referrerPolicy="no-referrer"
+                  fill
+                  sizes="100vw"
+                  priority={idx === 0}
+                  unoptimized={!slide.image.startsWith('/assets/images/')}
                   draggable={false}
-                  className={`w-full h-full object-cover object-center transition-transform duration-700 ease-out ${
+                  className={`object-cover object-center transition-transform duration-700 ease-out ${
                     isActive ? 'scale-100' : 'scale-105'
                   }`}
                 />
@@ -613,7 +612,7 @@ export const HomeView: React.FC = () => {
             const count = homepageProducts?.categoryTotals[cat.slug] || 0;
             const previewImg =
               CATEGORY_PREVIEW_IMAGE[cat.slug] ||
-              '/src/assets/images/product_accessory_dock_1796758619786.jpg';
+              '/assets/images/product_accessory_dock_1796758619786.jpg';
             const Icon =
               cat.slug === 'laptop' ? Laptop : cat.slug === 'mobile' ? Smartphone : Headphones;
             const catLabel = getCategoryLabel(cat.slug, categories, locale);
@@ -628,15 +627,15 @@ export const HomeView: React.FC = () => {
                 }}
                 className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:shadow-md transition-all"
               >
-                <div className="aspect-[16/10] bg-slate-100 overflow-hidden">
-                  <img
+                <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                  <Image
                     src={previewImg}
                     alt={catLabel}
-                    loading="lazy"
-                    decoding="async"
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    unoptimized={!previewImg.startsWith('/assets/images/')}
                     draggable={false}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-5 flex-1 flex flex-col justify-between gap-3">

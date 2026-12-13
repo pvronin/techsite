@@ -98,7 +98,7 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-01',
     images: [
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
       '/src/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {

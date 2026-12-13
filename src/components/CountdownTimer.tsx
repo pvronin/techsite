@@ -19,7 +19,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
   compact = false,
   variant = 'light',
 }) => {
-  const [parts, setParts] = useState(() => formatCountdownParts(endsAt));
+  const [parts, setParts] = useState<ReturnType<typeof formatCountdownParts> | null>(null);
   const isEn = locale === 'en';
 
   useEffect(() => {
@@ -30,13 +30,14 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
     return () => clearInterval(timer);
   }, [endsAt]);
 
-  const pad = (val: number) => {
+  const pad = (val: number | null) => {
+    if (val === null) return isEn ? '--' : '۰۰';
     const str = String(val).padStart(2, '0');
     if (isEn) return str;
     return str.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
   };
 
-  if (parts.expired) {
+  if (parts?.expired) {
     return (
       <span
         className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg ${
@@ -60,28 +61,28 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
         }`}
       >
         <Clock className="w-3.5 h-3.5 shrink-0" />
-        {parts.days > 0 && (
+        {(parts?.days ?? 0) > 0 && (
           <>
             <span dir={isEn ? 'ltr' : 'rtl'} className="whitespace-nowrap">
-              {formatNumber(parts.days, locale)} {isEn ? 'd' : 'روز'}
+              {formatNumber(parts?.days ?? 0, locale)} {isEn ? 'd' : 'روز'}
             </span>
             <span aria-hidden="true">·</span>
           </>
         )}
         <span dir="ltr" className="whitespace-nowrap">
-          {pad(parts.hours)}:{pad(parts.minutes)}:{pad(parts.seconds)}
+          {pad(parts?.hours ?? null)}:{pad(parts?.minutes ?? null)}:{pad(parts?.seconds ?? null)}
         </span>
       </span>
     );
   }
 
   const cells = [
-    ...(parts.days > 0
-      ? [{ val: pad(parts.days), label: isEn ? 'Days' : 'روز' }]
+    ...((parts?.days ?? 0) > 0
+      ? [{ val: pad(parts?.days ?? null), label: isEn ? 'Days' : 'روز' }]
       : []),
-    { val: pad(parts.hours), label: isEn ? 'Hrs' : 'ساعت' },
-    { val: pad(parts.minutes), label: isEn ? 'Min' : 'دقیقه' },
-    { val: pad(parts.seconds), label: isEn ? 'Sec' : 'ثانیه' },
+    { val: pad(parts?.hours ?? null), label: isEn ? 'Hrs' : 'ساعت' },
+    { val: pad(parts?.minutes ?? null), label: isEn ? 'Min' : 'دقیقه' },
+    { val: pad(parts?.seconds ?? null), label: isEn ? 'Sec' : 'ثانیه' },
   ];
 
   return (

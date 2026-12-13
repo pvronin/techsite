@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { ArrowLeftRight, Bell, BellRing, Bookmark, Cpu, Flame, ShoppingBag } from 'lucide-react';
 import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import {
@@ -16,15 +17,15 @@ import { StarRatingDisplay } from './StarRating';
 
 interface ProductCardProps {
   product: Product;
+  priority?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = false }) => {
   const { bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
   const { compareIds, toggleCompare, addToCart } = useCartStore();
   const { categories } = useTaxonomyStore();
   const { navigate, locale, t } = useUiStore();
   const [imgError, setImgError] = useState(false);
-  const [secondaryImageVisible, setSecondaryImageVisible] = useState(false);
 
   const isEn = locale === 'en';
   const isBookmarked = bookmarkIds.includes(product.id);
@@ -40,8 +41,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   );
 
   const primaryImg = product.images[0] || product.imageUrl;
-  const secondaryImg =
-    product.images[1] && product.images[1] !== primaryImg ? product.images[1] : null;
   const productHref = routeToPath({ view: 'product', slugOrId: product.slug });
 
   return (
@@ -57,40 +56,21 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             navigate({ view: 'product', slugOrId: product.slug });
           }}
           className="w-full h-full block focus-visible:outline-2 focus-visible:outline-blue-600 relative select-none"
-          onMouseEnter={() => setSecondaryImageVisible(true)}
-          onMouseLeave={() => setSecondaryImageVisible(false)}
-          onFocusCapture={() => setSecondaryImageVisible(true)}
-          onBlurCapture={() => setSecondaryImageVisible(false)}
           aria-label={product.title}
         >
-          {!imgError ? (
-            <>
-              <img
-                src={primaryImg}
-                alt={product.title}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                onDragStart={(e) => e.preventDefault()}
-                onError={() => setImgError(true)}
-                className={`w-full h-full object-cover transition-all duration-300 ${
-                  secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.02]'
-                }`}
-              />
-              {secondaryImg && secondaryImageVisible && (
-                <img
-                  src={secondaryImg}
-                  alt={product.title}
-                  loading="eager"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                  onDragStart={(e) => e.preventDefault()}
-                  className="w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                />
-              )}
-            </>
+          {!imgError && primaryImg ? (
+            <Image
+              src={primaryImg}
+              alt={product.title}
+              fill
+              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+              priority={priority}
+              unoptimized={!primaryImg.startsWith('/assets/images/')}
+              draggable={false}
+              onDragStart={(e) => e.preventDefault()}
+              onError={() => setImgError(true)}
+              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4">
               <Cpu className="w-8 h-8 mb-2" />

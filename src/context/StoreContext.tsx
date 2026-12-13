@@ -1,7 +1,7 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { api } from '../services/api';
 import { DEFAULT_STORE_SETTINGS } from '../shared/catalog';
 import { SUPPORTED_LOCALES, TRANSLATIONS, type TranslationDict } from '../shared/i18n';
@@ -145,40 +145,57 @@ const CART_STORAGE_KEY = 'avatech_cart_v1';
 const LOCALE_STORAGE_KEY = 'avatech_locale_v1';
 const COMPARE_STORAGE_KEY = 'avatech_compare_v1';
 
-export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export interface StoreBootstrapProps {
+  settings: StoreSettings;
+  categories: CategoryItem[];
+  brandsList: BrandItem[];
+  specOptions: SpecOption[];
+  facets: {
+    brands: string[];
+    ramOptions: string[];
+    storageOptions: string[];
+  };
+  campaigns: FlashCampaign[];
+  banners: HeroBanner[];
+}
+
+export const StoreProvider: React.FC<{
+  children: React.ReactNode;
+  initialBootstrap?: StoreBootstrapProps;
+}> = ({ children, initialBootstrap }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [hasAdmin, setHasAdmin] = useState(true);
   const [products, setProducts] = useState<Product[]>([]);
-  const [campaigns, setCampaigns] = useState<FlashCampaign[]>([]);
-  const [banners, setBanners] = useState<HeroBanner[]>([]);
-  const [categories, setCategories] = useState<CategoryItem[]>([]);
-  const [brandsList, setBrandsList] = useState<BrandItem[]>([]);
-  const [specOptions, setSpecOptions] = useState<SpecOption[]>([]);
+  const [campaigns, setCampaigns] = useState<FlashCampaign[]>(initialBootstrap?.campaigns || []);
+  const [banners, setBanners] = useState<HeroBanner[]>(initialBootstrap?.banners || []);
+  const [categories, setCategories] = useState<CategoryItem[]>(initialBootstrap?.categories || []);
+  const [brandsList, setBrandsList] = useState<BrandItem[]>(initialBootstrap?.brandsList || []);
+  const [specOptions, setSpecOptions] = useState<SpecOption[]>(initialBootstrap?.specOptions || []);
   const [facets, setFacets] = useState<{
     brands: string[];
     ramOptions: string[];
     storageOptions: string[];
-  }>({ brands: [], ramOptions: [], storageOptions: [] });
-  const [productsLoading, setProductsLoading] = useState(true);
+  }>(initialBootstrap?.facets || { brands: [], ramOptions: [], storageOptions: [] });
+  const [productsLoading, setProductsLoading] = useState(false);
   const [bookmarkIds, setBookmarkIds] = useState<number[]>([]);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);
   const [stockAlerts, setStockAlerts] = useState<StockAlert[]>([]);
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
-  const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [settings, setSettings] = useState<StoreSettings>(
+    initialBootstrap?.settings || DEFAULT_STORE_SETTINGS
+  );
 
-  const [locale, setLocaleState] = useState<LocaleCode>('fa');
+  const [locale, setLocaleState] = useState<LocaleCode>(
+    initialBootstrap?.settings.defaultLocale || 'fa'
+  );
   const [compareIds, setCompareIds] = useState<number[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [storageHydrated, setStorageHydrated] = useState(false);
 
   const router = useRouter();
   const pathname = usePathname() || '/';
-  const searchParams = useSearchParams();
-  const route = useMemo<AppRoute>(() => {
-    const qs = searchParams?.toString() || '';
-    return parseUrlToRoute(qs ? `${pathname}?${qs}` : pathname);
-  }, [pathname, searchParams]);
+  const route = useMemo<AppRoute>(() => parseUrlToRoute(pathname), [pathname]);
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | 'bootstrap'>('login');
@@ -251,6 +268,16 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     []
   );
 
+  const localeRef = useRef<LocaleCode>(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
+
+  const showToastRef = useRef(showToast);
+  useEffect(() => {
+    showToastRef.current = showToast;
+  }, [showToast]);
+
   useEffect(() => {
     if (!toastMessage) return;
     const timer = setTimeout(() => setToastMessage(null), 3800);
@@ -267,21 +294,26 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setBrandsList(data.brandsList || []);
       setSpecOptions(data.specOptions || []);
       setFacets(data.facets);
+      router.refresh();
     } catch {
-      showToast(TRANSLATIONS[locale]?.loading || 'خطا در بارگذاری لیست محصولات', 'error');
+      showToastRef.current(
+        TRANSLATIONS[localeRef.current]?.loading || 'خطا در بارگذاری لیست محصولات',
+        'error'
+      );
     } finally {
       setProductsLoading(false);
     }
-  }, [showToast, locale]);
+  }, [router]);
 
   const refreshBanners = useCallback(async () => {
     try {
       const data = await api.getBanners();
       setBanners(data.banners || []);
+      router.refresh();
     } catch {
       // keep current banners
     }
-  }, []);
+  }, [router]);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -291,51 +323,49 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (data.settings.enabledLocales.includes(curr)) return curr;
         return data.settings.defaultLocale || 'fa';
       });
+      router.refresh();
     } catch {
       // keep defaults
     }
-  }, []);
+  }, [router]);
 
-  const loadUserExtras = useCallback(
-    async (u: UserProfile | null) => {
-      if (!u) {
-        setBookmarkIds([]);
-        setAddresses([]);
-        setStockAlerts([]);
-        setSupportTickets([]);
-        return;
-      }
-      try {
-        const [bmRes, addrRes, alertRes, supportRes] = await Promise.all([
-          api.getBookmarks().catch(() => ({ productIds: [] })),
-          api.getAddresses().catch(() => ({ addresses: [] })),
-          api.getMyAlerts().catch(() => ({ alerts: [] })),
-          api.getMySupportTickets().catch(() => ({ tickets: [] })),
-        ]);
-        setBookmarkIds(bmRes.productIds);
-        setAddresses(addrRes.addresses);
-        setStockAlerts(alertRes.alerts);
-        setSupportTickets(supportRes.tickets);
-        const unreadRestocked = alertRes.alerts.filter(
-          (a) => a.status === 'notified' && !a.isRead
+  const loadUserExtras = useCallback(async (u: UserProfile | null) => {
+    if (!u) {
+      setBookmarkIds([]);
+      setAddresses([]);
+      setStockAlerts([]);
+      setSupportTickets([]);
+      return;
+    }
+    try {
+      const [bmRes, addrRes, alertRes, supportRes] = await Promise.all([
+        api.getBookmarks().catch(() => ({ productIds: [] })),
+        api.getAddresses().catch(() => ({ addresses: [] })),
+        api.getMyAlerts().catch(() => ({ alerts: [] })),
+        api.getMySupportTickets().catch(() => ({ tickets: [] })),
+      ]);
+      setBookmarkIds(bmRes.productIds);
+      setAddresses(addrRes.addresses);
+      setStockAlerts(alertRes.alerts);
+      setSupportTickets(supportRes.tickets);
+      const unreadRestocked = alertRes.alerts.filter(
+        (a) => a.status === 'notified' && !a.isRead
+      );
+      if (unreadRestocked.length > 0) {
+        showToastRef.current(
+          localeRef.current === 'en'
+            ? `${unreadRestocked.length} requested item(s) are back in stock!`
+            : `${unreadRestocked.length} کالای درخواستی شما دوباره موجود شد!`,
+          'success'
         );
-        if (unreadRestocked.length > 0) {
-          showToast(
-            locale === 'en'
-              ? `${unreadRestocked.length} requested item(s) are back in stock!`
-              : `${unreadRestocked.length} کالای درخواستی شما دوباره موجود شد!`,
-            'success'
-          );
-        }
-      } catch {
-        setBookmarkIds([]);
-        setAddresses([]);
-        setStockAlerts([]);
-        setSupportTickets([]);
       }
-    },
-    [locale, showToast]
-  );
+    } catch {
+      setBookmarkIds([]);
+      setAddresses([]);
+      setStockAlerts([]);
+      setSupportTickets([]);
+    }
+  }, []);
 
   const refreshAddresses = useCallback(async () => {
     if (!user) {
@@ -406,10 +436,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     void refreshAuth();
-    void refreshProducts();
-    void refreshBanners();
-    void refreshSettings();
-  }, [refreshAuth, refreshProducts, refreshBanners, refreshSettings]);
+    if (!initialBootstrap) {
+      void refreshBanners();
+      void refreshSettings();
+    }
+  }, [refreshAuth, refreshBanners, refreshSettings, initialBootstrap]);
 
   const setAuthenticatedUser = useCallback(
     async (nextUser: UserProfile | null) => {

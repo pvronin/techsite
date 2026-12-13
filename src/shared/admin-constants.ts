@@ -3,7 +3,7 @@ import type { SpecOptionType } from './types';
 export const STUDIO_IMAGES = [
   {
     label: 'لپ‌تاپ اولترابوک نقره‌ای',
-    url: '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+    url: '/assets/images/product_laptop_pro_1796758619144.jpg',
   },
   {
     label: 'لپ‌تاپ گیمینگ / مهندسی مشکی',

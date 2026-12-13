@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import React, { Suspense } from 'react';
+import React from 'react';
 import '@fontsource/vazirmatn/400.css';
 import '@fontsource/vazirmatn/500.css';
 import '@fontsource/vazirmatn/600.css';
@@ -8,8 +8,11 @@ import '@fontsource/vazirmatn/800.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import './globals.css';
+import { getPublicBootstrapData } from '../../server/services/storefront-data';
 import { StoreProvider } from '../context/StoreContext';
 import { AppChrome } from '../components/AppChrome';
+
+export const dynamic = 'force-dynamic';
 
 const rawAppUrl = process.env.APP_URL?.trim();
 const safeAppUrl =
@@ -35,20 +38,16 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const initialBootstrap = getPublicBootstrapData();
+  const defaultLocale = initialBootstrap.settings.defaultLocale || 'fa';
+  const dir = defaultLocale === 'en' ? 'ltr' : 'rtl';
+
   return (
-    <html lang="fa" dir="rtl" data-scroll-behavior="smooth">
+    <html lang={defaultLocale} dir={dir} data-scroll-behavior="smooth">
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
-        <Suspense
-          fallback={
-            <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-              <div className="w-10 h-10 rounded-xl bg-slate-200 animate-pulse" />
-            </div>
-          }
-        >
-          <StoreProvider>
-            <AppChrome>{children}</AppChrome>
-          </StoreProvider>
-        </Suspense>
+        <StoreProvider initialBootstrap={initialBootstrap}>
+          <AppChrome>{children}</AppChrome>
+        </StoreProvider>
       </body>
     </html>
   );

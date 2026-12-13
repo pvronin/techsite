@@ -15,119 +15,187 @@ import { STOREFRONT_PAGE_SIZE, buildPaginationPages } from '../shared/catalog';
 import { api } from '../services/api';
 import { formatNumber, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
+import {
+  DEFAULT_STOREFRONT_FILTERS,
+  parseStorefrontSearchParams,
+  serializeStorefrontQueryKey,
+  serializeStorefrontSearchParams,
+} from '../shared/storefront-query';
 import type { PaginatedResult, Product, ProductFilters, SortOption } from '../shared/types';
 import { ProductCard } from './ProductCard';
 import { SeoHead } from './SeoHead';
 
-const INITIAL_FILTERS: ProductFilters = {
-  search: '',
-  category: 'all',
-  brands: [],
-  minPrice: null,
-  maxPrice: null,
-  inStockOnly: false,
-  discountedOnly: false,
-  minRating: 0,
-  rams: [],
-  storages: [],
-  sort: 'featured',
-};
+interface StorefrontViewProps {
+  categorySlug?: string;
+  initialQuery?: string;
+  initialFilters?: ProductFilters;
+  initialPage?: number;
+  initialPagedProducts?: PaginatedResult<Product>;
+}
 
-export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: string }> = ({
+export const StorefrontView: React.FC<StorefrontViewProps> = ({
   categorySlug,
   initialQuery,
+  initialFilters,
+  initialPage,
+  initialPagedProducts,
 }) => {
   const { categories, facets } = useTaxonomyStore();
   const { settings, locale, t, navigate, showToast } = useUiStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
 
-  const getUrlSearchQuery = () => {
-    if (typeof window === 'undefined') return '';
-    return new URLSearchParams(window.location.search).get('q')?.trim() || '';
-  };
+  const resolvedInitialState = useMemo(() => {
+    if (initialFilters) {
+      return {
+        filters: { ...initialFilters, category: activeCatSlug },
+        page: initialPage && initialPage > 0 ? initialPage : 1,
+      };
+    }
+    return {
+      filters: {
+        ...DEFAULT_STOREFRONT_FILTERS,
+        category: activeCatSlug,
+        search: initialQuery?.trim() || '',
+      },
+      page: initialPage && initialPage > 0 ? initialPage : 1,
+    };
+  }, [initialFilters, initialPage, initialQuery, activeCatSlug]);
 
-  const [filters, setFilters] = useState<ProductFilters>(() => ({
-    ...INITIAL_FILTERS,
-    category: activeCatSlug,
-    search: initialQuery?.trim() || getUrlSearchQuery(),
-  }));
-  const [currentPage, setCurrentPage] = useState<number>(() => {
-    if (typeof window === 'undefined') return 1;
-    const raw = Number(new URLSearchParams(window.location.search).get('page') || '1');
-    return Number.isInteger(raw) && raw > 0 ? raw : 1;
-  });
+  const [filters, setFilters] = useState<ProductFilters>(resolvedInitialState.filters);
+  const [currentPage, setCurrentPage] = useState<number>(resolvedInitialState.page);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [catalogLoading, setCatalogLoading] = useState(true);
-  const [pagedProducts, setPagedProducts] = useState<PaginatedResult<Product>>({
-    items: [], total: 0, page: 1, pageSize: STOREFRONT_PAGE_SIZE, totalPages: 1,
-  });
+  const [catalogLoading, setCatalogLoading] = useState(!initialPagedProducts);
+  const [pagedProducts, setPagedProducts] = useState<PaginatedResult<Product>>(
+    initialPagedProducts || {
+      items: [],
+      total: 0,
+      page: resolvedInitialState.page,
+      pageSize: STOREFRONT_PAGE_SIZE,
+      totalPages: 1,
+    }
+  );
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const prevCatSlugRef = useRef<string>(activeCatSlug);
   const prevInitialQueryRef = useRef<string | undefined>(initialQuery);
+  const prevSearchRef = useRef<string>(resolvedInitialState.filters.search);
+  const lastFetchedKeyRef = useRef<string | null>(
+    initialPagedProducts
+      ? serializeStorefrontQueryKey(resolvedInitialState.filters, resolvedInitialState.page)
+      : null
+  );
 
   useEffect(() => {
-    setFilters((prev) => ({ ...prev, category: activeCatSlug }));
     if (prevCatSlugRef.current !== activeCatSlug) {
       prevCatSlugRef.current = activeCatSlug;
-      setCurrentPage(1);
+      if (initialFilters && initialPagedProducts) {
+        const nextFilters = { ...initialFilters, category: activeCatSlug };
+        const nextPage = initialPage && initialPage > 0 ? initialPage : 1;
+        setFilters(nextFilters);
+        setCurrentPage(nextPage);
+        setPagedProducts(initialPagedProducts);
+        setCatalogLoading(false);
+        prevSearchRef.current = nextFilters.search;
+        lastFetchedKeyRef.current = serializeStorefrontQueryKey(nextFilters, nextPage);
+      } else {
+        setFilters((prev) => ({ ...prev, category: activeCatSlug }));
+        setCurrentPage(1);
+      }
     }
-  }, [activeCatSlug]);
+  }, [activeCatSlug, initialFilters, initialPage, initialPagedProducts]);
 
   useEffect(() => {
     if (prevInitialQueryRef.current !== initialQuery) {
       prevInitialQueryRef.current = initialQuery;
-      setFilters((prev) => ({ ...prev, search: initialQuery?.trim() || '' }));
+      const nextSearch = initialQuery?.trim() || '';
+      setFilters((prev) => (prev.search === nextSearch ? prev : { ...prev, search: nextSearch }));
       setCurrentPage(1);
     }
   }, [initialQuery]);
 
   useEffect(() => {
     const onPopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const raw = Number(params.get('page') || '1');
-      const nextQ = params.get('q')?.trim() || '';
-      setCurrentPage(Number.isInteger(raw) && raw > 0 ? raw : 1);
-      setFilters((prev) => (prev.search === nextQ ? prev : { ...prev, search: nextQ }));
+      const parsed = parseStorefrontSearchParams(
+        new URLSearchParams(window.location.search),
+        activeCatSlug
+      );
+      setFilters(parsed.filters);
+      setCurrentPage(parsed.page);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
-  }, []);
+  }, [activeCatSlug]);
 
   const activeCategoryObj = useMemo(
     () => categories.find((c) => c.slug === activeCatSlug) || null,
     [categories, activeCatSlug]
   );
 
+  const syncUrlFromFilters = (nextFilters: ProductFilters, nextPage: number) => {
+    if (typeof window === 'undefined') return;
+    const qs = serializeStorefrontSearchParams(nextFilters, nextPage).toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  };
+
   useEffect(() => {
+    syncUrlFromFilters(filters, currentPage);
+
+    const nextKey = serializeStorefrontQueryKey(filters, currentPage);
+    if (lastFetchedKeyRef.current === nextKey) {
+      prevSearchRef.current = filters.search;
+      return;
+    }
+
+    const searchChanged = prevSearchRef.current !== filters.search;
+    prevSearchRef.current = filters.search;
+
     const controller = new AbortController();
     let active = true;
-    const delay = window.setTimeout(() => {
-      setCatalogLoading(true);
-      api.getProducts({ ...filters, page: currentPage, pageSize: STOREFRONT_PAGE_SIZE }, controller.signal)
-        .then((result) => {
-          if (!active) return;
-          setPagedProducts({
-            items: result.products,
-            total: result.total,
-            page: result.page,
-            pageSize: result.pageSize,
-            totalPages: result.totalPages,
+    const delay = window.setTimeout(
+      () => {
+        setCatalogLoading(true);
+        api
+          .getProducts(
+            { ...filters, page: currentPage, pageSize: STOREFRONT_PAGE_SIZE },
+            controller.signal
+          )
+          .then((result) => {
+            if (!active) return;
+            const resolvedPage = result.page || currentPage;
+            lastFetchedKeyRef.current = serializeStorefrontQueryKey(filters, resolvedPage);
+            setPagedProducts({
+              items: result.products,
+              total: result.total,
+              page: resolvedPage,
+              pageSize: result.pageSize,
+              totalPages: result.totalPages,
+            });
+            if (resolvedPage !== currentPage) {
+              setCurrentPage(resolvedPage);
+              syncUrlFromFilters(filters, resolvedPage);
+            }
+          })
+          .catch((error: unknown) => {
+            if (!active || controller.signal.aborted) return;
+            showToast(
+              error instanceof Error
+                ? error.message
+                : isEn
+                ? 'Could not load the product catalogue'
+                : 'بارگذاری فهرست محصولات ناموفق بود',
+              'error'
+            );
+          })
+          .finally(() => {
+            if (active) setCatalogLoading(false);
           });
-          if (result.page !== currentPage) setCurrentPage(result.page);
-        })
-        .catch((error: unknown) => {
-          if (!active || controller.signal.aborted) return;
-          showToast(
-            error instanceof Error ? error.message :
-              isEn ? 'Could not load the product catalogue' : 'بارگذاری فهرست محصولات ناموفق بود',
-            'error'
-          );
-        })
-        .finally(() => {
-          if (active) setCatalogLoading(false);
-        });
-    }, filters.search.trim() ? 220 : 0);
+      },
+      searchChanged && filters.search.trim() ? 220 : 0
+    );
 
     return () => {
       active = false;
@@ -136,33 +204,14 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
     };
   }, [filters, currentPage, showToast, isEn]);
 
-  const catalogStartIndex = pagedProducts.total === 0
-    ? 0
-    : (pagedProducts.page - 1) * pagedProducts.pageSize + 1;
+  const catalogStartIndex =
+    pagedProducts.total === 0 ? 0 : (pagedProducts.page - 1) * pagedProducts.pageSize + 1;
   const catalogEndIndex = Math.min(pagedProducts.total, pagedProducts.page * pagedProducts.pageSize);
-
-  const updateUrlPageParam = (page: number) => {
-    if (typeof window === 'undefined') return;
-    const url = new URL(window.location.href);
-    if (page <= 1) {
-      url.searchParams.delete('page');
-    } else {
-      url.searchParams.set('page', String(page));
-    }
-    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
-    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-      window.history.replaceState(null, '', nextUrl);
-    }
-  };
-
-  useEffect(() => {
-    updateUrlPageParam(pagedProducts.page);
-  }, [pagedProducts.page]);
 
   const handlePageChange = (nextPage: number) => {
     const clamped = Math.min(pagedProducts.totalPages, Math.max(1, nextPage));
     setCurrentPage(clamped);
-    updateUrlPageParam(clamped);
+    syncUrlFromFilters(filters, clamped);
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
@@ -193,24 +242,6 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
           ? `Compare and buy ${activeCatLabel} with live warehouse stock and official warranty.`
           : `مقایسه و خرید تخصصی ${activeCatLabel} با موجودی لحظه‌ای و گارانتی معتبر.`);
 
-  const seoJsonLd = useMemo(
-    () => ({
-      '@context': 'https://schema.org',
-      '@type': 'CollectionPage',
-      name: pageTitle,
-      description: pageDesc,
-      url:
-        typeof window !== 'undefined'
-          ? `${window.location.origin}${
-              activeCatSlug === 'all'
-                ? '/shop'
-                : routeToPath({ view: 'category', categorySlug: activeCatSlug })
-            }`
-          : '',
-    }),
-    [pageTitle, pageDesc, activeCatSlug]
-  );
-
   const toggleBrand = (brand: string) => {
     updateFilters((prev) => ({
       ...prev,
@@ -237,7 +268,7 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
   };
 
   const resetFilters = () => {
-    setFilters({ ...INITIAL_FILTERS });
+    setFilters({ ...DEFAULT_STOREFRONT_FILTERS, category: activeCatSlug });
     setCurrentPage(1);
     if (activeCatSlug !== 'all') {
       navigate({ view: 'store' });
@@ -527,7 +558,6 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
             ? '/shop'
             : routeToPath({ view: 'category', categorySlug: activeCatSlug })
         }
-        jsonLd={seoJsonLd}
       />
 
       {/* Semantic Breadcrumb & Category/Shop Header */}
@@ -688,8 +718,8 @@ export const StorefrontView: React.FC<{ categorySlug?: string; initialQuery?: st
                   data-testid="product-grid"
                   className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
                 >
-                  {pagedProducts.items.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                  {pagedProducts.items.map((product, idx) => (
+                    <ProductCard key={product.id} product={product} priority={idx < 2} />
                   ))}
                 </div>
 

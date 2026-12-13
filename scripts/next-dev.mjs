@@ -1,19 +1,5 @@
 import { spawn } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
-
-const srcImgDir = path.resolve(process.cwd(), 'src', 'assets', 'images');
-const pubImgDir = path.resolve(process.cwd(), 'public', 'assets', 'images');
-if (fs.existsSync(srcImgDir)) {
-  fs.mkdirSync(pubImgDir, { recursive: true });
-  for (const file of fs.readdirSync(srcImgDir)) {
-    const srcFile = path.join(srcImgDir, file);
-    const dstFile = path.join(pubImgDir, file);
-    if (fs.statSync(srcFile).isFile() && !fs.existsSync(dstFile)) {
-      fs.copyFileSync(srcFile, dstFile);
-    }
-  }
-}
 
 const args = process.argv.slice(2);
 let port = process.env.PORT || '3000';

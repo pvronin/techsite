@@ -12,35 +12,53 @@ import { routeToPath } from '../shared/routing';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCard } from './ProductCard';
 import { SeoHead } from './SeoHead';
+import type { FlashCampaign } from '../shared/types';
 
-export const DealsView: React.FC = () => {
+interface DealsViewProps {
+  initialCampaigns?: FlashCampaign[];
+  initialCampaignProducts?: Product[];
+  initialDiscountedProducts?: Product[];
+}
+
+export const DealsView: React.FC<DealsViewProps> = ({
+  initialCampaigns,
+  initialCampaignProducts,
+  initialDiscountedProducts,
+}) => {
   const { campaigns } = useCatalogStore();
   const { settings, locale, t, navigate } = useUiStore();
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
+  const activeSourceCampaigns = campaigns.length > 0 ? campaigns : initialCampaigns || [];
 
   const liveCampaigns = useMemo(() => {
     const now = Date.now();
-    return campaigns.filter((c) => {
+    return activeSourceCampaigns.filter((c) => {
       if (!c.isActive) return false;
       const startOk = new Date(c.startsAt).getTime() <= now;
       const endOk = !formatCountdownParts(c.endsAt, now).expired;
       return startOk && endOk;
     });
-  }, [campaigns]);
+  }, [activeSourceCampaigns]);
 
   const campaignProductIds = useMemo(
     () => Array.from(new Set(liveCampaigns.flatMap((campaign) => campaign.items.map((item) => item.productId)))),
     [liveCampaigns]
   );
-  const campaignProducts = useProductsByIds(campaignProductIds);
+  const campaignProducts = useProductsByIds(campaignProductIds, initialCampaignProducts);
   const productMap = useMemo(
     () => new Map<number, Product>(campaignProducts.map((product) => [product.id, product])),
     [campaignProducts]
   );
 
-  const [discountedProducts, setDiscountedProducts] = useState<Product[]>([]);
+  const [discountedProducts, setDiscountedProducts] = useState<Product[]>(
+    initialDiscountedProducts ?? []
+  );
   useEffect(() => {
+    if (initialDiscountedProducts !== undefined) {
+      setDiscountedProducts(initialDiscountedProducts);
+      return;
+    }
     let active = true;
     api
       .getProducts({ discountedOnly: true, page: 1, pageSize: 48, sort: 'price_asc' })
@@ -53,7 +71,7 @@ export const DealsView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialDiscountedProducts]);
 
   const campaignProductIdSet = useMemo(() => new Set(campaignProductIds), [campaignProductIds]);
   const otherDiscountedProducts = useMemo(
@@ -127,7 +145,7 @@ export const DealsView: React.FC = () => {
         </section>
       ) : (
         <div className="space-y-10">
-          {liveCampaigns.map((campaign) => {
+          {liveCampaigns.map((campaign, campIdx) => {
             const campaignProducts = campaign.items
               .map((item) => {
                 const prod = productMap.get(item.productId);
@@ -168,8 +186,12 @@ export const DealsView: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-                  {campaignProducts.map((product) => (
-                    <ProductCard key={`${campaign.id}-${product.id}`} product={product} />
+                  {campaignProducts.map((product, idx) => (
+                    <ProductCard
+                      key={`${campaign.id}-${product.id}`}
+                      product={product}
+                      priority={campIdx === 0 && idx < 2}
+                    />
                   ))}
                 </div>
               </section>
@@ -194,8 +216,12 @@ export const DealsView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-            {otherDiscountedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {otherDiscountedProducts.map((product, idx) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                priority={liveCampaigns.length === 0 && idx < 2}
+              />
             ))}
           </div>
         </section>

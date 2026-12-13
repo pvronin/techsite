@@ -531,7 +531,7 @@ test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders w
     kicker: 'تست',
     ctaLabel: 'مشاهده',
     ctaPath: '/deals',
-    imageUrl: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
+    imageUrl: '/assets/images/hero_campaign_laptops_1796999443819.jpg',
     sortOrder: -1,
     isActive: true,
   });

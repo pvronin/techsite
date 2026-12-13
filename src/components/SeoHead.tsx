@@ -52,8 +52,10 @@ export const SeoHead: React.FC<SeoHeadProps> = ({
     canonicalEl.setAttribute('href', canonicalUrl);
 
     const scriptId = 'avatech-client-jsonld';
+    const hasSsrJsonLd = Boolean(document.getElementById('avatech-ssr-jsonld'));
     let scriptEl = document.getElementById(scriptId) as HTMLScriptElement | null;
-    if (jsonLd) {
+
+    if (jsonLd && !hasSsrJsonLd) {
       if (!scriptEl) {
         scriptEl = document.createElement('script');
         scriptEl.id = scriptId;

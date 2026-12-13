@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import Image from 'next/image';
 import { ArrowLeftRight, CheckCircle2, ShoppingBag, Trash2, Trophy } from 'lucide-react';
 import { useCartStore, useCatalogStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
 import { useProductsByIds } from '../hooks/useProductsByIds';
@@ -26,20 +27,22 @@ const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> 
   { key: 'warranty', fa: 'گارانتی', en: 'Warranty' },
 ];
 
-export const CompareView: React.FC = () => {
+export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
+  initialProducts = [],
+}) => {
   const { products } = useCatalogStore();
   const { categories } = useTaxonomyStore();
   const { compareIds, setCompareSlot, clearCompare, addToCart } = useCartStore();
   const { navigate, settings, locale, t } = useUiStore();
 
-  const selectedProducts = useProductsByIds(compareIds);
+  const selectedProducts = useProductsByIds(compareIds, initialProducts);
   const activeProducts = useMemo(() => {
     const productsById = new Map<number, Product>();
-    for (const product of [...products, ...selectedProducts]) {
+    for (const product of [...initialProducts, ...products, ...selectedProducts]) {
       if (product.isActive) productsById.set(product.id, product);
     }
     return Array.from(productsById.values());
-  }, [products, selectedProducts]);
+  }, [initialProducts, products, selectedProducts]);
 
   const leftProduct = useMemo(
     () => activeProducts.find((p) => p.id === compareIds[0]) || activeProducts[0] || null,
@@ -187,23 +190,29 @@ export const CompareView: React.FC = () => {
 
                         {prod && (
                           <div className="space-y-3 font-normal">
-                            <a
-                              href={routeToPath({ view: 'product', slugOrId: prod.slug })}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                navigate({ view: 'product', slugOrId: prod.slug });
-                              }}
-                              className="block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
-                            >
-                              <img
-                                src={prod.images[0] || prod.imageUrl}
-                                alt={prod.title}
-                                loading="lazy"
-                                decoding="async"
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                              />
-                            </a>
+                            {(() => {
+                              const thumb = prod.images[0] || prod.imageUrl;
+                              return (
+                                <a
+                                  href={routeToPath({ view: 'product', slugOrId: prod.slug })}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    navigate({ view: 'product', slugOrId: prod.slug });
+                                  }}
+                                  className="relative block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
+                                >
+                                  <Image
+                                    src={thumb}
+                                    alt={prod.title}
+                                    fill
+                                    sizes="(max-width: 768px) 100vw, 40vw"
+                                    priority={idx < 2}
+                                    unoptimized={!thumb.startsWith('/assets/images/')}
+                                    className="object-cover"
+                                  />
+                                </a>
+                              );
+                            })()}
                             <div>
                               <div className="text-xs text-slate-500">
                                 {getCategoryLabel(prod.category, categories, locale)} · {prod.brand}

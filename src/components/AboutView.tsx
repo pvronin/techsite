@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { ArrowLeft, CheckCircle2, Cpu, ShieldCheck, Truck, Warehouse } from 'lucide-react';
 import { useUiStore } from '../context/StoreContext';
 import { routeToPath } from '../shared/routing';
@@ -55,12 +56,13 @@ export const AboutView: React.FC = () => {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
-          <img
-            src="/src/assets/images/hero_tech_studio_1796758617619.jpg"
+        <div className="relative lg:col-span-5 rounded-xl overflow-hidden border border-slate-200 aspect-[4/3] bg-slate-100">
+          <Image
+            src="/assets/images/hero_tech_studio_1796758617619.jpg"
             alt={`فضای استودیویی ${siteName}`}
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
+            fill
+            sizes="(max-width: 1024px) 100vw, 40vw"
+            className="object-cover"
           />
         </div>
       </section>

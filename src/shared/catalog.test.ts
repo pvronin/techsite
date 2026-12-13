@@ -34,7 +34,7 @@ const sampleProducts: Product[] = [
     stock: 6,
     lowStockThreshold: 5,
     warehouseLocation: 'A-01',
-    imageUrl: '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+    imageUrl: '/assets/images/product_laptop_pro_1796758619144.jpg',
     images: [
       '/src/assets/images/product_laptop_pro_1796758619144.jpg',
       '/src/assets/images/hero_tech_studio_1796758617619.jpg',
