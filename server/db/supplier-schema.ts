@@ -68,6 +68,9 @@ export function initializeSupplierSchema(db: DatabaseSync): void {
       ON supplier_products(supplier_id, status, last_seen_at DESC);
     CREATE INDEX IF NOT EXISTS idx_supplier_products_product
       ON supplier_products(product_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_supplier_products_single_linked_product
+      ON supplier_products(product_id)
+      WHERE status = 'linked' AND product_id IS NOT NULL;
     CREATE INDEX IF NOT EXISTS idx_supplier_runs_supplier
       ON supplier_sync_runs(supplier_id, started_at DESC);
     CREATE INDEX IF NOT EXISTS idx_suppliers_due
