@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { getServerContext } from '../../../../server/db/bootstrap';
+import {
+  getPublicBootstrapData,
+  getStorefrontRouteData,
+} from '../../../../server/services/storefront-data';
 import { StorefrontView } from '../../../components/StorefrontView';
-
-export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
   params,
@@ -13,10 +14,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const { taxonomyRepo, settingsRepo } = getServerContext();
-  const settings = settingsRepo.getSettings();
+  const { categories, settings } = getPublicBootstrapData();
   const siteName = settings.storeName || 'آواتک';
-  const cat = taxonomyRepo.listCategories(false).find((c) => c.slug === decodedSlug);
+  const cat = categories.find((c) => c.slug === decodedSlug);
 
   if (!cat) {
     return { title: `۴۰۴ — دسته‌بندی یافت نشد | ${siteName}` };
@@ -38,16 +38,48 @@ export async function generateMetadata({
 
 export default async function CategoryPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const decodedSlug = decodeURIComponent(slug);
-  const { taxonomyRepo } = getServerContext();
-  const cat = taxonomyRepo.listCategories(false).find((c) => c.slug === decodedSlug);
+  const { categories, settings } = getPublicBootstrapData();
+  const cat = categories.find((c) => c.slug === decodedSlug);
   if (!cat) {
     notFound();
   }
 
-  return <StorefrontView categorySlug={decodedSlug} />;
+  const siteName = settings.storeName || 'آواتک';
+  const pageName = `خرید ${cat.name} با گارانتی رسمی | ${siteName}`;
+  const description =
+    cat.description || `مشاهده و مقایسه جدیدترین مدل‌های ${cat.name} در فروشگاه ${siteName}.`;
+
+  const routeData = getStorefrontRouteData({
+    categorySlug: decodedSlug,
+    searchParams: sp,
+    pageName,
+    description,
+    routePath: `/category/${encodeURIComponent(decodedSlug)}`,
+  });
+
+  return (
+    <>
+      <script
+        id="avatech-ssr-jsonld"
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(routeData.collectionJsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <StorefrontView
+        categorySlug={decodedSlug}
+        initialQuery={routeData.filters.search || undefined}
+        initialFilters={routeData.filters}
+        initialPage={routeData.initialPagedProducts.page}
+        initialPagedProducts={routeData.initialPagedProducts}
+      />
+    </>
+  );
 }

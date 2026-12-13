@@ -18,10 +18,11 @@ import {
   validateUsername,
 } from '../../src/shared/validators';
 import { SlidingWindowRateLimiter, getClientIp } from '../middleware/rate-limit.middleware';
-
-const loginAccountLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 8);
-const loginIpLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 25);
-const registerIpLimiter = new SlidingWindowRateLimiter(15 * 60 * 1000, 12);
+import {
+  loginWithCredentials,
+  registerIpLimiter,
+  registerNewCustomer,
+} from '../services/auth-service';
 
 function isLocalBootstrapRequest(req: Request): boolean {
   const remoteAddress = (req.socket.remoteAddress || '').toLowerCase();
@@ -354,138 +355,29 @@ export function createAuthRouter(
   });
 
   router.post('/register', (req, res) => {
-    const regIp = getClientIp(req);
-    const regLimit = registerIpLimiter.record(`register:${regIp}`);
-    if (!regLimit.allowed) {
-      res.setHeader('Retry-After', String(regLimit.retryAfterSeconds));
-      res.status(429).json({
-        error: 'تعداد درخواست‌های ثبت‌نام بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
-      });
-      return;
+    const result = registerNewCustomer({ body: req.body, clientIp: getClientIp(req) });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
     }
-
-    const settings = settingsRepo.getSettings();
-    if (!settings.allowRegistration) {
-      res.status(403).json({ error: 'ثبت‌نام کاربر جدید موقتاً غیرفعال شده است' });
-      return;
+    if (result.sessionToken) {
+      setSessionCookie(res, result.sessionToken);
     }
-
-    const { username, email, fullName, phone, nationalCode, password, confirmPassword } = req.body || {};
-    const usernameCheck = validateUsername(username);
-    if (!usernameCheck.valid) {
-      res.status(400).json({ error: usernameCheck.error });
-      return;
-    }
-
-    const emailCheck = validateEmail(email);
-    if (!emailCheck.valid) {
-      res.status(400).json({ error: emailCheck.error });
-      return;
-    }
-
-    const cleanFullName = typeof fullName === 'string' ? fullName.trim() : '';
-    if (cleanFullName.length < 2) {
-      res.status(400).json({ error: 'لطفاً نام و نام خانوادگی خود را وارد کنید' });
-      return;
-    }
-
-    const phoneCheck = validatePhone(typeof phone === 'string' ? phone : '');
-    if (!phoneCheck.valid) {
-      res.status(400).json({ error: phoneCheck.error });
-      return;
-    }
-
-    const ncCheck = validateNationalCode(typeof nationalCode === 'string' ? nationalCode : '');
-    if (!ncCheck.valid) {
-      res.status(400).json({ error: ncCheck.error });
-      return;
-    }
-
-    const pwCheck = validatePasswordStrength(password);
-    if (!pwCheck.valid) {
-      res.status(400).json({ error: pwCheck.errors[0], passwordErrors: pwCheck.errors });
-      return;
-    }
-
-    if (typeof confirmPassword === 'string' && password !== confirmPassword) {
-      res.status(400).json({ error: 'رمز عبور و تکرار آن یکسان نیستند' });
-      return;
-    }
-
-    if (userRepo.findByIdentifier(username)) {
-      res.status(409).json({ error: 'این نام کاربری قبلاً ثبت شده است' });
-      return;
-    }
-    if (userRepo.findByIdentifier(email)) {
-      res.status(409).json({ error: 'این ایمیل قبلاً ثبت شده است' });
-      return;
-    }
-    if (userRepo.findByPhone(phoneCheck.normalized)) {
-      res.status(409).json({ error: 'این شماره موبایل قبلاً ثبت شده است' });
-      return;
-    }
-    if (ncCheck.normalized && userRepo.findByNationalCode(ncCheck.normalized)) {
-      res.status(409).json({ error: 'این کد ملی قبلاً ثبت شده است' });
-      return;
-    }
-
-    const passwordHash = hashPassword(password);
-    const user = userRepo.create({
-      username,
-      email,
-      fullName: cleanFullName,
-      phone: phoneCheck.normalized,
-      nationalCode: ncCheck.normalized,
-      passwordHash,
-      role: 'customer',
-    });
-
-    const token = signSessionToken(user.id, user.role);
-    setSessionCookie(res, token);
-    res.status(201).json({ user });
+    res.status(result.status).json(result.body);
   });
 
   router.post('/login', (req, res) => {
-    const { identifier, password } = req.body || {};
-    if (typeof identifier !== 'string' || !identifier.trim() || typeof password !== 'string' || !password) {
-      res.status(400).json({ error: 'نام کاربری، ایمیل یا شماره موبایل و رمز عبور الزامی است' });
-      return;
+    const result = loginWithCredentials({ body: req.body, clientIp: getClientIp(req) });
+    if (result.headers) {
+      for (const [k, v] of Object.entries(result.headers)) {
+        res.setHeader(k, v);
+      }
     }
-
-    const clientIp = getClientIp(req);
-    const normalizedId = identifier.trim().toLowerCase();
-    const ipKey = `login-ip:${clientIp}`;
-    const accountKey = `login-acct:${clientIp}:${normalizedId}`;
-
-    const ipStatus = loginIpLimiter.check(ipKey);
-    const acctStatus = loginAccountLimiter.check(accountKey);
-    if (!ipStatus.allowed || !acctStatus.allowed) {
-      const retryAfter = Math.max(ipStatus.retryAfterSeconds, acctStatus.retryAfterSeconds, 60);
-      res.setHeader('Retry-After', String(retryAfter));
-      res.status(429).json({
-        error: 'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند دقیقه دیگر دوباره تلاش کنید.',
-      });
-      return;
+    if (result.sessionToken) {
+      setSessionCookie(res, result.sessionToken);
     }
-
-    const userRecord = userRepo.findByIdentifier(identifier);
-    if (!userRecord || !verifyPassword(password, userRecord.passwordHash)) {
-      loginIpLimiter.record(ipKey);
-      loginAccountLimiter.record(accountKey);
-      res.status(401).json({ error: 'نام کاربری/ایمیل/شماره موبایل یا رمز عبور اشتباه است' });
-      return;
-    }
-
-    if (!userRecord.isActive) {
-      res.status(403).json({ error: 'حساب کاربری شما غیرفعال شده است. با پشتیبانی تماس بگیرید' });
-      return;
-    }
-
-    loginAccountLimiter.reset(accountKey);
-    const publicUser = toPublicUser(userRecord);
-    const token = signSessionToken(publicUser.id, publicUser.role);
-    setSessionCookie(res, token);
-    res.json({ user: publicUser });
+    res.status(result.status).json(result.body);
   });
 
   router.post('/logout', (_req, res) => {

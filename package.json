@@ -8,8 +8,10 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "build": "next build",
     "clean": "node scripts/clean.mjs",
-    "lint": "tsc --noEmit",
+    "lint": "eslint src server",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
     "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts server/services/storefront-data.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts src/shared/storefront-query.test.ts"
   },
   "dependencies": {
@@ -30,6 +32,9 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.1",
+    "prettier": "^3.10.2",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

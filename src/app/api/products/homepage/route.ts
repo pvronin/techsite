@@ -1,8 +1,9 @@
-import { handleApiRequest } from '../../../../../server/next/api-handler';
+import { NextResponse } from 'next/server';
+import { getHomepageData } from '../../../../../server/services/storefront-data';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET(request: Request) {
-  return handleApiRequest(request);
+export async function GET() {
+  return NextResponse.json(getHomepageData());
 }

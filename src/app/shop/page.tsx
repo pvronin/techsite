@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
 import React from 'react';
-import { getRequestOrigin } from '../../../server/next/origin';
-import { getCatalogListingData, getPublicBootstrapData } from '../../../server/services/storefront-data';
-import { STOREFRONT_PAGE_SIZE } from '../../shared/catalog';
-import { parseStorefrontSearchParams } from '../../shared/storefront-query';
+import {
+  getPublicBootstrapData,
+  getStorefrontRouteData,
+} from '../../../server/services/storefront-data';
 import { StorefrontView } from '../../components/StorefrontView';
-
-export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = getPublicBootstrapData();
@@ -30,35 +28,20 @@ export default async function ShopPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const [sp, origin] = await Promise.all([searchParams, getRequestOrigin()]);
+  const sp = await searchParams;
   const { settings } = getPublicBootstrapData();
   const siteName = settings.storeName || 'آواتک';
-  const { filters, page } = parseStorefrontSearchParams(sp, 'all');
+  const pageName = `فروشگاه و کاتالوگ محصولات | ${siteName}`;
+  const description =
+    'مشاهده، جستجو و فیلتر تخصصی لپ‌تاپ، موبایل و لوازم جانبی بر اساس برند، رم، حافظه، تخفیف، امتیاز و قیمت.';
 
-  const initialPagedProducts = getCatalogListingData({
-    search: filters.search,
-    category: 'all',
-    brands: filters.brands,
-    minPrice: filters.minPrice,
-    maxPrice: filters.maxPrice,
-    inStockOnly: filters.inStockOnly,
-    discountedOnly: filters.discountedOnly,
-    minRating: filters.minRating,
-    rams: filters.rams,
-    storages: filters.storages,
-    sort: filters.sort,
-    page,
-    pageSize: STOREFRONT_PAGE_SIZE,
+  const routeData = getStorefrontRouteData({
+    categorySlug: 'all',
+    searchParams: sp,
+    pageName,
+    description,
+    routePath: '/shop',
   });
-
-  const collectionJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: `فروشگاه و کاتالوگ محصولات | ${siteName}`,
-    description:
-      'مشاهده، جستجو و فیلتر تخصصی لپ‌تاپ، موبایل و لوازم جانبی بر اساس برند، رم، حافظه، تخفیف، امتیاز و قیمت.',
-    url: `${origin}/shop`,
-  };
 
   return (
     <>
@@ -66,14 +49,14 @@ export default async function ShopPage({
         id="avatech-ssr-jsonld"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(collectionJsonLd).replace(/</g, '\\u003c'),
+          __html: JSON.stringify(routeData.collectionJsonLd).replace(/</g, '\\u003c'),
         }}
       />
       <StorefrontView
-        initialQuery={filters.search || undefined}
-        initialFilters={filters}
-        initialPage={initialPagedProducts.page}
-        initialPagedProducts={initialPagedProducts}
+        initialQuery={routeData.filters.search || undefined}
+        initialFilters={routeData.filters}
+        initialPage={routeData.initialPagedProducts.page}
+        initialPagedProducts={routeData.initialPagedProducts}
       />
     </>
   );

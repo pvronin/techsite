@@ -2,6 +2,8 @@ import React from 'react';
 import { ProtectedView } from '../../components/ProtectedView';
 import { BookmarksView } from '../../components/BookmarksView';
 
+export const dynamic = 'force-dynamic';
+
 export default function BookmarksPage() {
   return (
     <ProtectedView

@@ -92,19 +92,25 @@ export const HomeView: React.FC<{
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
 
+  const [nowMs, setNowMs] = useState<number>(0);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const liveCampaign = useMemo(() => {
-    const now = Date.now();
     return (
       campaigns.find((c) => {
-        if (!c.isActive) return false;
+        if (!c.isActive || c.items.length === 0) return false;
+        if (!nowMs) return true;
         return (
-          new Date(c.startsAt).getTime() <= now &&
-          !formatCountdownParts(c.endsAt, now).expired &&
-          c.items.length > 0
+          new Date(c.startsAt).getTime() <= nowMs &&
+          !formatCountdownParts(c.endsAt, nowMs).expired
         );
       }) || null
     );
-  }, [campaigns]);
+  }, [campaigns, nowMs]);
 
   const campaignProductIds = useMemo(
     () => Array.from(new Set(liveCampaign?.items.map((item) => item.productId) || [])),
@@ -131,10 +137,22 @@ export const HomeView: React.FC<{
       .filter((product): product is NonNullable<typeof product> => Boolean(product));
   }, [liveCampaign, fetchedCampaignProducts]);
 
-  const featuredOrDiscounted = homepageProducts?.featuredOrDiscounted || [];
-  const laptopProducts = homepageProducts?.laptopProducts || [];
-  const mobileProducts = homepageProducts?.mobileProducts || [];
-  const accessoryProducts = homepageProducts?.accessoryProducts || [];
+  const featuredOrDiscounted = useMemo(
+    () => homepageProducts?.featuredOrDiscounted || [],
+    [homepageProducts]
+  );
+  const laptopProducts = useMemo(
+    () => homepageProducts?.laptopProducts || [],
+    [homepageProducts]
+  );
+  const mobileProducts = useMemo(
+    () => homepageProducts?.mobileProducts || [],
+    [homepageProducts]
+  );
+  const accessoryProducts = useMemo(
+    () => homepageProducts?.accessoryProducts || [],
+    [homepageProducts]
+  );
 
   // Full-width top editorial campaign banners driven dynamically by admin-managed banners + live campaign countdown
   const heroSlides = useMemo<FullWidthHeroSlide[]>(() => {

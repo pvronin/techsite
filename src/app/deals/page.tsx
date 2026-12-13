@@ -3,7 +3,7 @@ import React from 'react';
 import { getDealsPageData, getPublicBootstrapData } from '../../../server/services/storefront-data';
 import { DealsView } from '../../components/DealsView';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 30;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = getPublicBootstrapData();

@@ -1,11 +1,17 @@
 import type { Metadata } from 'next';
 import React from 'react';
 import { notFound } from 'next/navigation';
-import { getServerContext } from '../../../../server/db/bootstrap';
+import { getPublicOrigin } from '../../../../server/config/env';
+import {
+  getProductDetailData,
+  getPublicBootstrapData,
+} from '../../../../server/services/storefront-data';
 import { getEffectivePrice } from '../../../shared/catalog';
+import { getCategoryLabel } from '../../../shared/i18n';
+import { routeToPath } from '../../../shared/routing';
 import { ProductDetailView } from '../../../components/ProductDetailView';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -14,15 +20,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const { productRepo, settingsRepo } = getServerContext();
-  const settings = settingsRepo.getSettings();
+  const { settings } = getPublicBootstrapData();
   const siteName = settings.storeName || 'آواتک';
-  const product = productRepo.findBySlugOrId(decodedSlug);
+  const detail = getProductDetailData(decodedSlug);
 
-  if (!product || !product.isActive) {
+  if (!detail) {
     return { title: `۴۰۴ — کالا یافت نشد | ${siteName}` };
   }
 
+  const { product } = detail;
   const title = `${product.title} | ${siteName}`;
   const description = product.subtitle || product.description.slice(0, 155);
   const firstImg = product.images[0] || product.imageUrl;
@@ -45,45 +51,78 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
   const decodedSlug = decodeURIComponent(slug);
-  const { productRepo } = getServerContext();
-  const product = productRepo.findBySlugOrId(decodedSlug);
+  const detail = getProductDetailData(decodedSlug);
 
-  if (!product || !product.isActive) {
+  if (!detail) {
     notFound();
   }
 
+  const { product, reviews } = detail;
+  const { categories, settings } = getPublicBootstrapData();
+  const defaultLocale = settings.defaultLocale || 'fa';
+  const origin = getPublicOrigin();
   const effectivePrice = getEffectivePrice(product);
+  const gallery = product.images.length > 0 ? product.images : [product.imageUrl];
+  const productUrl = `${origin}${routeToPath({ view: 'product', slugOrId: product.slug })}`;
+  const categoryLabel = getCategoryLabel(product.category, categories, defaultLocale);
 
-  const productJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.title,
-    description: product.description,
-    sku: product.sku,
-    image: product.images.length > 0 ? product.images : [product.imageUrl],
-    brand: {
-      '@type': 'Brand',
-      name: product.brand,
+  const structuredData = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.title,
+      description: product.description,
+      sku: product.sku,
+      image: gallery.map((img) => (img.startsWith('http') ? img : `${origin}${img}`)),
+      brand: {
+        '@type': 'Brand',
+        name: product.brand,
+      },
+      offers: {
+        '@type': 'Offer',
+        url: productUrl,
+        priceCurrency: 'IRR',
+        price: effectivePrice * 10,
+        availability:
+          product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      },
+      ...(product.reviewCount > 0
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: product.ratingAvg,
+              reviewCount: product.reviewCount,
+              bestRating: 5,
+              worstRating: 0,
+            },
+          }
+        : {}),
     },
-    offers: {
-      '@type': 'Offer',
-      priceCurrency: 'IRR',
-      price: effectivePrice * 10,
-      availability:
-        product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    {
+      '@context': 'https://schema.org',
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: defaultLocale === 'en' ? 'Home' : 'صفحه اصلی',
+          item: `${origin}/`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: categoryLabel,
+          item: `${origin}${routeToPath({ view: 'category', categorySlug: product.category })}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: product.title,
+          item: productUrl,
+        },
+      ],
     },
-    ...(product.reviewCount > 0
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: product.ratingAvg,
-            reviewCount: product.reviewCount,
-            bestRating: 5,
-            worstRating: 0,
-          },
-        }
-      : {}),
-  };
+  ];
 
   return (
     <>
@@ -91,10 +130,15 @@ export default async function ProductPage({
         id="avatech-ssr-jsonld"
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c'),
+          __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
         }}
       />
-      <ProductDetailView slugOrId={decodedSlug} />
+      <ProductDetailView
+        key={decodedSlug}
+        slugOrId={decodedSlug}
+        initialProduct={product}
+        initialReviews={reviews}
+      />
     </>
   );
 }

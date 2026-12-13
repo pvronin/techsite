@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import React from 'react';
-import { getServerContext } from '../../server/db/bootstrap';
-import { getRequestOrigin } from '../../server/next/origin';
-import { getHomepageData, getPublicBootstrapData } from '../../server/services/storefront-data';
-import { formatCountdownParts } from '../shared/catalog';
+import { getPublicOrigin } from '../../server/config/env';
+import {
+  getHomepageData,
+  getLiveHomepageCampaignProducts,
+  getPublicBootstrapData,
+} from '../../server/services/storefront-data';
 import { HomeView } from '../components/HomeView';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = getPublicBootstrapData();
@@ -26,30 +28,11 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function HomePage() {
-  const [{ settings, campaigns }, homepageData, origin] = await Promise.all([
-    Promise.resolve(getPublicBootstrapData()),
-    Promise.resolve(getHomepageData()),
-    getRequestOrigin(),
-  ]);
-
-  const now = Date.now();
-  const liveCampaign =
-    campaigns.find(
-      (c) =>
-        c.isActive &&
-        new Date(c.startsAt).getTime() <= now &&
-        !formatCountdownParts(c.endsAt, now).expired &&
-        c.items.length > 0
-    ) || null;
-
-  const campaignIds = Array.from(
-    new Set(liveCampaign?.items.map((item) => item.productId) || [])
-  );
-  const initialCampaignProducts =
-    campaignIds.length > 0
-      ? getServerContext().productRepo.findManyByIds(campaignIds, false)
-      : [];
+export default function HomePage() {
+  const { settings, campaigns } = getPublicBootstrapData();
+  const homepageData = getHomepageData();
+  const initialCampaignProducts = getLiveHomepageCampaignProducts(campaigns);
+  const origin = getPublicOrigin();
 
   const siteJsonLd = {
     '@context': 'https://schema.org',

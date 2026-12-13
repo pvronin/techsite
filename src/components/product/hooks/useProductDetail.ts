@@ -37,7 +37,8 @@ export function useProductDetail({
   const [cons, setCons] = useState<string[]>([]);
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const hydratedSlugRef = useRef<string | null>(initialProduct ? slugOrId : null);
+  const lastHydratedSlugRef = useRef<string | null>(initialProduct ? slugOrId : null);
+  const lastFetchedUserIdRef = useRef<number | null>(null);
 
   const applyMyReviewState = useCallback((mine: Review | null) => {
     setMyReview(mine);
@@ -84,15 +85,20 @@ export function useProductDetail({
   );
 
   useEffect(() => {
-    if (hydratedSlugRef.current === slugOrId && initialProduct) {
-      hydratedSlugRef.current = null;
-      if (user) {
+    const currentUserId = user?.id ?? null;
+    if (lastHydratedSlugRef.current === slugOrId && initialProduct) {
+      if (currentUserId !== null && lastFetchedUserIdRef.current !== currentUserId) {
+        lastFetchedUserIdRef.current = currentUserId;
         void loadDetail(true);
+      } else if (currentUserId === null) {
+        lastFetchedUserIdRef.current = null;
       }
       return;
     }
+    lastHydratedSlugRef.current = slugOrId;
+    lastFetchedUserIdRef.current = currentUserId;
     void loadDetail(false);
-  }, [slugOrId, initialProduct, user, loadDetail]);
+  }, [slugOrId, initialProduct, user?.id, loadDetail]);
 
   const galleryImages = useMemo(() => {
     if (!product) return [];

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerContext } from '../db/bootstrap';
 import { invalidateStoreCache } from '../utils/cache';
+import { revalidateStorefrontCache } from '../utils/revalidate';
 import { createAuthMiddleware, csrfOriginGuard } from '../middleware/auth.middleware';
 import { createAdminRouter } from '../controllers/admin.controller';
 import { createAlertsRouter } from '../controllers/alerts.controller';
@@ -304,6 +305,7 @@ export async function handleApiRequest(request: globalThis.Request): Promise<Nex
       if (handled || res.sent) {
         if (shouldInvalidateCacheForMutation(pathname, method, res.statusCode)) {
           invalidateStoreCache();
+          revalidateStorefrontCache();
         }
         return buildResponse(res);
       }

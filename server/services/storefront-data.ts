@@ -1,5 +1,8 @@
+import { getPublicOrigin } from '../config/env';
 import { getServerContext } from '../db/bootstrap';
 import { getCachedValue } from '../utils/cache';
+import { STOREFRONT_PAGE_SIZE, formatCountdownParts } from '../../src/shared/catalog';
+import { parseStorefrontSearchParams } from '../../src/shared/storefront-query';
 import type {
   BrandItem,
   CategoryItem,
@@ -7,6 +10,7 @@ import type {
   HeroBanner,
   PaginatedResult,
   Product,
+  ProductFilters,
   Review,
   SpecOption,
   StoreSettings,
@@ -39,6 +43,12 @@ export interface DealsPageData {
   campaigns: FlashCampaign[];
   campaignProducts: Product[];
   discountedProducts: Product[];
+}
+
+export interface StorefrontRouteData {
+  filters: ProductFilters;
+  initialPagedProducts: PaginatedResult<Product>;
+  collectionJsonLd: Record<string, unknown>;
 }
 
 export function getPublicBootstrapData(): StoreBootstrapData {
@@ -139,9 +149,66 @@ export function getHomepageData(): HomepageData {
   });
 }
 
+export function getLiveHomepageCampaignProducts(
+  campaigns: FlashCampaign[],
+  now = Date.now()
+): Product[] {
+  const liveCampaign =
+    campaigns.find(
+      (c) =>
+        c.isActive &&
+        new Date(c.startsAt).getTime() <= now &&
+        !formatCountdownParts(c.endsAt, now).expired &&
+        c.items.length > 0
+    ) || null;
+
+  if (!liveCampaign) return [];
+  const campaignIds = Array.from(new Set(liveCampaign.items.map((item) => item.productId)));
+  if (campaignIds.length === 0) return [];
+  return getServerContext().productRepo.findManyByIds(campaignIds, false);
+}
+
 export function getCatalogListingData(query: StorefrontProductsQuery): PaginatedResult<Product> {
   const { productRepo } = getServerContext();
   return productRepo.listPaginatedForStorefront(query);
+}
+
+export function getStorefrontRouteData(options: {
+  categorySlug: string;
+  searchParams: Record<string, string | string[] | undefined>;
+  pageName: string;
+  description: string;
+  routePath: string;
+}): StorefrontRouteData {
+  const { filters, page } = parseStorefrontSearchParams(options.searchParams, options.categorySlug);
+  const initialPagedProducts = getCatalogListingData({
+    search: filters.search,
+    category: options.categorySlug,
+    brands: filters.brands,
+    minPrice: filters.minPrice,
+    maxPrice: filters.maxPrice,
+    inStockOnly: filters.inStockOnly,
+    discountedOnly: filters.discountedOnly,
+    minRating: filters.minRating,
+    rams: filters.rams,
+    storages: filters.storages,
+    sort: filters.sort,
+    page,
+    pageSize: STOREFRONT_PAGE_SIZE,
+  });
+
+  const origin = getPublicOrigin();
+  return {
+    filters,
+    initialPagedProducts,
+    collectionJsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: options.pageName,
+      description: options.description,
+      url: `${origin}${options.routePath}`,
+    },
+  };
 }
 
 export function getProductDetailData(

@@ -29,17 +29,27 @@ export const DealsView: React.FC<DealsViewProps> = ({
   const { settings, locale, t, navigate } = useUiStore();
   const isEn = locale === 'en';
   const ForwardIcon = isEn ? ArrowRight : ArrowLeft;
-  const activeSourceCampaigns = campaigns.length > 0 ? campaigns : initialCampaigns || [];
+  const [nowMs, setNowMs] = useState<number>(0);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const activeSourceCampaigns = useMemo(
+    () => (campaigns.length > 0 ? campaigns : initialCampaigns || []),
+    [campaigns, initialCampaigns]
+  );
 
   const liveCampaigns = useMemo(() => {
-    const now = Date.now();
     return activeSourceCampaigns.filter((c) => {
       if (!c.isActive) return false;
-      const startOk = new Date(c.startsAt).getTime() <= now;
-      const endOk = !formatCountdownParts(c.endsAt, now).expired;
+      if (!nowMs) return true;
+      const startOk = new Date(c.startsAt).getTime() <= nowMs;
+      const endOk = !formatCountdownParts(c.endsAt, nowMs).expired;
       return startOk && endOk;
     });
-  }, [activeSourceCampaigns]);
+  }, [activeSourceCampaigns, nowMs]);
 
   const campaignProductIds = useMemo(
     () => Array.from(new Set(liveCampaigns.flatMap((campaign) => campaign.items.map((item) => item.productId)))),

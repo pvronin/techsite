@@ -3,7 +3,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { SlidingWindowRateLimiter } from '../middleware/rate-limit.middleware';
+import {
+  ProgressiveAccountLimiter,
+  SlidingWindowRateLimiter,
+} from '../middleware/rate-limit.middleware';
+import { resolveAppUrl, resolveSessionSecret } from '../config/env';
 
 test('SlidingWindowRateLimiter enforces limits, computes Retry-After, expires old entries, and resets on demand', () => {
   const limiter = new SlidingWindowRateLimiter(10_000, 3, false);
@@ -29,7 +33,65 @@ test('SlidingWindowRateLimiter enforces limits, computes Retry-After, expires ol
   assert.equal(afterReset.remaining, 3);
 });
 
-test('Cache utility and SSR storefront loaders return and invalidate seeded catalog data', async () => {
+test('ProgressiveAccountLimiter throttles across rotating IPs without permanent account lockout and resets on success', () => {
+  const acctLimiter = new ProgressiveAccountLimiter(15 * 60 * 1000, 3, [2_000, 5_000, 60_000], false);
+  const accountKey = 'login-acct:victim@avatech.ir';
+
+  // First 3 wrong passwords across different IPs consume grace threshold cleanly
+  assert.equal(acctLimiter.recordFailure(accountKey, 1_000).allowed, true);
+  assert.equal(acctLimiter.recordFailure(accountKey, 2_000).allowed, true);
+  assert.equal(acctLimiter.recordFailure(accountKey, 3_000).allowed, true);
+
+  // 4th wrong password triggers short 2s cooldown regardless of IP
+  const step1 = acctLimiter.recordFailure(accountKey, 4_000);
+  assert.equal(step1.allowed, false);
+  assert.equal(step1.retryAfterSeconds, 2);
+  assert.equal(acctLimiter.check(accountKey, 5_000).allowed, false);
+
+  // Legitimate owner can retry once cooldown passes (no multi-hour lockout)
+  assert.equal(acctLimiter.check(accountKey, 6_001).allowed, true);
+
+  // 5th wrong password escalates to 5s, 6th caps at 60s
+  const step2 = acctLimiter.recordFailure(accountKey, 6_100);
+  assert.equal(step2.retryAfterSeconds, 5);
+  const step3 = acctLimiter.recordFailure(accountKey, 12_000);
+  assert.equal(step3.retryAfterSeconds, 60);
+
+  // Successful login clears progressive delays immediately
+  acctLimiter.reset(accountKey);
+  assert.equal(acctLimiter.check(accountKey, 12_500).allowed, true);
+});
+
+test('Production config enforcement requires SESSION_SECRET and valid APP_URL outside Next build phase', () => {
+  assert.throws(
+    () => resolveSessionSecret({ NODE_ENV: 'production' }),
+    /SESSION_SECRET must be set/
+  );
+  assert.throws(
+    () => resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'replace-with-a-long-random-secret' }),
+    /SESSION_SECRET must be set/
+  );
+  assert.equal(
+    resolveSessionSecret({ NODE_ENV: 'production', NEXT_PHASE: 'phase-production-build' }).length >= 32,
+    true
+  );
+  assert.equal(
+    resolveSessionSecret({ NODE_ENV: 'production', SESSION_SECRET: 'super-strong-prod-secret-value' }),
+    'super-strong-prod-secret-value'
+  );
+
+  assert.throws(
+    () => resolveAppUrl({ NODE_ENV: 'production' }),
+    /APP_URL must be configured/
+  );
+  assert.equal(
+    resolveAppUrl({ NODE_ENV: 'production', APP_URL: 'https://avatech.ir/' }),
+    'https://avatech.ir'
+  );
+  assert.equal(resolveAppUrl({ NODE_ENV: 'development' }), '');
+});
+
+test('Cache utility, shared storefront route loader, and seed URLs work cleanly', async () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-ssr-test-'));
   const tempDbPath = path.join(tempDir, 'store.sqlite');
   const prevDbPath = process.env.SQLITE_DB_PATH;
@@ -41,6 +103,7 @@ test('Cache utility and SSR storefront loaders return and invalidate seeded cata
       getPublicBootstrapData,
       getHomepageData,
       getCatalogListingData,
+      getStorefrontRouteData,
       getProductDetailData,
       getDealsPageData,
       getComparePageData,
@@ -60,11 +123,19 @@ test('Cache utility and SSR storefront loaders return and invalidate seeded cata
     const bootstrap = getPublicBootstrapData();
     assert.ok(bootstrap.categories.length >= 3);
     assert.ok(bootstrap.banners.length >= 1);
+    assert.ok(bootstrap.banners.every((b) => b.imageUrl.startsWith('/assets/images/')));
     assert.ok(bootstrap.facets.brands.length >= 1);
 
     const homepage = getHomepageData();
     assert.ok(homepage.featuredOrDiscounted.length > 0);
     assert.ok(homepage.laptopProducts.length > 0);
+    assert.ok(
+      homepage.laptopProducts.every(
+        (p) =>
+          p.imageUrl.startsWith('/assets/images/') &&
+          p.images.every((img) => img.startsWith('/assets/images/'))
+      )
+    );
     assert.ok(homepage.categoryTotals.laptop >= homepage.laptopProducts.length);
 
     const listing = getCatalogListingData({
@@ -75,6 +146,20 @@ test('Cache utility and SSR storefront loaders return and invalidate seeded cata
     });
     assert.ok(listing.items.length > 0);
     assert.ok(listing.items.every((item) => item.stock > 0));
+
+    const categoryRouteData = getStorefrontRouteData({
+      categorySlug: 'laptop',
+      searchParams: { sort: 'price_asc', inStock: '1' },
+      pageName: 'خرید لپ‌تاپ',
+      description: 'توضیح',
+      routePath: '/category/laptop',
+    });
+    assert.ok(categoryRouteData.initialPagedProducts.items.length > 0);
+    assert.ok(
+      categoryRouteData.initialPagedProducts.items.every(
+        (item) => item.category === 'laptop' && item.stock > 0
+      )
+    );
 
     const firstSlug = homepage.laptopProducts[0].slug;
     const detail = getProductDetailData(firstSlug);

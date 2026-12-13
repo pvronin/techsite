@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowUpDown,
   ChevronLeft,
@@ -563,7 +564,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {/* Semantic Breadcrumb & Category/Shop Header */}
       <header className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
         <nav aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'} className="flex items-center gap-2 text-xs text-slate-500">
-          <a
+          <Link
             href="/"
             onClick={(e) => {
               e.preventDefault();
@@ -572,7 +573,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             className="hover:text-slate-900"
           >
             {t.navHome}
-          </a>
+          </Link>
           <span>/</span>
           <a
             href="/shop"

@@ -3,7 +3,7 @@ import React from 'react';
 import { getComparePageData, getPublicBootstrapData } from '../../../server/services/storefront-data';
 import { CompareView } from '../../components/CompareView';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { settings } = getPublicBootstrapData();

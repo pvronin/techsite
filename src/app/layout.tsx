@@ -8,20 +8,13 @@ import '@fontsource/vazirmatn/800.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 import './globals.css';
+import { getPublicOrigin } from '../../server/config/env';
 import { getPublicBootstrapData } from '../../server/services/storefront-data';
 import { StoreProvider } from '../context/StoreContext';
 import { AppChrome } from '../components/AppChrome';
 
-export const dynamic = 'force-dynamic';
-
-const rawAppUrl = process.env.APP_URL?.trim();
-const safeAppUrl =
-  rawAppUrl && rawAppUrl !== 'MY_APP_URL' && /^https?:\/\//i.test(rawAppUrl)
-    ? rawAppUrl
-    : 'http://localhost:3000';
-
 export const metadata: Metadata = {
-  metadataBase: new URL(safeAppUrl),
+  metadataBase: new URL(getPublicOrigin()),
   title: 'آواتک | فروشگاه تخصصی لپ‌تاپ، موبایل و لوازم جانبی',
   description:
     'فروشگاه تخصصی خرید و فروش لپ‌تاپ، موبایل و لوازم جانبی با پنل مدیریت جامع، پنل انبارداری، گارانتی اصالت و موجودی لحظه‌ای.',

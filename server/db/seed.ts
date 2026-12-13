@@ -99,7 +99,7 @@ const SEED_PRODUCTS = [
     warehouseLocation: 'A-01',
     images: [
       '/assets/images/product_laptop_pro_1796758619144.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Apple M4 Pro 12-Core',
@@ -129,8 +129,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'A-03',
     images: [
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 9 185H',
@@ -160,8 +160,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'A-07',
     images: [
-      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -191,8 +191,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-09',
     images: [
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
     ],
     specs: {
       processor: 'Intel Core i9-13900H',
@@ -222,8 +222,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-11',
     images: [
-      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Apple M3 8-Core',
@@ -253,8 +253,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-12',
     images: [
-      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_pro_tablet_1797002143406.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -284,8 +284,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-01',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Apple A18 Pro (3nm)',
@@ -314,8 +314,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-02',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Snapdragon 8 Elite for Galaxy',
@@ -344,8 +344,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-03',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Exynos 2400e (4nm)',
@@ -374,8 +374,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-05',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Snapdragon 8 Elite',
@@ -404,8 +404,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-02',
     images: [
-      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/product_audio_headphone_1796758618192.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
     ],
     specs: {
       connectivity: 'Bluetooth 5.2 · LDAC · جک ۳.۵ میلی‌متری',
@@ -430,8 +430,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-06',
     images: [
-      '/src/assets/images/product_mech_keyboard_1797002144996.jpg',
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/product_mech_keyboard_1797002144996.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
     ],
     specs: {
       connectivity: 'Bluetooth 5.1 + USB-C سیمی',
@@ -456,8 +456,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 6,
     warehouseLocation: 'C-08',
     images: [
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       connectivity: 'Logi Bolt USB + Bluetooth Low Energy',
@@ -482,8 +482,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'C-10',
     images: [
-      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
     ],
     specs: {
       connectivity: '2× USB-C (140W) + 1× USB-A (65W)',
@@ -508,8 +508,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-14',
     images: [
-      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -539,8 +539,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-15',
     images: [
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'AMD Ryzen 7 7840HS',
@@ -570,8 +570,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-16',
     images: [
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
-      '/src/assets/images/product_laptop_gaming_1796758619296.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_laptop_gaming_1796758619296.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -601,8 +601,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-06',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Apple A18 Pro (3nm)',
@@ -631,8 +631,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'B-08',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Snapdragon 8 Elite',
@@ -661,8 +661,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-12',
     images: [
-      '/src/assets/images/product_audio_headphone_1796758618192.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_audio_headphone_1796758618192.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       connectivity: 'Bluetooth 5.3 · چیپ U2 روی کیس',
@@ -687,8 +687,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 6,
     warehouseLocation: 'C-14',
     images: [
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       connectivity: 'USB-C 10Gbps · HDMI 4K60Hz · RJ45 Gigabit',
@@ -712,8 +712,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'C-16',
     images: [
-      '/src/assets/images/product_mech_keyboard_1797002144996.jpg',
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/product_mech_keyboard_1797002144996.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
     ],
     specs: {
       connectivity: 'Logi Bolt + Bluetooth Low Energy',
@@ -738,8 +738,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-18',
     images: [
-      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
     ],
     specs: {
       processor: 'Apple M3 8-Core',
@@ -769,8 +769,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 3,
     warehouseLocation: 'A-19',
     images: [
-      '/src/assets/images/product_laptop_pro_1796758619144.jpg',
-      '/src/assets/images/product_oled_monitor_1797002144928.jpg',
+      '/assets/images/product_laptop_pro_1796758619144.jpg',
+      '/assets/images/product_oled_monitor_1797002144928.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 9 185H',
@@ -800,8 +800,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'A-20',
     images: [
-      '/src/assets/images/product_ultrabook_slate_1797002143753.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_ultrabook_slate_1797002143753.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Intel Core Ultra 7 155U',
@@ -831,8 +831,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 3,
     warehouseLocation: 'B-09',
     images: [
-      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_pro_tablet_1797002143406.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Apple M4 Pro 12-Core',
@@ -861,8 +861,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 3,
     warehouseLocation: 'B-10',
     images: [
-      '/src/assets/images/product_pro_tablet_1797002143406.jpg',
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/product_pro_tablet_1797002143406.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
     ],
     specs: {
       processor: 'Snapdragon 8 Elite for Galaxy',
@@ -891,8 +891,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 3,
     warehouseLocation: 'B-11',
     images: [
-      '/src/assets/images/product_phone_flagship_1796758619926.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_phone_flagship_1796758619926.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       processor: 'Snapdragon 8 Elite',
@@ -921,8 +921,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 4,
     warehouseLocation: 'C-18',
     images: [
-      '/src/assets/images/product_smartwatch_titanium_1797002144497.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_smartwatch_titanium_1797002144497.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       display: '1.92" LTPO OLED Sapphire 3000 nits',
@@ -948,8 +948,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 3,
     warehouseLocation: 'C-20',
     images: [
-      '/src/assets/images/product_oled_monitor_1797002144928.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_oled_monitor_1797002144928.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       display: '31.5" 4K UHD QD-OLED 120Hz',
@@ -974,8 +974,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-21',
     images: [
-      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
-      '/src/assets/images/product_accessory_dock_1796758619786.jpg',
+      '/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+      '/assets/images/product_accessory_dock_1796758619786.jpg',
     ],
     specs: {
       storage: '2TB SSD',
@@ -1000,8 +1000,8 @@ const SEED_PRODUCTS = [
     lowStockThreshold: 5,
     warehouseLocation: 'C-22',
     images: [
-      '/src/assets/images/product_ssd_gan_kit_1797002145281.jpg',
-      '/src/assets/images/hero_tech_studio_1796758617619.jpg',
+      '/assets/images/product_ssd_gan_kit_1797002145281.jpg',
+      '/assets/images/hero_tech_studio_1796758617619.jpg',
     ],
     specs: {
       connectivity: '3× USB-C (PD 3.1 140W) + 1× USB-A',
@@ -1838,9 +1838,9 @@ export function seedInitialData(
     }
     if (imgs.length < 2) {
       const fallbackSecond =
-        r.image_url === '/src/assets/images/hero_tech_studio_1796758617619.jpg'
-          ? '/src/assets/images/product_laptop_pro_1796758619144.jpg'
-          : '/src/assets/images/hero_tech_studio_1796758617619.jpg';
+        r.image_url === '/assets/images/hero_tech_studio_1796758617619.jpg'
+          ? '/assets/images/product_laptop_pro_1796758619144.jpg'
+          : '/assets/images/hero_tech_studio_1796758617619.jpg';
       const merged = imgs.length === 1 ? [imgs[0], fallbackSecond] : [r.image_url, fallbackSecond];
       updImgStmt.run(JSON.stringify(merged), r.id);
     }
@@ -1935,7 +1935,7 @@ export function seedInitialData(
         kicker: 'جشنواره ویژه فروش آواتک · تخفیف محدود',
         ctaLabel: 'مشاهده پیشنهادهای تخفیف‌دار',
         ctaPath: '/deals',
-        imageUrl: '/src/assets/images/hero_campaign_laptops_1796999443819.jpg',
+        imageUrl: '/assets/images/hero_campaign_laptops_1796999443819.jpg',
         sortOrder: 0,
       },
       {
@@ -1945,7 +1945,7 @@ export function seedInitialData(
         kicker: 'گوشی‌ها و تبلت‌های پرچمدار · رجیستر شده',
         ctaLabel: 'خرید موبایل و تبلت',
         ctaPath: '/category/mobile',
-        imageUrl: '/src/assets/images/hero_campaign_flagships_1796999444243.jpg',
+        imageUrl: '/assets/images/hero_campaign_flagships_1796999444243.jpg',
         sortOrder: 1,
       },
       {
@@ -1955,7 +1955,7 @@ export function seedInitialData(
         kicker: 'تجهیزات استودیویی و میز کار دیجیتال',
         ctaLabel: 'مشاهده لوازم جانبی',
         ctaPath: '/category/accessory',
-        imageUrl: '/src/assets/images/hero_campaign_audio_1796999444045.jpg',
+        imageUrl: '/assets/images/hero_campaign_audio_1796999444045.jpg',
         sortOrder: 2,
       },
     ];
