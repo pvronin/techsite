@@ -24,6 +24,8 @@ export function getDatabase(): DatabaseSync {
   db.exec('PRAGMA busy_timeout = 5000;');
   db.exec('PRAGMA temp_store = MEMORY;');
   db.exec('PRAGMA cache_size = -16000;');
+  db.exec('PRAGMA mmap_size = 268435456;');
+  db.exec('PRAGMA wal_autocheckpoint = 1000;');
   db.exec('PRAGMA foreign_keys = ON;');
 
   initializeSchema(db);
@@ -338,6 +340,11 @@ export function initializeSchema(db: DatabaseSync): void {
       warranty_status TEXT NOT NULL DEFAULT 'eligible' CHECK (warranty_status IN ('eligible', 'inspecting', 'covered', 'out_of_warranty')),
       inspection_notes TEXT NOT NULL DEFAULT '',
       refund_amount INTEGER NOT NULL DEFAULT 0,
+      is_restocked INTEGER NOT NULL DEFAULT 0,
+      restocked_at TEXT,
+      refund_status TEXT NOT NULL DEFAULT 'none' CHECK (refund_status IN ('none', 'pending_payout', 'completed', 'failed')),
+      refund_reference TEXT NOT NULL DEFAULT '',
+      refunded_at TEXT,
       timeline_json TEXT NOT NULL DEFAULT '[]',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
@@ -390,6 +397,11 @@ export function initializeSchema(db: DatabaseSync): void {
   ensureColumn(db, 'orders', 'delivery_method', "TEXT NOT NULL DEFAULT 'delivery'");
   ensureColumn(db, 'orders', 'shipping_cost', 'INTEGER NOT NULL DEFAULT 0');
   ensureColumn(db, 'orders', 'customer_national_code', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'return_requests', 'is_restocked', 'INTEGER NOT NULL DEFAULT 0');
+  ensureColumn(db, 'return_requests', 'restocked_at', 'TEXT');
+  ensureColumn(db, 'return_requests', 'refund_status', "TEXT NOT NULL DEFAULT 'none'");
+  ensureColumn(db, 'return_requests', 'refund_reference', "TEXT NOT NULL DEFAULT ''");
+  ensureColumn(db, 'return_requests', 'refunded_at', 'TEXT');
 
   const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as unknown as Array<{
     name: string;
@@ -413,6 +425,19 @@ export function initializeSchema(db: DatabaseSync): void {
     UPDATE hero_banners
     SET image_url = REPLACE(image_url, '/src/assets/images/', '/assets/images/')
     WHERE image_url LIKE '%/src/assets/images/%';
+
+    UPDATE products
+    SET specs_json = json_set(
+      specs_json,
+      '$.os',
+      CASE
+        WHEN LOWER(brand) = 'apple' AND LOWER(slug) LIKE '%ipad%' THEN 'iPadOS 18'
+        WHEN LOWER(brand) = 'apple' THEN 'iOS 18'
+        ELSE 'Android 15'
+      END
+    )
+    WHERE category = 'mobile'
+      AND (json_extract(specs_json, '$.os') IS NULL OR TRIM(json_extract(specs_json, '$.os')) = '');
   `);
 }
 

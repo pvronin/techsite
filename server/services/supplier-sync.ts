@@ -17,6 +17,16 @@ import {
   type SupplierSourceType,
 } from './supplier-fetchers';
 
+export class SupplierSyncError extends Error {
+  status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'SupplierSyncError';
+    this.status = status;
+  }
+}
+
 interface SupplierRow {
   id: number;
   name: string;
@@ -58,7 +68,7 @@ interface SupplierProductRow {
   last_synced_at: string;
 }
 
-interface SyncResult {
+export interface SyncResult {
   supplierId: number;
   runId: number;
   status: 'success' | 'partial';
@@ -122,26 +132,6 @@ export function calculateSupplierAvailableStock(
   if (item.isInStock === false) return 0;
   if (item.isInStock === true) return Math.max(1, settings.fallback_stock_quantity);
   return null;
-}
-
-function mapSupplierProduct(row: SupplierProductRow) {
-  return {
-    id: row.id,
-    supplierId: row.supplier_id,
-    externalId: row.external_id,
-    sourceUrl: row.source_url,
-    title: row.title,
-    description: row.description,
-    supplierPrice: row.supplier_price,
-    stockQuantity: row.stock_quantity,
-    isInStock: row.is_in_stock === null ? null : row.is_in_stock === 1,
-    thumbnailUrl: row.thumbnail_url,
-    currency: row.currency,
-    status: row.status,
-    productId: row.product_id,
-    lastSeenAt: row.last_seen_at,
-    lastSyncedAt: row.last_synced_at,
-  };
 }
 
 function getSupplier(db: DatabaseSync, supplierId: number): SupplierRow | undefined {
@@ -230,9 +220,9 @@ function createStoreProduct(
 
   const categories = taxonomyRepo.listCategories(true);
   const accessoryCategory = categories.find((category) =>
-    /accessor|accessor|جانبی|لوازم/i.test(category.slug + ' ' + category.name)
+    /accessor|جانبی|لوازم/i.test(category.slug + ' ' + category.name)
   );
-  const category = accessoryCategory?.slug || categories[0]?.slug || 'accessories';
+  const category = accessoryCategory?.slug || categories[0]?.slug || 'accessory';
 
   const sku = makeSupplierProductSku(supplier.id, item.external_id);
   const existingSku = productRepo.findBySku(sku);
@@ -272,10 +262,17 @@ function updateLinkedProduct(
   productRepo: SqliteProductRepository
 ): boolean {
   if (!supplierProduct.product_id) return false;
+  const existingProduct = productRepo.findById(supplierProduct.product_id);
+  if (!existingProduct) return false;
 
-  const updates: { price?: number; stock?: number } = {};
+  const updates: { price?: number; discountPrice?: number | null; stock?: number } = {};
   const salePrice = calculateSupplierSalePrice(item.supplierPrice, supplier);
-  if (salePrice !== null) updates.price = salePrice;
+  if (salePrice !== null) {
+    updates.price = salePrice;
+    if (existingProduct.discountPrice !== null && existingProduct.discountPrice >= salePrice) {
+      updates.discountPrice = null;
+    }
+  }
 
   const availableStock = calculateSupplierAvailableStock(item, supplier);
   if (availableStock !== null) updates.stock = availableStock;
@@ -301,15 +298,17 @@ async function maybeAutoPublish(
     supplierProduct.thumbnail_url
   );
 
+  let created = false;
   withTransaction(db, () => {
     const current = db
       .prepare('SELECT * FROM supplier_products WHERE id = ?')
       .get(supplierProduct.id) as unknown as SupplierProductRow | undefined;
     if (!current || current.status !== 'pending') return;
     createStoreProduct(db, supplier, current, productRepo, taxonomyRepo, image);
+    created = true;
   });
 
-  return true;
+  return created;
 }
 
 export async function runSupplierSync(
@@ -320,10 +319,13 @@ export async function runSupplierSync(
 ): Promise<SyncResult> {
   initializeSupplierSchema(db);
   const supplier = getSupplier(db, supplierId);
-  if (!supplier) throw new Error('تأمین‌کننده پیدا نشد.');
-  if (!supplier.is_active) throw new Error('این تأمین‌کننده غیرفعال است.');
+  if (!supplier) throw new SupplierSyncError('تأمین‌کننده پیدا نشد.', 404);
+  if (!supplier.is_active) throw new SupplierSyncError('این تأمین‌کننده غیرفعال است.', 400);
   if (supplier.source_type === 'manual') {
-    throw new Error('این منبع دستی است؛ لینک دعوت خصوصی تلگرام فعلاً قابل استخراج عمومی نیست.');
+    throw new SupplierSyncError(
+      'این منبع دستی است؛ لینک دعوت خصوصی تلگرام فعلاً قابل استخراج عمومی نیست.',
+      400
+    );
   }
 
   const now = new Date();
@@ -339,7 +341,7 @@ export async function runSupplierSync(
     .run(isoNow, isoNow, supplierId, staleBefore);
 
   if (Number(claim.changes) === 0) {
-    throw new Error('همگام‌سازی این تأمین‌کننده در حال اجرا است.');
+    throw new SupplierSyncError('همگام‌سازی این تأمین‌کننده در حال اجرا است.', 409);
   }
 
   const runInsert = db
@@ -544,7 +546,7 @@ export async function runSupplierSync(
       'UPDATE suppliers SET is_syncing = 0, last_sync_error = ?, updated_at = ? WHERE id = ?'
     ).run(message.slice(0, 1000), finishedAt, supplierId);
 
-    throw error;
+    throw error instanceof SupplierSyncError ? error : new SupplierSyncError(message, 502);
   }
 }
 
@@ -654,8 +656,13 @@ export async function reviewSupplierProduct(
       },
       supplier
     );
-    const updates: { price?: number; stock?: number } = {};
-    if (salePrice !== null) updates.price = salePrice;
+    const updates: { price?: number; discountPrice?: number | null; stock?: number } = {};
+    if (salePrice !== null) {
+      updates.price = salePrice;
+      if (product.discountPrice !== null && product.discountPrice >= salePrice) {
+        updates.discountPrice = null;
+      }
+    }
     if (stock !== null) updates.stock = stock;
     if (Object.keys(updates).length) productRepo.update(productId, updates);
 

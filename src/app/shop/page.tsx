@@ -59,6 +59,7 @@ export default async function ShopPage({
       <StorefrontView
         initialQuery={routeData.filters.search || undefined}
         initialFilters={routeData.filters}
+        initialFacets={routeData.facets}
         initialPage={routeData.initialPagedProducts.page}
         initialPagedProducts={routeData.initialPagedProducts}
       />

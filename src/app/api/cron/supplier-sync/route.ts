@@ -2,13 +2,13 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getServerContext } from '../../../../../server/db/bootstrap';
 import { initializeSupplierSchema } from '../../../../../server/db/supplier-schema';
+import { invalidateAllStorefrontCaches } from '../../../../../server/next/route-helpers';
 import { runDueSupplierSyncs } from '../../../../../server/services/supplier-sync';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 function hasValidCronSecret(request: Request): boolean {
-  // Accept a shared secret from an external scheduler; CRON_SECRET is supported for Vercel-compatible callers.
   const expected =
     process.env.CRON_SECRET?.trim() || process.env.SUPPLIER_SYNC_SECRET?.trim() || '';
   if (expected.length < 32) return false;
@@ -53,6 +53,9 @@ export async function GET(request: Request) {
       context.productRepo,
       context.taxonomyRepo
     );
+    if (results.some((item) => item.success && (item.result?.updatedCount ?? 0) > 0)) {
+      invalidateAllStorefrontCaches();
+    }
 
     return NextResponse.json({
       success: true,

@@ -87,6 +87,7 @@ const defaultFilters: ProductFilters = {
   minRating: 0,
   rams: [],
   storages: [],
+  oses: [],
   sort: 'featured',
 };
 

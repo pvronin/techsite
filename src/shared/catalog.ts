@@ -125,6 +125,7 @@ export function filterAndSortProducts(products: Product[], filters: ProductFilte
   const query = filters.search.trim().toLowerCase();
   const ramSet = new Set(filters.rams.map((r) => r.toLowerCase()));
   const storageSet = new Set(filters.storages.map((s) => s.toLowerCase()));
+  const osSet = new Set(filters.oses.map((o) => o.toLowerCase()));
 
   const filtered = products.filter((p) => {
     if (!p.isActive) return false;
@@ -162,6 +163,10 @@ export function filterAndSortProducts(products: Product[], filters: ProductFilte
     }
 
     if (storageSet.size > 0 && !storageSet.has((p.specs.storage || '').toLowerCase())) {
+      return false;
+    }
+
+    if (osSet.size > 0 && !osSet.has((p.specs.os || '').toLowerCase())) {
       return false;
     }
 

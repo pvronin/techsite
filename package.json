@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"server/**/*.ts\"",
-    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts server/services/storefront-data.test.ts server/services/returns.test.ts server/services/supplier-sync.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts src/shared/storefront-query.test.ts",
+    "test": "tsx --test server/api.test.ts server/utils/order-items.test.ts server/repositories/regression.test.ts server/services/storefront-data.test.ts server/services/returns.test.ts server/services/supplier-sync.test.ts src/shared/catalog.test.ts src/shared/compare.test.ts src/shared/installments.test.ts src/shared/validators.test.ts src/shared/storefront-query.test.ts src/shared/category-filters.test.ts",
     "suppliers:sync": "tsx scripts/supplier-sync.ts"
   },
   "dependencies": {
@@ -24,7 +24,6 @@
     "@tailwindcss/postcss": "^4.3.5",
     "dotenv": "^17.2.3",
     "lucide-react": "^0.546.0",
-    "motion": "^12.23.24",
     "next": "^16.5.1",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",

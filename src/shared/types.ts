@@ -278,6 +278,13 @@ export interface StoreSettings {
 
 export type SortOption = 'featured' | 'newest' | 'price_asc' | 'price_desc' | 'rating_desc';
 
+export interface StorefrontFacets {
+  brands: string[];
+  ramOptions: string[];
+  storageOptions: string[];
+  osOptions: string[];
+}
+
 export interface ProductFilters {
   search: string;
   category: ProductCategory | 'all';
@@ -289,6 +296,7 @@ export interface ProductFilters {
   minRating: number;
   rams: string[];
   storages: string[];
+  oses: string[];
   sort: SortOption;
 }
 
@@ -304,6 +312,7 @@ export interface StorefrontProductsQuery {
   minRating?: number;
   rams?: string[];
   storages?: string[];
+  oses?: string[];
   sort?: SortOption;
   page?: number;
   pageSize?: number;
@@ -453,7 +462,8 @@ export type AuditEntityType =
   | 'support'
   | 'settings'
   | 'taxonomy'
-  | 'return';
+  | 'return'
+  | 'supplier';
 
 export interface AuditLog {
   id: number;
@@ -499,6 +509,8 @@ export type ReturnRequestStatus =
 
 export type WarrantyCoverageStatus = 'eligible' | 'inspecting' | 'covered' | 'out_of_warranty';
 
+export type ReturnRefundStatus = 'none' | 'pending_payout' | 'completed' | 'failed';
+
 export interface ReturnTimelineEvent {
   status: ReturnRequestStatus;
   warrantyStatus: WarrantyCoverageStatus;
@@ -531,6 +543,11 @@ export interface ReturnRequest {
   warrantyStatus: WarrantyCoverageStatus;
   inspectionNotes: string;
   refundAmount: number;
+  isRestocked: boolean;
+  restockedAt: string | null;
+  refundStatus: ReturnRefundStatus;
+  refundReference: string;
+  refundedAt: string | null;
   timeline: ReturnTimelineEvent[];
   createdAt: string;
   updatedAt: string;

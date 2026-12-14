@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { initializeSchema } from '../db/sqlite';
 import { initializeSupplierSchema } from '../db/supplier-schema';
 import { calculateSupplierAvailableStock, calculateSupplierSalePrice } from './supplier-sync';
 import { parseLocalizedPrice } from './supplier-fetchers';
+import { bulkAdjustAdminProductPrices } from './admin-service';
+import { getServerContext } from '../db/bootstrap';
 
 function testSupplierSettings() {
   return {
@@ -112,4 +117,93 @@ test('supplier tables initialize repeatedly without changing existing product da
     'suppliers',
   ]);
   db.close();
+});
+
+test('suppliers table persists negative markup_percent and migrates legacy non-negative constraint', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('PRAGMA foreign_keys = ON;');
+  initializeSchema(db);
+
+  const now = new Date().toISOString();
+  db.exec(`
+    CREATE TABLE suppliers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      website_url TEXT NOT NULL UNIQUE,
+      source_type TEXT NOT NULL DEFAULT 'website'
+        CHECK (source_type IN ('website', 'telegram_public', 'manual')),
+      source_config_json TEXT NOT NULL DEFAULT '{}',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      auto_publish_new_products INTEGER NOT NULL DEFAULT 0,
+      sync_interval_minutes INTEGER NOT NULL DEFAULT 120 CHECK (sync_interval_minutes > 0),
+      price_factor REAL NOT NULL DEFAULT 1 CHECK (price_factor > 0),
+      markup_percent REAL NOT NULL DEFAULT 10 CHECK (markup_percent >= 0),
+      markup_fixed INTEGER NOT NULL DEFAULT 0 CHECK (markup_fixed >= 0),
+      stock_buffer INTEGER NOT NULL DEFAULT 1 CHECK (stock_buffer >= 0),
+      fallback_stock_quantity INTEGER NOT NULL DEFAULT 1 CHECK (fallback_stock_quantity >= 1),
+      is_syncing INTEGER NOT NULL DEFAULT 0,
+      last_sync_started_at TEXT,
+      last_sync_succeeded_at TEXT,
+      last_sync_error TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+  db.prepare(
+    'INSERT INTO suppliers (name, website_url, created_at, updated_at) VALUES (?, ?, ?, ?)'
+  ).run('Legacy Supplier', 'https://legacy.example.com', now, now);
+
+  initializeSupplierSchema(db);
+
+  db.prepare('UPDATE suppliers SET markup_percent = -15 WHERE name = ?').run('Legacy Supplier');
+  const row = db
+    .prepare('SELECT markup_percent FROM suppliers WHERE name = ?')
+    .get('Legacy Supplier') as { markup_percent: number };
+  assert.equal(row.markup_percent, -15);
+  db.close();
+});
+
+test('bulkAdjustAdminProductPrices adjusts selected prices and preserves discount invariant', () => {
+  const prevPath = process.env.SQLITE_DB_PATH;
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-bulk-price-'));
+  const tempDbPath = path.join(tempDir, 'test.sqlite');
+  process.env.SQLITE_DB_PATH = tempDbPath;
+
+  try {
+    const ctx = getServerContext();
+    const products = ctx.productRepo.listAll(true);
+    assert.ok(products.length > 0);
+    const target = products[0];
+    const origPrice = target.price;
+
+    const actor = {
+      id: 1,
+      username: 'admin',
+      email: 'admin@example.com',
+      fullName: 'Admin',
+      role: 'admin' as const,
+      phone: '',
+      nationalCode: '',
+      city: '',
+      address: '',
+      postalCode: '',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const res = bulkAdjustAdminProductPrices({
+      actor,
+      body: { percent: 10, productIds: [target.id] },
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.updatedCount, 1);
+
+    const updated = ctx.productRepo.findById(target.id);
+    assert.ok(updated);
+    assert.equal(updated.price, Math.round(origPrice * 1.1));
+  } finally {
+    if (prevPath === undefined) delete process.env.SQLITE_DB_PATH;
+    else process.env.SQLITE_DB_PATH = prevPath;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });

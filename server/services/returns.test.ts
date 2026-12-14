@@ -239,20 +239,20 @@ test('Returns & Warranty service enforces ownership, delivered status, quantity 
     assert.equal(secondClaim.status, 201);
     const activeId = secondClaim.body.request!.id;
 
-    // Staff validates refundAmount bounds
-    const badRefund = updateStaffReturnRequest({
+    // Direct jump submitted -> refunded is rejected by the transition state machine (409)
+    const directRefundJump = await updateStaffReturnRequest({
       actor: staffAdmin,
       requestId: activeId,
       body: {
         status: 'refunded',
         warrantyStatus: 'covered',
-        refundAmount: product.price * 5,
+        refundAmount: product.price,
       },
     });
-    assert.equal(badRefund.status, 400);
+    assert.equal(directRefundJump.status, 409);
 
     // Staff transitions to under_review + inspecting
-    const reviewStep = updateStaffReturnRequest({
+    const reviewStep = await updateStaffReturnRequest({
       actor: staffAdmin,
       requestId: activeId,
       body: {
@@ -264,6 +264,18 @@ test('Returns & Warranty service enforces ownership, delivered status, quantity 
     assert.equal(reviewStep.status, 200);
     assert.equal(reviewStep.body.request?.timeline.length, 2);
 
+    // Staff validates refundAmount bounds when moving under_review -> refunded
+    const badRefund = await updateStaffReturnRequest({
+      actor: staffAdmin,
+      requestId: activeId,
+      body: {
+        status: 'refunded',
+        warrantyStatus: 'covered',
+        refundAmount: product.price * 5,
+      },
+    });
+    assert.equal(badRefund.status, 400);
+
     // Customer cannot cancel after under_review
     const cancelLate = cancelCustomerReturnRequest({
       user: customer,
@@ -271,8 +283,19 @@ test('Returns & Warranty service enforces ownership, delivered status, quantity 
     });
     assert.equal(cancelLate.status, 409);
 
+    // Invalid backward transition (under_review -> submitted) rejected with 409
+    const invalidBack = await updateStaffReturnRequest({
+      actor: staffAdmin,
+      requestId: activeId,
+      body: {
+        status: 'submitted',
+        warrantyStatus: 'eligible',
+      },
+    });
+    assert.equal(invalidBack.status, 409);
+
     // Staff approves refund & restock
-    const refundedRes = updateStaffReturnRequest({
+    const refundedRes = await updateStaffReturnRequest({
       actor: staffAdmin,
       requestId: activeId,
       body: {
@@ -285,10 +308,24 @@ test('Returns & Warranty service enforces ownership, delivered status, quantity 
     });
     assert.equal(refundedRes.status, 200);
     assert.equal(refundedRes.body.request?.timeline.length, 3);
+    assert.equal(refundedRes.body.request?.isRestocked, true);
+    assert.equal(refundedRes.body.request?.refundStatus, 'completed');
+    assert.ok(refundedRes.body.request?.refundReference?.startsWith('RFD-'));
     assert.equal(productRepo.findById(product.id)?.stock, initialStock + 1);
 
+    // Terminal status cannot revert back to under_review (409)
+    const terminalRevert = await updateStaffReturnRequest({
+      actor: staffAdmin,
+      requestId: activeId,
+      body: {
+        status: 'under_review',
+        warrantyStatus: 'inspecting',
+      },
+    });
+    assert.equal(terminalRevert.status, 409);
+
     // Repeated refunded update with restock=true does NOT double-restock
-    updateStaffReturnRequest({
+    await updateStaffReturnRequest({
       actor: staffAdmin,
       requestId: activeId,
       body: {

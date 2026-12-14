@@ -25,6 +25,7 @@ import type {
   SpecOption,
   StockAlert,
   StoreSettings,
+  StorefrontFacets,
   SupportTicket,
   UserAddress,
   UserProfile,
@@ -40,7 +41,7 @@ interface StoreContextValue {
   categories: CategoryItem[];
   brandsList: BrandItem[];
   specOptions: SpecOption[];
-  facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
+  facets: StorefrontFacets;
   productsLoading: boolean;
   bookmarkIds: number[];
   addresses: UserAddress[];
@@ -190,11 +191,7 @@ export interface StoreBootstrapProps {
   categories: CategoryItem[];
   brandsList: BrandItem[];
   specOptions: SpecOption[];
-  facets: {
-    brands: string[];
-    ramOptions: string[];
-    storageOptions: string[];
-  };
+  facets: StorefrontFacets;
   campaigns: FlashCampaign[];
   banners: HeroBanner[];
 }
@@ -212,11 +209,9 @@ export const StoreProvider: React.FC<{
   const [categories, setCategories] = useState<CategoryItem[]>(initialBootstrap?.categories || []);
   const [brandsList, setBrandsList] = useState<BrandItem[]>(initialBootstrap?.brandsList || []);
   const [specOptions, setSpecOptions] = useState<SpecOption[]>(initialBootstrap?.specOptions || []);
-  const [facets, setFacets] = useState<{
-    brands: string[];
-    ramOptions: string[];
-    storageOptions: string[];
-  }>(initialBootstrap?.facets || { brands: [], ramOptions: [], storageOptions: [] });
+  const [facets, setFacets] = useState<StorefrontFacets>(
+    initialBootstrap?.facets || { brands: [], ramOptions: [], storageOptions: [], osOptions: [] }
+  );
   const [productsLoading, setProductsLoading] = useState(false);
   const [bookmarkIds, setBookmarkIds] = useState<number[]>([]);
   const [addresses, setAddresses] = useState<UserAddress[]>([]);

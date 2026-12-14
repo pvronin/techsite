@@ -676,3 +676,22 @@ export function getWarrantyStatusLabel(
   };
   return (locale === 'en' ? mapEn : mapFa)[status] || status;
 }
+
+export function getRefundStatusLabel(
+  status: 'none' | 'pending_payout' | 'completed' | 'failed',
+  locale: LocaleCode = 'fa'
+): string {
+  const mapFa = {
+    none: 'تسویه ثبت‌نشده',
+    pending_payout: 'در صف واریز وجه',
+    completed: 'تسویه و واریز شد',
+    failed: 'خطا در تسویه بانکی',
+  };
+  const mapEn = {
+    none: 'No payout yet',
+    pending_payout: 'Payout pending',
+    completed: 'Refund settled',
+    failed: 'Payout failed',
+  };
+  return (locale === 'en' ? mapEn : mapFa)[status] || status;
+}

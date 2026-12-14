@@ -1,5 +1,3 @@
-import type { Request } from '../next/mini-router';
-
 interface Bucket {
   timestamps: number[];
 }
@@ -213,8 +211,4 @@ export function getClientIpFromHeaders(
   const forwarded = xff?.split(',')[0]?.trim();
   const raw = forwarded || fallbackRemote || 'unknown';
   return raw.toLowerCase();
-}
-
-export function getClientIp(req: Request): string {
-  return getClientIpFromHeaders(req.headers, req.socket.remoteAddress);
 }

@@ -93,6 +93,15 @@ function statusLabel(status: SupplierCatalogProduct['status']): string {
   return 'در انتظار بررسی';
 }
 
+function isSafeExternalHttpUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) => {
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -118,6 +127,7 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
     () => suppliers.find((supplier) => supplier.id === selectedId) || suppliers[0] || null,
     [suppliers, selectedId]
   );
+  const selectedSupplierId = selectedSupplier?.id ?? null;
 
   const loadSuppliers = useCallback(async () => {
     const response = await api.getAdminSuppliers();
@@ -190,12 +200,12 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
   }, [showToast]);
 
   useEffect(() => {
-    if (selectedSupplier) void loadSupplierDetails(selectedSupplier.id, productStatus);
+    if (selectedSupplierId !== null) void loadSupplierDetails(selectedSupplierId, productStatus);
     else {
       setProducts([]);
       setRuns([]);
     }
-  }, [selectedSupplier?.id, productStatus, loadSupplierDetails]);
+  }, [selectedSupplierId, productStatus, loadSupplierDetails]);
 
   const updateDraft = (supplierId: number, patch: Partial<SupplierDraft>) => {
     setDrafts((previous) => ({
@@ -301,6 +311,11 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
     }
     try {
       await api.deleteAdminSupplier(supplier.id);
+      setDrafts((previous) => {
+        const next = { ...previous };
+        delete next[supplier.id];
+        return next;
+      });
       showToast('تأمین‌کننده حذف شد.', 'success');
       await loadSuppliers();
     } catch (error) {
@@ -810,14 +825,16 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
                             <span>وضعیت: {statusLabel(product.status)}</span>
                           </div>
                         </div>
-                        <a
-                          href={product.sourceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-blue-700 text-xs inline-flex items-center gap-1 shrink-0"
-                        >
-                          منبع <ExternalLink className="w-3 h-3" />
-                        </a>
+                        {isSafeExternalHttpUrl(product.sourceUrl) && (
+                          <a
+                            href={product.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-blue-700 text-xs inline-flex items-center gap-1 shrink-0"
+                          >
+                            منبع <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
                       </div>
 
                       {product.status === 'pending' && (

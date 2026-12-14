@@ -30,6 +30,7 @@ import type {
   ReturnRequest,
   ReturnRequestStatus,
   ReturnRequestType,
+  StorefrontFacets,
   StorefrontProductsQuery,
   Review,
   ReviewModerationStatus,
@@ -37,11 +38,11 @@ import type {
   SpecOptionType,
   StockAlert,
   StoreSettings,
-  SupportTicket,
   Supplier,
   SupplierCatalogProduct,
   SupplierSourceType,
   SupplierSyncRun,
+  SupportTicket,
   UserAddress,
   UserProfile,
   UserRole,
@@ -249,7 +250,7 @@ export const api = {
       categories: CategoryItem[];
       brandsList: BrandItem[];
       specOptions: SpecOption[];
-      facets: { brands: string[]; ramOptions: string[]; storageOptions: string[] };
+      facets: StorefrontFacets;
     }>(
       `/api/products${toQueryString({
         search: query.search,
@@ -262,6 +263,7 @@ export const api = {
         minRating: query.minRating,
         rams: query.rams?.join(','),
         storages: query.storages?.join(','),
+        oses: query.oses?.join(','),
         sort: query.sort,
         page: query.page,
         pageSize: query.pageSize,
@@ -868,10 +870,15 @@ export const api = {
       }
     ),
   bulkReviewAdminSupplierProducts: (id: number, action: 'create' | 'ignore') =>
-    request<{ total: number; succeeded: number; failed: number; errors: Array<{ id: number; error: string }> }>(
-      '/api/admin/suppliers/' + id + '/products/bulk-review',
-      { method: 'POST', body: JSON.stringify({ action }) }
-    ),
+    request<{
+      total: number;
+      succeeded: number;
+      failed: number;
+      errors: Array<{ id: number; error: string }>;
+    }>('/api/admin/suppliers/' + id + '/products/bulk-review', {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    }),
   getAdminSupplierRuns: (id: number) =>
     request<{ runs: SupplierSyncRun[] }>('/api/admin/suppliers/' + id + '/runs'),
   exportAdminSupplierProducts: (id: number) =>

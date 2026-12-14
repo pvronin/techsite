@@ -54,10 +54,12 @@ export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   APP_URL: resolveAppUrl(),
   SESSION_SECRET: resolveSessionSecret(),
-  SQLITE_DB_PATH: path.resolve(
-    /*turbopackIgnore: true*/ process.cwd(),
-    process.env.SQLITE_DB_PATH || 'data/store.sqlite'
-  ),
+  get SQLITE_DB_PATH(): string {
+    return path.resolve(
+      /*turbopackIgnore: true*/ process.cwd(),
+      process.env.SQLITE_DB_PATH || 'data/store.sqlite'
+    );
+  },
   SESSION_COOKIE_NAME: 'avatech_session',
   SESSION_TTL_MS: 7 * 24 * 60 * 60 * 1000,
 };

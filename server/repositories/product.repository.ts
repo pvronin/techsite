@@ -8,6 +8,7 @@ import type {
   ProductFlashSaleInfo,
   ProductSpecs,
   ProductSuggestion,
+  StorefrontFacets,
   StorefrontProductsQuery,
 } from '../../src/shared/types';
 
@@ -187,6 +188,7 @@ export class SqliteProductRepository {
     addInFilter('p.brand', query.brands);
     addInFilter(`json_extract(p.specs_json, '$.ram')`, query.rams);
     addInFilter(`json_extract(p.specs_json, '$.storage')`, query.storages);
+    addInFilter(`json_extract(p.specs_json, '$.os')`, query.oses);
 
     if (
       query.minPrice !== null &&
@@ -252,31 +254,60 @@ export class SqliteProductRepository {
     };
   }
 
-  getStorefrontFacets(): { brands: string[]; ramOptions: string[]; storageOptions: string[] } {
+  getStorefrontFacets(category?: string): StorefrontFacets {
+    const cleanCategory = typeof category === 'string' ? category.trim() : '';
+    const hasCategory = cleanCategory !== '' && cleanCategory !== 'all';
+    const catSql = hasCategory ? ' AND category = ?' : '';
+    const catParams: SQLInputValue[] = hasCategory ? [cleanCategory] : [];
+
+    const sortCapacity = (values: string[]) =>
+      values.sort((a, b) => {
+        const toGb = (s: string): number => {
+          const match = /(\d+(?:\.\d+)?)\s*(TB|GB)/i.exec(s);
+          if (!match) return Number.MAX_SAFE_INTEGER;
+          const num = Number(match[1]);
+          return match[2].toUpperCase() === 'TB' ? num * 1024 : num;
+        };
+        const diff = toGb(a) - toGb(b);
+        return diff !== 0 ? diff : a.localeCompare(b, 'en', { numeric: true });
+      });
+
     const brands = this.db
       .prepare(
-        'SELECT DISTINCT brand AS value FROM products WHERE is_active = 1 ORDER BY brand COLLATE NOCASE'
+        `SELECT DISTINCT brand AS value FROM products WHERE is_active = 1${catSql} ORDER BY brand COLLATE NOCASE`
       )
-      .all() as unknown as Array<{ value: string }>;
+      .all(...catParams) as unknown as Array<{ value: string }>;
     const rams = this.db
       .prepare(
         `SELECT DISTINCT json_extract(specs_json, '$.ram') AS value
-       FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.ram') IS NOT NULL
-       ORDER BY value`
+       FROM products WHERE is_active = 1${catSql}
+         AND json_extract(specs_json, '$.ram') IS NOT NULL
+         AND TRIM(json_extract(specs_json, '$.ram')) != ''`
       )
-      .all() as unknown as Array<{ value: string }>;
+      .all(...catParams) as unknown as Array<{ value: string }>;
     const storages = this.db
       .prepare(
         `SELECT DISTINCT json_extract(specs_json, '$.storage') AS value
-       FROM products WHERE is_active = 1 AND json_extract(specs_json, '$.storage') IS NOT NULL
-       ORDER BY value`
+       FROM products WHERE is_active = 1${catSql}
+         AND json_extract(specs_json, '$.storage') IS NOT NULL
+         AND TRIM(json_extract(specs_json, '$.storage')) != ''`
       )
-      .all() as unknown as Array<{ value: string }>;
+      .all(...catParams) as unknown as Array<{ value: string }>;
+    const oses = this.db
+      .prepare(
+        `SELECT DISTINCT json_extract(specs_json, '$.os') AS value
+       FROM products WHERE is_active = 1${catSql}
+         AND json_extract(specs_json, '$.os') IS NOT NULL
+         AND TRIM(json_extract(specs_json, '$.os')) != ''
+       ORDER BY value COLLATE NOCASE`
+      )
+      .all(...catParams) as unknown as Array<{ value: string }>;
 
     return {
       brands: brands.map((row) => row.value).filter(Boolean),
-      ramOptions: rams.map((row) => row.value).filter(Boolean),
-      storageOptions: storages.map((row) => row.value).filter(Boolean),
+      ramOptions: sortCapacity(rams.map((row) => row.value).filter(Boolean)),
+      storageOptions: sortCapacity(storages.map((row) => row.value).filter(Boolean)),
+      osOptions: oses.map((row) => row.value).filter(Boolean),
     };
   }
 

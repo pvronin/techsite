@@ -1,14 +1,21 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { ArrowLeft, ArrowRight, FileText, Package, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order, OrderItem, PaginatedResult, ReturnRequest } from '../shared/types';
-import { InvoiceModal } from './InvoiceModal';
-import { ReturnRequestModal } from './returns/ReturnRequestModal';
 import { ReturnTimelineCard } from './returns/ReturnTimelineCard';
+
+const InvoiceModal = dynamic(() => import('./InvoiceModal').then((mod) => mod.InvoiceModal), {
+  ssr: false,
+});
+const ReturnRequestModal = dynamic(
+  () => import('./returns/ReturnRequestModal').then((mod) => mod.ReturnRequestModal),
+  { ssr: false }
+);
 
 export const OrdersView: React.FC = () => {
   const { locale, t, navigate, showToast } = useUiStore();

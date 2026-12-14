@@ -4,8 +4,17 @@ import { getServerContext } from '../db/bootstrap';
 import { verifySessionToken } from '../utils/crypto';
 import { parseCookies } from '../middleware/auth.middleware';
 import { toPublicUser } from '../repositories/user.repository';
-import type { UserProfile } from '../../src/shared/types';
+import { invalidateStoreCache } from '../utils/cache';
+import { revalidateStorefrontCache } from '../utils/revalidate';
+import type { UserProfile, UserRole } from '../../src/shared/types';
 import { getClientIpFromHeaders } from '../middleware/rate-limit.middleware';
+
+export interface ServiceJsonResult<T = Record<string, unknown>> {
+  status: number;
+  body: T;
+  headers?: Record<string, string>;
+  sessionToken?: string;
+}
 
 export function isHttpsRequest(request: Request): boolean {
   try {
@@ -30,6 +39,22 @@ export function getNextClientIp(request: Request): string {
     : hostVal.split(':')[0];
   const isLocalHost = hostOnly === 'localhost' || hostOnly === '127.0.0.1' || hostOnly === '::1';
   return getClientIpFromHeaders(request.headers, isLocalHost ? '127.0.0.1' : '');
+}
+
+export function isLocalNextBootstrapRequest(request: Request): boolean {
+  const ip = getNextClientIp(request);
+  const remoteIsLoopback =
+    ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.startsWith('::ffff:127.');
+  if (!remoteIsLoopback) return false;
+
+  const hostHeader = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase();
+  const hostname = hostHeader.startsWith('[')
+    ? hostHeader.slice(1, hostHeader.indexOf(']'))
+    : hostHeader.split(':')[0];
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 
 export function verifyNextCsrfOrigin(request: Request): NextResponse | null {
@@ -156,6 +181,86 @@ export function resolveSessionUserFromRequest(request: Request): UserProfile | n
   const userRecord = userRepo.findById(payload.sub);
   if (!userRecord || !userRecord.isActive) return null;
   return toPublicUser(userRecord);
+}
+
+export function requireAuthUser(
+  request: Request
+): { user: UserProfile } | { errorResponse: NextResponse } {
+  const user = resolveSessionUserFromRequest(request);
+  if (!user) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: 'برای انجام این عملیات باید وارد حساب کاربری خود شوید' },
+        { status: 401 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export function requireRolesUser(
+  request: Request,
+  allowedRoles: UserRole[]
+): { user: UserProfile } | { errorResponse: NextResponse } {
+  const user = resolveSessionUserFromRequest(request);
+  if (!user) {
+    return {
+      errorResponse: NextResponse.json({ error: 'احراز هویت الزامی است' }, { status: 401 }),
+    };
+  }
+  if (!allowedRoles.includes(user.role)) {
+    return {
+      errorResponse: NextResponse.json(
+        { error: 'شما مجوز دسترسی به این بخش را ندارید' },
+        { status: 403 }
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function parseAuthenticatedMutation(
+  request: Request,
+  options: { roles?: UserRole[]; maxBytes?: number; allowEmptyBody?: boolean } = {}
+): Promise<{ user: UserProfile; body: unknown } | { errorResponse: NextResponse }> {
+  const csrfError = verifyNextCsrfOrigin(request);
+  if (csrfError) return { errorResponse: csrfError };
+
+  const auth = options.roles ? requireRolesUser(request, options.roles) : requireAuthUser(request);
+  if ('errorResponse' in auth) return auth;
+
+  if (options.allowEmptyBody && !request.body) {
+    return { user: auth.user, body: {} };
+  }
+
+  const parsed = await parseJsonBodyWithLimit(request, options.maxBytes ?? 1024 * 1024);
+  if ('errorResponse' in parsed) return parsed;
+  return { user: auth.user, body: parsed.data };
+}
+
+export function jsonFromServiceResult<T>(
+  result: ServiceJsonResult<T>,
+  options: { invalidateCacheOnSuccess?: boolean; request?: Request } = {}
+): NextResponse {
+  if (options.invalidateCacheOnSuccess && result.status < 400) {
+    invalidateStoreCache();
+    revalidateStorefrontCache();
+  }
+  const response = NextResponse.json(result.body, { status: result.status });
+  if (result.headers) {
+    for (const [k, v] of Object.entries(result.headers)) {
+      response.headers.set(k, v);
+    }
+  }
+  if (result.sessionToken && options.request) {
+    attachSessionCookie(response, result.sessionToken, options.request);
+  }
+  return response;
+}
+
+export function invalidateAllStorefrontCaches(): void {
+  invalidateStoreCache();
+  revalidateStorefrontCache();
 }
 
 export function attachSessionCookie(response: NextResponse, token: string, request: Request): void {

@@ -178,6 +178,33 @@ test('Cache utility, shared storefront route loader, and seed URLs work cleanly'
         (item) => item.category === 'laptop' && item.stock > 0
       )
     );
+    assert.ok(categoryRouteData.facets.osOptions.includes('macOS Sequoia'));
+    assert.equal(categoryRouteData.facets.osOptions.includes('iOS 18'), false);
+
+    const mobileRouteData = getStorefrontRouteData({
+      categorySlug: 'mobile',
+      searchParams: { oses: 'iOS 18' },
+      pageName: 'خرید موبایل',
+      description: 'توضیح',
+      routePath: '/category/mobile',
+    });
+    assert.ok(mobileRouteData.initialPagedProducts.items.length > 0);
+    assert.ok(
+      mobileRouteData.initialPagedProducts.items.every(
+        (item) => item.category === 'mobile' && item.specs.os === 'iOS 18'
+      )
+    );
+    assert.equal(mobileRouteData.facets.osOptions.includes('Windows 11 Pro'), false);
+
+    const accRouteData = getStorefrontRouteData({
+      categorySlug: 'accessory',
+      searchParams: {},
+      pageName: 'لوازم جانبی',
+      description: 'توضیح',
+      routePath: '/category/accessory',
+    });
+    assert.deepEqual(accRouteData.facets.ramOptions, []);
+    assert.deepEqual(accRouteData.facets.osOptions, []);
 
     const firstSlug = homepage.laptopProducts[0].slug;
     const detail = getProductDetailData(firstSlug);

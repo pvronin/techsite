@@ -2,20 +2,41 @@ import crypto from 'node:crypto';
 import { ENV } from '../config/env';
 import type { UserRole } from '../../src/shared/types';
 
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${derivedKey}`;
+const SCRYPT_KEYLEN = 64;
+const SCRYPT_OPTIONS: crypto.ScryptOptions = {
+  N: 16384,
+  r: 8,
+  p: 1,
+};
+
+function scryptAsync(password: string, salt: string): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, SCRYPT_KEYLEN, SCRYPT_OPTIONS, (err, derivedKey) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve(derivedKey);
+    });
+  });
 }
 
-export function verifyPassword(password: string, storedHash: string): boolean {
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derivedKey = await scryptAsync(password, salt);
+  return `${salt}:${derivedKey.toString('hex')}`;
+}
+
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   const parts = storedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, keyHex] = parts;
   if (!salt || !keyHex) return false;
 
   const expectedBuffer = Buffer.from(keyHex, 'hex');
-  const actualBuffer = crypto.scryptSync(password, salt, 64);
+  if (expectedBuffer.length === 0) return false;
+
+  const actualBuffer = await scryptAsync(password, salt);
   if (expectedBuffer.length !== actualBuffer.length) return false;
 
   return crypto.timingSafeEqual(expectedBuffer, actualBuffer);

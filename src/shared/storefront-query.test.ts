@@ -9,7 +9,7 @@ import {
 
 test('parseStorefrontSearchParams parses filters, arrays, numeric bounds, and page safely', () => {
   const params = new URLSearchParams(
-    'q=macbook&brands=Apple,ASUS&rams=16GB&storages=512GB,1TB&minPrice=10000000&maxPrice=90000000&inStock=true&discounted=1&minRating=4&sort=price_asc&page=3'
+    'q=macbook&brands=Apple,ASUS&rams=16GB&storages=512GB,1TB&oses=macOS%20Sequoia,Windows%2011%20Pro&minPrice=10000000&maxPrice=90000000&inStock=true&discounted=1&minRating=4&sort=price_asc&page=3'
   );
   const parsed = parseStorefrontSearchParams(params, 'laptop');
 
@@ -19,6 +19,7 @@ test('parseStorefrontSearchParams parses filters, arrays, numeric bounds, and pa
   assert.deepEqual(parsed.filters.brands, ['Apple', 'ASUS']);
   assert.deepEqual(parsed.filters.rams, ['16GB']);
   assert.deepEqual(parsed.filters.storages, ['512GB', '1TB']);
+  assert.deepEqual(parsed.filters.oses, ['macOS Sequoia', 'Windows 11 Pro']);
   assert.equal(parsed.filters.minPrice, 10_000_000);
   assert.equal(parsed.filters.maxPrice, 90_000_000);
   assert.equal(parsed.filters.inStockOnly, true);

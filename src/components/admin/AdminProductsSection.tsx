@@ -72,18 +72,34 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
   const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
   const [bulkPricePercent, setBulkPricePercent] = useState('10');
   const visibleProductIds = products.map((product) => product.id);
-  const allVisibleSelected = visibleProductIds.length > 0 && visibleProductIds.every((id) => selectedProductIds.includes(id));
+  const allVisibleSelected =
+    visibleProductIds.length > 0 &&
+    visibleProductIds.every((id) => selectedProductIds.includes(id));
 
   const toggleProductSelection = (id: number) => {
-    setSelectedProductIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
+    setSelectedProductIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    );
   };
 
   const submitBulkPriceAdjustment = async (productIds?: number[]) => {
     const percent = Number(bulkPricePercent);
-    if (!Number.isFinite(percent) || percent < -99 || percent > 1000) return;
-    const targetLabel = productIds ? String(productIds.length) + ' محصول انتخاب‌شده' : 'تمام محصولات سایت';
-    const actionLabel = percent > 0 ? percent + ' درصد افزایش' : percent < 0 ? Math.abs(percent) + ' درصد کاهش' : 'بدون تغییر قیمت';
-    if (percent === 0 || !window.confirm('قیمت ' + targetLabel + ' با ' + actionLabel + ' به‌روزرسانی شود؟ این عملیات قابل بازگشت خودکار نیست.')) return;
+    if (!Number.isFinite(percent) || percent < -99 || percent > 1000 || percent === 0) return;
+    const targetLabel = productIds
+      ? String(productIds.length) + ' محصول انتخاب‌شده'
+      : 'تمام محصولات سایت';
+    const actionLabel = percent > 0 ? percent + ' درصد افزایش' : Math.abs(percent) + ' درصد کاهش';
+    if (
+      !window.confirm(
+        'قیمت ' +
+          targetLabel +
+          ' با ' +
+          actionLabel +
+          ' به‌روزرسانی شود؟ این عملیات قابل بازگشت خودکار نیست.'
+      )
+    ) {
+      return;
+    }
     const succeeded = await onBulkPriceAdjustment({ percent, productIds });
     if (productIds && succeeded) setSelectedProductIds([]);
   };
@@ -200,20 +216,65 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-sm font-bold text-slate-900">تعدیل گروهی قیمت محصولات</h3>
-            <p className="text-xs text-slate-500 mt-1">درصد مثبت برای افزایش و درصد منفی برای کاهش قیمت است. قیمت اصلی و قیمت تخفیف‌دار با یک نسبت تغییر می‌کنند.</p>
+            <p className="text-xs text-slate-500 mt-1">
+              درصد مثبت برای افزایش و درصد منفی برای کاهش قیمت است. قیمت اصلی و قیمت تخفیف‌دار با یک
+              نسبت تغییر می‌کنند.
+            </p>
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="bulk-product-price-percent" className="text-xs text-slate-600 whitespace-nowrap">درصد تغییر</label>
-            <input id="bulk-product-price-percent" type="number" min="-99" max="1000" step="0.01" value={bulkPricePercent} onChange={(event) => setBulkPricePercent(event.target.value)} className="w-28 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white text-left" dir="ltr" />
+            <label
+              htmlFor="bulk-product-price-percent"
+              className="text-xs text-slate-600 whitespace-nowrap"
+            >
+              درصد تغییر
+            </label>
+            <input
+              id="bulk-product-price-percent"
+              type="number"
+              min="-99"
+              max="1000"
+              step="0.01"
+              value={bulkPricePercent}
+              onChange={(event) => setBulkPricePercent(event.target.value)}
+              className="w-28 px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white text-left"
+              dir="ltr"
+            />
             <span className="text-sm font-semibold text-slate-500">٪</span>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={() => void submitBulkPriceAdjustment()} disabled={productsLoading} className="px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 disabled:opacity-50">اعمال روی تمام محصولات سایت</button>
-          <button type="button" onClick={() => void submitBulkPriceAdjustment(selectedProductIds)} disabled={selectedProductIds.length === 0 || productsLoading} className="px-3.5 py-2 rounded-lg border border-blue-300 bg-white text-blue-800 text-xs font-semibold hover:bg-blue-50 disabled:opacity-40">اعمال روی {formatNumber(selectedProductIds.length, locale)} محصول انتخاب‌شده</button>
-          {selectedProductIds.length > 0 && <button type="button" onClick={() => setSelectedProductIds([])} className="px-3 py-2 text-xs text-slate-500 hover:text-slate-800">پاک‌کردن انتخاب‌ها</button>}
+          <button
+            type="button"
+            onClick={() => void submitBulkPriceAdjustment()}
+            disabled={productsLoading || Number(bulkPricePercent) === 0}
+            className="px-3.5 py-2 rounded-lg bg-blue-700 text-white text-xs font-semibold hover:bg-blue-800 disabled:opacity-50"
+          >
+            اعمال روی تمام محصولات سایت
+          </button>
+          <button
+            type="button"
+            onClick={() => void submitBulkPriceAdjustment(selectedProductIds)}
+            disabled={
+              selectedProductIds.length === 0 || productsLoading || Number(bulkPricePercent) === 0
+            }
+            className="px-3.5 py-2 rounded-lg border border-blue-300 bg-white text-blue-800 text-xs font-semibold hover:bg-blue-50 disabled:opacity-40"
+          >
+            اعمال روی {formatNumber(selectedProductIds.length, locale)} محصول انتخاب‌شده
+          </button>
+          {selectedProductIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSelectedProductIds([])}
+              className="px-3 py-2 text-xs text-slate-500 hover:text-slate-800"
+            >
+              پاک‌کردن انتخاب‌ها
+            </button>
+          )}
         </div>
-        <p className="text-[11px] text-slate-500">انتخاب محصولات از طریق چک‌باکس جدول انجام می‌شود. می‌توانی از صفحه‌های مختلف محصول انتخاب کنی؛ گزینهٔ اول تمام محصولات سایت، حتی محصولات مخفی را شامل می‌شود.</p>
+        <p className="text-[11px] text-slate-500">
+          انتخاب محصولات از طریق چک‌باکس جدول انجام می‌شود. می‌توانی از صفحه‌های مختلف محصول انتخاب
+          کنی؛ گزینهٔ اول تمام محصولات سایت، حتی محصولات مخفی را شامل می‌شود.
+        </p>
       </div>
 
       {productsLoading ? (
@@ -244,11 +305,19 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
             <thead className="bg-slate-50 text-xs text-slate-600 border-b border-slate-200">
               <tr>
                 <th className="py-3 px-4 font-semibold">
-                  <input type="checkbox" aria-label="انتخاب همه محصولات این صفحه" checked={allVisibleSelected}
-                    onChange={(event) => setSelectedProductIds((current) => event.target.checked
-                      ? Array.from(new Set([...current, ...visibleProductIds]))
-                      : current.filter((id) => !visibleProductIds.includes(id)))}
-                    className="w-4 h-4 accent-blue-700" />
+                  <input
+                    type="checkbox"
+                    aria-label="انتخاب همه محصولات این صفحه"
+                    checked={allVisibleSelected}
+                    onChange={(event) =>
+                      setSelectedProductIds((current) =>
+                        event.target.checked
+                          ? Array.from(new Set([...current, ...visibleProductIds]))
+                          : current.filter((id) => !visibleProductIds.includes(id))
+                      )
+                    }
+                    className="w-4 h-4 accent-blue-700"
+                  />
                 </th>
                 <th className="py-3 px-4 font-semibold">
                   <button
@@ -362,8 +431,13 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
               {products.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50/60">
                   <td className="py-3 px-4">
-                    <input type="checkbox" aria-label={'انتخاب ' + p.title} checked={selectedProductIds.includes(p.id)}
-                      onChange={() => toggleProductSelection(p.id)} className="w-4 h-4 accent-blue-700" />
+                    <input
+                      type="checkbox"
+                      aria-label={'انتخاب ' + p.title}
+                      checked={selectedProductIds.includes(p.id)}
+                      onChange={() => toggleProductSelection(p.id)}
+                      className="w-4 h-4 accent-blue-700"
+                    />
                   </td>
                   <td className="py-3 px-4">
                     <div className="font-semibold text-slate-900">{p.title}</div>

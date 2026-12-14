@@ -7,12 +7,14 @@ import {
   formatDate,
   formatNumber,
   formatPrice,
+  getRefundStatusLabel,
   getReturnReasonLabel,
   getReturnResolutionLabel,
   getReturnStatusLabel,
   getReturnTypeLabel,
   getWarrantyStatusLabel,
 } from '../../shared/i18n';
+import { getAllowedNextReturnStatuses, isTerminalReturnStatus } from '../../shared/returns-rules';
 import type {
   LocaleCode,
   PaginatedResult,
@@ -249,7 +251,10 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
               restock: false,
             };
             const maxRefund = item.quantity * item.unitPrice;
-            const isCancelled = item.status === 'cancelled';
+            const isTerminal = isTerminalReturnStatus(item.status);
+            const allowedStatuses = getAllowedNextReturnStatuses(item.status);
+            const canOfferRestock =
+              !item.isRestocked && (draft.status === 'refunded' || draft.status === 'resolved');
 
             return (
               <article
@@ -300,14 +305,30 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                     </div>
                   </div>
 
-                  <div className="text-end text-xs">
+                  <div className="text-end text-xs space-y-1">
                     <div className="font-bold text-slate-900">
                       {getReturnStatusLabel(item.status, locale)}
                     </div>
-                    <div className="inline-flex items-center gap-1 text-slate-600 mt-1">
+                    <div className="inline-flex items-center gap-1 text-slate-600">
                       <ShieldCheck className="w-3.5 h-3.5 text-blue-700" />
                       <span>{getWarrantyStatusLabel(item.warrantyStatus, locale)}</span>
                     </div>
+                    {item.isRestocked && (
+                      <div className="text-[11px] font-semibold text-emerald-700">
+                        به انبار بازگردانده شد
+                        {item.restockedAt ? ` (${formatDate(item.restockedAt, locale)})` : ''}
+                      </div>
+                    )}
+                    {item.refundStatus !== 'none' && (
+                      <div className="text-[11px] font-semibold text-slate-700">
+                        {getRefundStatusLabel(item.refundStatus, locale)}
+                        {item.refundReference ? (
+                          <span className="ms-1 font-mono text-emerald-700" dir="ltr">
+                            ({item.refundReference})
+                          </span>
+                        ) : null}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -315,7 +336,20 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                   {item.issueDescription}
                 </p>
 
-                {!isCancelled && (
+                {isTerminal ? (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <span>
+                      پرونده در وضعیت نهایی{' '}
+                      <strong>{getReturnStatusLabel(item.status, locale)}</strong> بسته شده است و
+                      امکان بازگشت به مراحل قبلی وجود ندارد.
+                    </span>
+                    {item.refundAmount > 0 && (
+                      <span className="font-bold text-emerald-700 tabular-nums">
+                        مبلغ استرداد: {formatPrice(item.refundAmount, locale)}
+                      </span>
+                    )}
+                  </div>
+                ) : (
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end pt-1">
                     <div className="md:col-span-3">
                       <label className="block text-[11px] font-semibold text-slate-600 mb-1">
@@ -334,7 +368,7 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                         }
                         className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg bg-white"
                       >
-                        {STAFF_STATUS_OPTIONS.map((st) => (
+                        {allowedStatuses.map((st) => (
                           <option key={st} value={st}>
                             {getReturnStatusLabel(st, locale)}
                           </option>
@@ -375,6 +409,7 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                         type="number"
                         min={0}
                         max={maxRefund}
+                        disabled={item.refundStatus === 'completed'}
                         value={draft.refundAmount}
                         onChange={(e) =>
                           setDrafts((prev) => ({
@@ -382,7 +417,7 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                             [item.id]: { ...draft, refundAmount: e.target.value },
                           }))
                         }
-                        className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg tabular-nums"
+                        className="w-full px-2.5 py-2 text-xs border border-slate-200 rounded-lg tabular-nums disabled:bg-slate-100"
                       />
                     </div>
 
@@ -405,7 +440,7 @@ export const AdminReturnsSection: React.FC<AdminReturnsSectionProps> = ({
                     </div>
 
                     <div className="md:col-span-12 flex flex-wrap items-center justify-between gap-3 pt-1">
-                      {draft.status === 'refunded' && item.status !== 'refunded' ? (
+                      {canOfferRestock ? (
                         <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                           <input
                             type="checkbox"

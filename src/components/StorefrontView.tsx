@@ -22,13 +22,24 @@ import {
   serializeStorefrontQueryKey,
   serializeStorefrontSearchParams,
 } from '../shared/storefront-query';
-import type { PaginatedResult, Product, ProductFilters, SortOption } from '../shared/types';
+import {
+  getCategoryFilterCapabilities,
+  pruneFiltersForCategoryFacets,
+} from '../shared/category-filters';
+import type {
+  PaginatedResult,
+  Product,
+  ProductFilters,
+  SortOption,
+  StorefrontFacets,
+} from '../shared/types';
 import { ProductCard } from './ProductCard';
 
 interface StorefrontViewProps {
   categorySlug?: string;
   initialQuery?: string;
   initialFilters?: ProductFilters;
+  initialFacets?: StorefrontFacets;
   initialPage?: number;
   initialPagedProducts?: PaginatedResult<Product>;
 }
@@ -37,10 +48,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   categorySlug,
   initialQuery,
   initialFilters,
+  initialFacets,
   initialPage,
   initialPagedProducts,
 }) => {
-  const { categories, facets } = useTaxonomyStore();
+  const { categories, facets: globalFacets } = useTaxonomyStore();
   const { locale, t, navigate, showToast } = useUiStore();
   const activeCatSlug = categorySlug || 'all';
   const isEn = locale === 'en';
@@ -63,6 +75,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   }, [initialFilters, initialPage, initialQuery, activeCatSlug]);
 
   const [filters, setFilters] = useState<ProductFilters>(resolvedInitialState.filters);
+  const [categoryFacets, setCategoryFacets] = useState<StorefrontFacets>(
+    initialFacets || globalFacets
+  );
   const [currentPage, setCurrentPage] = useState<number>(resolvedInitialState.page);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(!initialPagedProducts);
@@ -86,23 +101,42 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   );
 
   useEffect(() => {
+    if (initialFacets) {
+      setCategoryFacets(initialFacets);
+    } else if (activeCatSlug === 'all') {
+      setCategoryFacets(globalFacets);
+    }
+  }, [initialFacets, globalFacets, activeCatSlug]);
+
+  useEffect(() => {
     if (prevCatSlugRef.current !== activeCatSlug) {
       prevCatSlugRef.current = activeCatSlug;
       if (initialFilters && initialPagedProducts) {
-        const nextFilters = { ...initialFilters, category: activeCatSlug };
+        const baseFilters = { ...initialFilters, category: activeCatSlug };
+        const nextFilters = initialFacets
+          ? pruneFiltersForCategoryFacets(baseFilters, initialFacets)
+          : baseFilters;
         const nextPage = initialPage && initialPage > 0 ? initialPage : 1;
         setFilters(nextFilters);
+        if (initialFacets) setCategoryFacets(initialFacets);
         setCurrentPage(nextPage);
         setPagedProducts(initialPagedProducts);
         setCatalogLoading(false);
         prevSearchRef.current = nextFilters.search;
         lastFetchedKeyRef.current = serializeStorefrontQueryKey(nextFilters, nextPage);
       } else {
-        setFilters((prev) => ({ ...prev, category: activeCatSlug }));
+        setFilters((prev) => ({
+          ...prev,
+          category: activeCatSlug,
+          brands: [],
+          rams: [],
+          storages: [],
+          oses: [],
+        }));
         setCurrentPage(1);
       }
     }
-  }, [activeCatSlug, initialFilters, initialPage, initialPagedProducts]);
+  }, [activeCatSlug, initialFilters, initialFacets, initialPage, initialPagedProducts]);
 
   useEffect(() => {
     if (prevInitialQueryRef.current !== initialQuery) {
@@ -167,6 +201,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             if (!active) return;
             const resolvedPage = result.page || currentPage;
             lastFetchedKeyRef.current = serializeStorefrontQueryKey(filters, resolvedPage);
+            if (result.facets) {
+              setCategoryFacets(result.facets);
+            }
             setPagedProducts({
               items: result.products,
               total: result.total,
@@ -260,6 +297,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     }));
   };
 
+  const toggleOs = (os: string) => {
+    updateFilters((prev) => ({
+      ...prev,
+      oses: prev.oses.includes(os) ? prev.oses.filter((o) => o !== os) : [...prev.oses, os],
+    }));
+  };
+
   const resetFilters = () => {
     setFilters({ ...DEFAULT_STOREFRONT_FILTERS, category: activeCatSlug });
     setCurrentPage(1);
@@ -286,7 +330,13 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     filters.discountedOnly ||
     filters.minRating > 0 ||
     filters.rams.length > 0 ||
-    filters.storages.length > 0;
+    filters.storages.length > 0 ||
+    filters.oses.length > 0;
+
+  const filterCaps = useMemo(
+    () => getCategoryFilterCapabilities(activeCatSlug, categoryFacets),
+    [activeCatSlug, categoryFacets]
+  );
 
   const categoryOptions =
     categories.length > 0
@@ -385,107 +435,159 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
         </div>
       </div>
 
-      {/* Brands */}
-      <div className="pt-4 border-t border-slate-200">
-        <h3 className="text-xs font-bold text-slate-900 mb-3">{isEn ? 'Brands' : 'برند سازنده'}</h3>
-        <div className="space-y-2 max-h-48 overflow-y-auto">
-          {facets.brands.map((brand) => (
-            <label
-              key={brand}
-              className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer"
-            >
-              <input
-                type="checkbox"
-                checked={filters.brands.includes(brand)}
-                onChange={() => toggleBrand(brand)}
-                className="w-4 h-4 rounded accent-blue-700"
-              />
-              <span>{brand}</span>
-            </label>
-          ))}
+      {/* Brands (scoped dynamically by active category) */}
+      {categoryFacets.brands.length > 0 && (
+        <div className="pt-4 border-t border-slate-200">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-xs font-bold text-slate-900">{isEn ? 'Brands' : 'برند سازنده'}</h3>
+            {filters.brands.length > 0 && (
+              <button
+                type="button"
+                onClick={() => updateFilters((prev) => ({ ...prev, brands: [] }))}
+                className="text-[11px] text-blue-700 hover:underline"
+              >
+                {isEn ? 'Clear' : 'پاک کردن'}
+              </button>
+            )}
+          </div>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {categoryFacets.brands.map((brand) => (
+              <label
+                key={brand}
+                className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer"
+              >
+                <input
+                  type="checkbox"
+                  checked={filters.brands.includes(brand)}
+                  onChange={() => toggleBrand(brand)}
+                  className="w-4 h-4 rounded accent-blue-700"
+                />
+                <span>{brand}</span>
+              </label>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Hardware Specs Multi-Select Filters */}
-      <div className="pt-4 border-t border-slate-200 space-y-4">
-        <h3 className="text-xs font-bold text-slate-900">
-          {isEn ? 'Hardware Specs' : 'مشخصات سخت‌افزاری'}
-        </h3>
+      {/* Category-Relevant Hardware & OS Multi-Select Filters */}
+      {filterCaps.showSpecsSection && (
+        <div className="pt-4 border-t border-slate-200 space-y-4">
+          <h3 className="text-xs font-bold text-slate-900">
+            {isEn ? 'Technical Specs' : 'مشخصات فنی مرتبط'}
+          </h3>
 
-        {facets.ramOptions.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600">
-                {isEn ? 'Memory (RAM)' : 'حافظه رم (RAM)'}
-              </span>
-              {filters.rams.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => updateFilters((prev) => ({ ...prev, rams: [] }))}
-                  className="text-[11px] text-blue-700 hover:underline"
-                >
-                  {isEn ? 'Clear' : 'پاک کردن'}
-                </button>
-              )}
+          {filterCaps.showOs && (
+            <div data-testid="os-filter-section">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isEn ? 'Operating System' : 'سیستم‌عامل'}
+                </span>
+                {filters.oses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilters((prev) => ({ ...prev, oses: [] }))}
+                    className="text-[11px] text-blue-700 hover:underline"
+                  >
+                    {isEn ? 'Clear' : 'پاک کردن'}
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {categoryFacets.osOptions.map((os) => (
+                  <label
+                    key={os}
+                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={filters.oses.includes(os)}
+                      onChange={() => toggleOs(os)}
+                      className="w-3.5 h-3.5 rounded accent-blue-700"
+                    />
+                    <span dir="ltr" className="font-mono">
+                      {os}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {facets.ramOptions.map((ram) => (
-                <label
-                  key={ram}
-                  className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filters.rams.includes(ram)}
-                    onChange={() => toggleRam(ram)}
-                    className="w-3.5 h-3.5 rounded accent-blue-700"
-                  />
-                  <span dir="ltr" className="font-mono">
-                    {ram}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        )}
+          )}
 
-        {facets.storageOptions.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-600">
-                {isEn ? 'Internal Storage' : 'حافظه داخلی'}
-              </span>
-              {filters.storages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => updateFilters((prev) => ({ ...prev, storages: [] }))}
-                  className="text-[11px] text-blue-700 hover:underline"
-                >
-                  {isEn ? 'Clear' : 'پاک کردن'}
-                </button>
-              )}
+          {filterCaps.showRam && (
+            <div data-testid="ram-filter-section">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isEn ? 'Memory (RAM)' : 'حافظه رم (RAM)'}
+                </span>
+                {filters.rams.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilters((prev) => ({ ...prev, rams: [] }))}
+                    className="text-[11px] text-blue-700 hover:underline"
+                  >
+                    {isEn ? 'Clear' : 'پاک کردن'}
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {categoryFacets.ramOptions.map((ram) => (
+                  <label
+                    key={ram}
+                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={filters.rams.includes(ram)}
+                      onChange={() => toggleRam(ram)}
+                      className="w-3.5 h-3.5 rounded accent-blue-700"
+                    />
+                    <span dir="ltr" className="font-mono">
+                      {ram}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
-            <div className="space-y-1.5 max-h-40 overflow-y-auto">
-              {facets.storageOptions.map((st) => (
-                <label
-                  key={st}
-                  className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
-                >
-                  <input
-                    type="checkbox"
-                    checked={filters.storages.includes(st)}
-                    onChange={() => toggleStorage(st)}
-                    className="w-3.5 h-3.5 rounded accent-blue-700"
-                  />
-                  <span dir="ltr" className="font-mono">
-                    {st}
-                  </span>
-                </label>
-              ))}
+          )}
+
+          {filterCaps.showStorage && (
+            <div data-testid="storage-filter-section">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isEn ? 'Internal Storage' : 'حافظه داخلی'}
+                </span>
+                {filters.storages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => updateFilters((prev) => ({ ...prev, storages: [] }))}
+                    className="text-[11px] text-blue-700 hover:underline"
+                  >
+                    {isEn ? 'Clear' : 'پاک کردن'}
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                {categoryFacets.storageOptions.map((st) => (
+                  <label
+                    key={st}
+                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={filters.storages.includes(st)}
+                      onChange={() => toggleStorage(st)}
+                      className="w-3.5 h-3.5 rounded accent-blue-700"
+                    />
+                    <span dir="ltr" className="font-mono">
+                      {st}
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* Price Range */}
       <div className="pt-4 border-t border-slate-200 space-y-3">

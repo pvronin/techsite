@@ -3,11 +3,14 @@ import { getServerContext } from '../db/bootstrap';
 import { withTransaction } from '../db/sqlite';
 import { invalidateStoreCache } from '../utils/cache';
 import { revalidateStorefrontCache } from '../utils/revalidate';
+import { canTransitionReturnStatus, isTerminalReturnStatus } from '../../src/shared/returns-rules';
+import { processReturnRefundPayout } from './refund-gateway';
 import type {
   AdminReturnsQuery,
   PaginatedResult,
   ReturnPreferredResolution,
   ReturnReasonCategory,
+  ReturnRefundStatus,
   ReturnRequest,
   ReturnRequestStatus,
   ReturnRequestType,
@@ -261,11 +264,11 @@ export function listStaffReturns(params: URLSearchParams): PaginatedResult<Retur
   };
 }
 
-export function updateStaffReturnRequest(options: {
+export async function updateStaffReturnRequest(options: {
   actor: UserProfile;
   requestId: number;
   body: unknown;
-}): ServiceJsonResult<{ request?: ReturnRequest; error?: string }> {
+}): Promise<ServiceJsonResult<{ request?: ReturnRequest; error?: string }>> {
   if (!Number.isSafeInteger(options.requestId) || options.requestId <= 0) {
     return { status: 400, body: { error: 'شناسه درخواست نامعتبر است' } };
   }
@@ -290,6 +293,17 @@ export function updateStaffReturnRequest(options: {
       : existing.status;
   if (!VALID_STAFF_STATUSES.has(nextStatus)) {
     return { status: 400, body: { error: 'وضعیت انتخاب‌شده برای درخواست نامعتبر است' } };
+  }
+
+  if (!canTransitionReturnStatus(existing.status, nextStatus)) {
+    return {
+      status: 409,
+      body: {
+        error: isTerminalReturnStatus(existing.status)
+          ? 'پرونده در وضعیت نهایی قرار دارد و تغییر وضعیت به مراحل قبلی مجاز نیست'
+          : `انتقال وضعیت از ${existing.status} به ${nextStatus} در گردش کار مجاز نیست`,
+      },
+    };
   }
 
   const nextWarrantyStatus =
@@ -317,9 +331,41 @@ export function updateStaffReturnRequest(options: {
         },
       };
     }
+    if (
+      existing.refundStatus === 'completed' &&
+      Math.round(parsedRefund) !== existing.refundAmount
+    ) {
+      return {
+        status: 409,
+        body: { error: 'پس از تسویه نهایی وجه، مبلغ استرداد قابل تغییر نیست' },
+      };
+    }
     refundAmount = Math.round(parsedRefund);
   } else if (nextStatus === 'refunded' && refundAmount === 0) {
     refundAmount = maxRefund;
+  }
+
+  let refundStatus: ReturnRefundStatus = existing.refundStatus;
+  let refundReference = existing.refundReference;
+  let refundedAt: string | null = existing.refundedAt;
+
+  if (nextStatus === 'refunded' && existing.refundStatus !== 'completed') {
+    const payout = await processReturnRefundPayout({
+      requestNumber: existing.requestNumber,
+      orderNumber: existing.orderNumber,
+      userId: existing.userId,
+      amount: refundAmount,
+      customerPhone: existing.customerPhone,
+    });
+    if (payout.refundStatus === 'failed') {
+      return {
+        status: 502,
+        body: { error: payout.error || 'خطا در اتصال به درگاه تسویه استرداد وجه' },
+      };
+    }
+    refundStatus = payout.refundStatus;
+    refundReference = payout.refundReference;
+    refundedAt = payout.refundedAt;
   }
 
   const restock = raw.restock === true;
@@ -327,10 +373,14 @@ export function updateStaffReturnRequest(options: {
     typeof raw.timelineNote === 'string' && raw.timelineNote.trim()
       ? raw.timelineNote.trim().slice(0, 300)
       : '';
+  const payoutNote =
+    refundStatus === 'completed' && refundReference && !existing.refundReference
+      ? ` · کد پیگیری تسویه: ${refundReference}`
+      : '';
   const eventNote =
-    noteInput ||
-    inspectionNotes ||
-    `به‌روزرسانی پرونده توسط ${options.actor.fullName || options.actor.username}`;
+    (noteInput ||
+      inspectionNotes ||
+      `به‌روزرسانی پرونده توسط ${options.actor.fullName || options.actor.username}`) + payoutNote;
 
   const nextTimeline: ReturnTimelineEvent[] = [
     ...existing.timeline,
@@ -346,19 +396,23 @@ export function updateStaffReturnRequest(options: {
 
   let didRestock = false;
   const updated = withTransaction(db, () => {
-    if (restock && nextStatus === 'refunded' && existing.status !== 'refunded') {
-      const product = productRepo.findById(existing.productId);
-      if (product) {
-        const nextStock = product.stock + existing.quantity;
-        productRepo.updateInventoryFields(product.id, nextStock);
-        inventoryRepo.recordLog({
-          productId: product.id,
-          actorId: options.actor.id,
-          previousStock: product.stock,
-          newStock: nextStock,
-          reason: `بازگشت کالا به انبار بابت مرجوعی ${existing.requestNumber}`,
-        });
-        didRestock = true;
+    const canRestockStatus = nextStatus === 'refunded' || nextStatus === 'resolved';
+    if (restock && canRestockStatus && !existing.isRestocked) {
+      const claimed = returnRepo.markRestockedIfUnset(existing.id);
+      if (claimed) {
+        const product = productRepo.findById(existing.productId);
+        if (product) {
+          const nextStock = product.stock + existing.quantity;
+          productRepo.updateInventoryFields(product.id, nextStock);
+          inventoryRepo.recordLog({
+            productId: product.id,
+            actorId: options.actor.id,
+            previousStock: product.stock,
+            newStock: nextStock,
+            reason: `بازگشت کالا به انبار بابت مرجوعی ${existing.requestNumber}`,
+          });
+          didRestock = true;
+        }
       }
     }
 
@@ -367,6 +421,9 @@ export function updateStaffReturnRequest(options: {
       warrantyStatus: nextWarrantyStatus,
       inspectionNotes,
       refundAmount,
+      refundStatus,
+      refundReference,
+      refundedAt,
       timeline: nextTimeline,
     });
 
@@ -378,7 +435,7 @@ export function updateStaffReturnRequest(options: {
         action: 'update_return_request',
         entityType: 'return',
         entityId: saved.id,
-        summary: `به‌روزرسانی ${saved.requestNumber}: وضعیت ${nextStatus} · گارانتی ${nextWarrantyStatus}${didRestock ? ' · بازگشت به انبار' : ''}`,
+        summary: `به‌روزرسانی ${saved.requestNumber}: وضعیت ${nextStatus} · گارانتی ${nextWarrantyStatus}${didRestock ? ' · بازگشت به انبار' : ''}${refundReference && !existing.refundReference ? ` · تسویه ${refundReference}` : ''}`,
       });
     }
 

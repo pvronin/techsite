@@ -20,11 +20,12 @@ import { SqliteInventoryRepository } from './repositories/inventory.repository';
 import { SqliteBannerRepository } from './repositories/banner.repository';
 import { SqliteAuditRepository } from './repositories/audit.repository';
 import { calculateCouponDiscount, getEffectivePrice } from '../src/shared/catalog';
+import { asyncSqliteGet, closeAsyncSqliteWorker } from './db/async-sqlite';
 
-test('scrypt password hashing and HMAC session tokens round-trip cleanly', () => {
-  const hash = hashPassword('StrongPass123');
-  assert.equal(verifyPassword('StrongPass123', hash), true);
-  assert.equal(verifyPassword('WrongPass123', hash), false);
+test('async scrypt password hashing and HMAC session tokens round-trip cleanly', async () => {
+  const hash = await hashPassword('StrongPass123');
+  assert.equal(await verifyPassword('StrongPass123', hash), true);
+  assert.equal(await verifyPassword('WrongPass123', hash), false);
 
   const token = signSessionToken(42, 'warehouse_keeper');
   const decoded = verifySessionToken(token);
@@ -33,7 +34,7 @@ test('scrypt password hashing and HMAC session tokens round-trip cleanly', () =>
   assert.equal(decoded.role, 'warehouse_keeper');
 });
 
-test('SQLite schema enforces single review per user per product, multi-image products, and keeps zero seeded admins', () => {
+test('SQLite schema enforces single review per user per product, multi-image products, and keeps zero seeded admins', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   initializeSchema(db);
@@ -52,7 +53,7 @@ test('SQLite schema enforces single review per user per product, multi-image pro
     username: 'sara_dev',
     email: 'sara@example.com',
     fullName: 'سارا محمدی',
-    passwordHash: hashPassword('SaraPass123'),
+    passwordHash: await hashPassword('SaraPass123'),
     role: 'customer',
   });
 
@@ -67,8 +68,11 @@ test('SQLite schema enforces single review per user per product, multi-image pro
   assert.equal(updatedProfile?.city, 'مشهد');
 
   // Admin password reset helper
-  assert.equal(userRepo.updatePasswordHash(customer.id, hashPassword('NewSaraPass99')), true);
-  assert.equal(verifyPassword('NewSaraPass99', userRepo.findById(customer.id)!.passwordHash), true);
+  assert.equal(userRepo.updatePasswordHash(customer.id, await hashPassword('NewSaraPass99')), true);
+  assert.equal(
+    await verifyPassword('NewSaraPass99', userRepo.findById(customer.id)!.passwordHash),
+    true
+  );
 
   const products = productRepo.listAll();
   assert.ok(products.length >= 14);
@@ -164,7 +168,7 @@ test('SQLite schema enforces single review per user per product, multi-image pro
   assert.equal(order.shippingCost, 0);
 });
 
-test('Taxonomy, Coupons, and Contact repositories persist and query cleanly', () => {
+test('Taxonomy, Coupons, and Contact repositories persist and query cleanly', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   initializeSchema(db);
@@ -210,7 +214,7 @@ test('Taxonomy, Coupons, and Contact repositories persist and query cleanly', ()
     email: 'ali_phone@example.com',
     fullName: 'علی نوری',
     phone: '09151234567',
-    passwordHash: hashPassword('StrongPass123'),
+    passwordHash: await hashPassword('StrongPass123'),
     role: 'customer',
   });
   assert.equal(userRepo.findByIdentifier('09151234567')?.id, phoneUser.id);
@@ -260,7 +264,7 @@ test('Taxonomy, Coupons, and Contact repositories persist and query cleanly', ()
   assert.equal(contactRepo.listAll()[0].status, 'read');
 });
 
-test('Multi-address book enforces ownership, back-in-stock alerts trigger on restock, flash campaigns apply lowest price, and sales analytics aggregate seeded orders', () => {
+test('Multi-address book enforces ownership, back-in-stock alerts trigger on restock, flash campaigns apply lowest price, and sales analytics aggregate seeded orders', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   initializeSchema(db);
@@ -277,14 +281,14 @@ test('Multi-address book enforces ownership, back-in-stock alerts trigger on res
     username: 'user_a',
     email: 'a@example.com',
     fullName: 'کاربر الف',
-    passwordHash: hashPassword('StrongPass1A'),
+    passwordHash: await hashPassword('StrongPass1A'),
     role: 'customer',
   });
   const userB = userRepo.create({
     username: 'user_b',
     email: 'b@example.com',
     fullName: 'کاربر ب',
-    passwordHash: hashPassword('StrongPass1B'),
+    passwordHash: await hashPassword('StrongPass1B'),
     role: 'customer',
   });
 
@@ -390,7 +394,7 @@ test('Multi-address book enforces ownership, back-in-stock alerts trigger on res
   assert.equal(supportRepo.listByUser(userA.id)[0].userHasUnreadReply, false);
 });
 
-test('Admin paginated search, filter, column sort, review moderation filters, support queue, and log date filters work accurately', () => {
+test('Admin paginated search, filter, column sort, review moderation filters, support queue, and log date filters work accurately', async () => {
   const db = new DatabaseSync(':memory:');
   db.exec('PRAGMA foreign_keys = ON;');
   initializeSchema(db);
@@ -448,7 +452,7 @@ test('Admin paginated search, filter, column sort, review moderation filters, su
     fullName: 'انباردار تست',
     phone: '09153214567',
     nationalCode: '0499370899',
-    passwordHash: hashPassword('StrongPass123'),
+    passwordHash: await hashPassword('StrongPass123'),
     role: 'warehouse_keeper',
   });
   assert.equal(createdKeeper.nationalCode, '0499370899');
@@ -630,4 +634,36 @@ test('Live suggest, Hero Banners CRUD, Audit logs, and National Code on Orders w
   assert.equal(bannerLogs.items[0].entityType, 'banner');
   const searchLogs = auditRepo.listPaginated({ search: 'اسلایدر' });
   assert.equal(searchLogs.total, 1);
+
+  // Category-scoped facets & OS filter checks
+  const mobileFacets = productRepo.getStorefrontFacets('mobile');
+  assert.ok(mobileFacets.osOptions.includes('iOS 18'));
+  assert.ok(mobileFacets.osOptions.includes('Android 15'));
+  assert.equal(
+    mobileFacets.osOptions.some((o) => o.includes('Windows') || o.includes('macOS')),
+    false
+  );
+  assert.equal(mobileFacets.brands.includes('Lenovo'), false);
+
+  const laptopFacets = productRepo.getStorefrontFacets('laptop');
+  assert.ok(laptopFacets.osOptions.some((o) => o.includes('Windows')));
+  assert.ok(laptopFacets.osOptions.includes('macOS Sequoia'));
+  assert.equal(laptopFacets.osOptions.includes('iOS 18'), false);
+
+  const accFacets = productRepo.getStorefrontFacets('accessory');
+  assert.deepEqual(accFacets.ramOptions, []);
+  assert.deepEqual(accFacets.osOptions, []);
+
+  const iosOnly = productRepo.listPaginatedForStorefront({
+    category: 'mobile',
+    oses: ['iOS 18'],
+  });
+  assert.ok(iosOnly.total >= 2);
+  assert.ok(iosOnly.items.every((p) => p.category === 'mobile' && p.specs.os === 'iOS 18'));
+});
+
+test('SQLite worker executes queries asynchronously off the main thread', async () => {
+  const row = await asyncSqliteGet<{ val: number }>('SELECT 1 + 1 AS val', [], ':memory:');
+  assert.equal(row?.val, 2);
+  await closeAsyncSqliteWorker();
 });

@@ -83,6 +83,7 @@ export default async function CategoryPage({
         categorySlug={decodedSlug}
         initialQuery={routeData.filters.search || undefined}
         initialFilters={routeData.filters}
+        initialFacets={routeData.facets}
         initialPage={routeData.initialPagedProducts.page}
         initialPagedProducts={routeData.initialPagedProducts}
       />

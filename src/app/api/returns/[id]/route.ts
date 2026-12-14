@@ -45,7 +45,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     );
   }
 
-  const result = updateStaffReturnRequest({ actor: user, requestId, body: rawBody });
+  const result = await updateStaffReturnRequest({ actor: user, requestId, body: rawBody });
   return NextResponse.json(result.body, { status: result.status });
 }
 

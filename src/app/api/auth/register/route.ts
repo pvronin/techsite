@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const parsed = await parseJsonBodyWithLimit(request, 64 * 1024);
   if ('errorResponse' in parsed) return parsed.errorResponse;
 
-  const result = registerNewCustomer({
+  const result = await registerNewCustomer({
     body: parsed.data,
     clientIp: getNextClientIp(request),
   });

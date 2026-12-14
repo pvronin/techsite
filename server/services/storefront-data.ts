@@ -15,6 +15,7 @@ import type {
   Review,
   SpecOption,
   StoreSettings,
+  StorefrontFacets,
   StorefrontProductsQuery,
 } from '../../src/shared/types';
 
@@ -23,11 +24,7 @@ export interface StoreBootstrapData {
   categories: CategoryItem[];
   brandsList: BrandItem[];
   specOptions: SpecOption[];
-  facets: {
-    brands: string[];
-    ramOptions: string[];
-    storageOptions: string[];
-  };
+  facets: StorefrontFacets;
   campaigns: FlashCampaign[];
   banners: HeroBanner[];
 }
@@ -48,6 +45,7 @@ export interface DealsPageData {
 
 export interface StorefrontRouteData {
   filters: ProductFilters;
+  facets: StorefrontFacets;
   initialPagedProducts: PaginatedResult<Product>;
   collectionJsonLd: Record<string, unknown>;
 }
@@ -83,6 +81,7 @@ export const getPublicBootstrapData = cache((): StoreBootstrapData => {
             ...rawFacets.storageOptions,
           ])
         ),
+        osOptions: rawFacets.osOptions,
       },
       campaigns,
       banners,
@@ -198,14 +197,21 @@ export const getStorefrontRouteData = cache(
       minRating: filters.minRating,
       rams: filters.rams,
       storages: filters.storages,
+      oses: filters.oses,
       sort: filters.sort,
       page,
       pageSize: STOREFRONT_PAGE_SIZE,
     });
 
+    const isAll = !options.categorySlug || options.categorySlug === 'all';
+    const facets = isAll
+      ? getPublicBootstrapData().facets
+      : getServerContext().productRepo.getStorefrontFacets(options.categorySlug);
+
     const origin = getPublicOrigin();
     return {
       filters,
+      facets,
       initialPagedProducts,
       collectionJsonLd: {
         '@context': 'https://schema.org',

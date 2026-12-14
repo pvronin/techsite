@@ -11,6 +11,7 @@ export const DEFAULT_STOREFRONT_FILTERS: ProductFilters = {
   minRating: 0,
   rams: [],
   storages: [],
+  oses: [],
   sort: 'featured',
 };
 
@@ -69,6 +70,7 @@ export function parseStorefrontSearchParams(
   const brands = readCsvList(getVal('brands'));
   const rams = readCsvList(getVal('rams'));
   const storages = readCsvList(getVal('storages'));
+  const oses = readCsvList(getVal('oses'));
   const minPrice = parseNonNegNumber(readFirst(getVal('minPrice')));
   const maxPrice = parseNonNegNumber(readFirst(getVal('maxPrice')));
   const inStockOnly =
@@ -100,6 +102,7 @@ export function parseStorefrontSearchParams(
       minRating,
       rams,
       storages,
+      oses,
       sort,
     },
     page,
@@ -116,6 +119,7 @@ export function serializeStorefrontSearchParams(
   if (filters.brands.length > 0) qs.set('brands', filters.brands.join(','));
   if (filters.rams.length > 0) qs.set('rams', filters.rams.join(','));
   if (filters.storages.length > 0) qs.set('storages', filters.storages.join(','));
+  if (filters.oses.length > 0) qs.set('oses', filters.oses.join(','));
   if (filters.minPrice !== null) qs.set('minPrice', String(filters.minPrice));
   if (filters.maxPrice !== null) qs.set('maxPrice', String(filters.maxPrice));
   if (filters.inStockOnly) qs.set('inStock', 'true');

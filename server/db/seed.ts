@@ -1,7 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_STORE_SETTINGS } from '../../src/shared/catalog';
 import type { SpecOptionType, StoreSettings } from '../../src/shared/types';
-import { hashPassword } from '../utils/crypto';
+
+// Pre-derived dev-only scrypt hashes (N=16384, r=8, p=1) for non-production demo fixtures
+const DEV_DEMO_REVIEWER_HASH =
+  '7ad708c57d76e7d9fb58618d75b533d4:dc3ef6a66eb89415a67a04b6267857f92d4533d1ceff81494b148c156cf70c6cdad31e22e2d73c7421e2bd0667abb55b7a94ce16e2109373711537d581c4ab4b';
+const DEV_DEMO_WAREHOUSE_HASH =
+  '9de08385920045155edc11f9a2ec84cf:9c71b96f71ffc8a9289ba747c121eb5875f70008c553b744bc2f9fc7ee00ab7b37ccc796f6e9b60cdddbb3542a0189154330bcd39f2dfc4b0f9e9ffb14883b87';
 
 export { DEFAULT_STORE_SETTINGS };
 
@@ -298,6 +303,7 @@ const SEED_PRODUCTS = [
       camera: '48MP + 48MP Ultrawide + 12MP 5x Telephoto',
       battery: '4685mAh شارژ سریع MagSafe',
       connectivity: '5G · Wi-Fi 7 · USB-C',
+      os: 'iOS 18',
       warranty: '۱۸ ماه گارانتی شرکتی + رجیستری',
     },
     isFeatured: 1,
@@ -328,6 +334,7 @@ const SEED_PRODUCTS = [
       camera: '200MP + 50MP + 50MP + 10MP',
       battery: '5000mAh شارژ سریع ۴۵ وات',
       connectivity: '5G · Wi-Fi 7 · Bluetooth 5.4',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی داریا همراه',
     },
     isFeatured: 1,
@@ -358,6 +365,7 @@ const SEED_PRODUCTS = [
       camera: '50MP OIS + 12MP + 8MP Telephoto',
       battery: '4700mAh شارژ بی‌سیم ۱۵ وات',
       connectivity: '5G · Wi-Fi 6E · NFC',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی رسمی + رجیستری',
     },
     isFeatured: 0,
@@ -388,6 +396,7 @@ const SEED_PRODUCTS = [
       camera: 'Triple 50MP Leica Summilux',
       battery: '6100mAh شارژ ۹۰ وات',
       connectivity: '5G · Wi-Fi 7 · NFC',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی تسک میران',
     },
     isFeatured: 0,
@@ -615,6 +624,7 @@ const SEED_PRODUCTS = [
       camera: '48MP Fusion + 12MP Ultrawide',
       battery: '3561mAh شارژ بی‌سیم MagSafe',
       connectivity: '5G · Wi-Fi 7 · USB-C',
+      os: 'iOS 18',
       warranty: '۱۸ ماه گارانتی شرکتی + رجیستری',
     },
     isFeatured: 0,
@@ -645,6 +655,7 @@ const SEED_PRODUCTS = [
       camera: '50MP Leica + 50MP Telephoto + 12MP',
       battery: '5000mAh شارژ ۱۲۰ وات',
       connectivity: '5G · Wi-Fi 7 · NFC',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی رسمی',
     },
     isFeatured: 0,
@@ -845,6 +856,7 @@ const SEED_PRODUCTS = [
       camera: '12MP Wide + LiDAR Scanner',
       battery: '10290mAh (تا ۱۰ ساعت)',
       connectivity: 'Wi-Fi 6E · Thunderbolt / USB 4',
+      os: 'iPadOS 18',
       warranty: '۱۸ ماه گارانتی آواتک',
     },
     isFeatured: 1,
@@ -875,6 +887,7 @@ const SEED_PRODUCTS = [
       camera: '13MP + 8MP Ultrawide',
       battery: '11200mAh شارژ سریع ۴۵ وات',
       connectivity: '5G · Wi-Fi 7 · USB-C',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی داریا همراه',
     },
     isFeatured: 0,
@@ -905,6 +918,7 @@ const SEED_PRODUCTS = [
       camera: '50MP + 48MP + 48MP 5x Optical',
       battery: '5060mAh شارژ سریع ۳۷ وات',
       connectivity: '5G · Wi-Fi 7 · NFC',
+      os: 'Android 15',
       warranty: '۱۸ ماه گارانتی + رجیستری',
     },
     isFeatured: 0,
@@ -1894,7 +1908,7 @@ export function seedInitialData(
   // Seed realistic customer reviewers & reviews idempotently across catalog
   const reviewCount = db.prepare('SELECT COUNT(*) as cnt FROM reviews').get() as { cnt: number };
   if (reviewCount.cnt < SEED_REVIEWS.length) {
-    const reviewerPasswordHash = hashPassword('AvaCustomer2026!');
+    const reviewerPasswordHash = DEV_DEMO_REVIEWER_HASH;
     const insertUserStmt = db.prepare(`
       INSERT OR IGNORE INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
       VALUES (?, ?, ?, ?, ?, '', '', ?, 'customer', 1, ?)
@@ -2269,7 +2283,7 @@ export function seedInitialData(
       .get() as { id: number } | undefined;
 
     if (!warehouseActor) {
-      const whPassHash = hashPassword('AvaWarehouse2026!');
+      const whPassHash = DEV_DEMO_WAREHOUSE_HASH;
       db.prepare(
         `INSERT OR IGNORE INTO users (username, email, full_name, phone, city, address, postal_code, password_hash, role, is_active, created_at)
          VALUES (?, ?, ?, ?, ?, '', '', ?, 'warehouse_keeper', 1, ?)`

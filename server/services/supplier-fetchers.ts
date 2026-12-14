@@ -136,17 +136,20 @@ async function safeFetch(
 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get('location');
+      await response.body?.cancel().catch(() => {});
       if (!location) throw new Error('مقصد ریدایرکت مشخص نشده است.');
       current = await assertSafeExternalUrl(new URL(location, current).toString());
       continue;
     }
 
     if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
       throw new Error('دریافت اطلاعات ناموفق بود (HTTP ' + response.status + ').');
     }
 
     const contentLength = Number(response.headers.get('content-length') || 0);
     if (contentLength > MAX_RESPONSE_BYTES) {
+      await response.body?.cancel().catch(() => {});
       throw new Error('حجم پاسخ منبع بیش از حد مجاز است.');
     }
     return { response, url: current };
@@ -302,7 +305,9 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
     html.match(/woocommerce-Price-amount[^>]*>([\s\S]*?)<\/span>/i) ||
     html.match(/(?:price|amount)[^>]{0,120}>([\s\S]*?(?:تومان|ریال|\d)[\s\S]*?)<\/[^>]+>/i);
   const plainText = stripHtml(html);
-  const title = stripHtml(meta['og:title'] || meta['twitter:title'] || (titleMatch?.[1] ?? '')).slice(0, 255);
+  const title = stripHtml(
+    meta['og:title'] || meta['twitter:title'] || (titleMatch?.[1] ?? '')
+  ).slice(0, 255);
   if (!title) return null;
 
   const imageCandidates: string[] = [
@@ -317,15 +322,26 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
       attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
     }
     const srcset = attrs.srcset || attrs['data-srcset'] || '';
-    const bestSrcset = srcset.split(',').map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || '';
+    const bestSrcset =
+      srcset
+        .split(',')
+        .map((part) => part.trim().split(/\s+/)[0])
+        .filter(Boolean)
+        .pop() || '';
     imageCandidates.push(
-      attrs['data-large_image'] || attrs['data-full'] || attrs['data-src'] ||
-      attrs['data-lazy-src'] || attrs['data-original'] || attrs.src || bestSrcset
+      attrs['data-large_image'] ||
+        attrs['data-full'] ||
+        attrs['data-src'] ||
+        attrs['data-lazy-src'] ||
+        attrs['data-original'] ||
+        attrs.src ||
+        bestSrcset
     );
   }
-  const thumbnailUrl = imageCandidates
-    .map((candidate) => safeHttpUrl(candidate, pageUrl))
-    .find((candidate) => candidate && !/\.(?:svg|gif)(?:[?#]|$)/i.test(candidate)) || '';
+  const thumbnailUrl =
+    imageCandidates
+      .map((candidate) => safeHttpUrl(candidate, pageUrl))
+      .find((candidate) => candidate && !/\.(?:svg|gif)(?:[?#]|$)/i.test(candidate)) || '';
 
   return {
     externalId: pageUrl,
@@ -598,11 +614,15 @@ export async function fetchSupplierImage(url: string): Promise<Buffer> {
   const result = await safeFetch(url, 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8');
   const contentType = result.response.headers.get('content-type') || '';
   if (!contentType.toLowerCase().startsWith('image/')) {
+    await result.response.body?.cancel().catch(() => {});
     throw new Error('آدرس تصویر، فایل تصویری برنگرداند.');
   }
 
   const declaredLength = Number(result.response.headers.get('content-length') || 0);
-  if (declaredLength > 4 * 1024 * 1024) throw new Error('حجم تصویر بیش از ۴ مگابایت است.');
+  if (declaredLength > 4 * 1024 * 1024) {
+    await result.response.body?.cancel().catch(() => {});
+    throw new Error('حجم تصویر بیش از ۴ مگابایت است.');
+  }
 
   const buffer = Buffer.from(await result.response.arrayBuffer());
   if (!buffer.length || buffer.length > 4 * 1024 * 1024) {

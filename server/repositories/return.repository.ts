@@ -4,6 +4,7 @@ import type {
   PaginatedResult,
   ReturnPreferredResolution,
   ReturnReasonCategory,
+  ReturnRefundStatus,
   ReturnRequest,
   ReturnRequestStatus,
   ReturnRequestType,
@@ -34,6 +35,11 @@ interface RawReturnRow {
   warranty_status: WarrantyCoverageStatus;
   inspection_notes: string;
   refund_amount: number;
+  is_restocked: number;
+  restocked_at: string | null;
+  refund_status: ReturnRefundStatus;
+  refund_reference: string;
+  refunded_at: string | null;
   timeline_json: string;
   created_at: string;
   updated_at: string;
@@ -72,6 +78,11 @@ function mapReturnRow(row: RawReturnRow): ReturnRequest {
     warrantyStatus: row.warranty_status,
     inspectionNotes: row.inspection_notes || '',
     refundAmount: row.refund_amount || 0,
+    isRestocked: row.is_restocked === 1,
+    restockedAt: row.restocked_at || null,
+    refundStatus: row.refund_status || 'none',
+    refundReference: row.refund_reference || '',
+    refundedAt: row.refunded_at || null,
     timeline: parseTimeline(row.timeline_json),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -237,6 +248,20 @@ export class SqliteReturnRepository {
     return created;
   }
 
+  markRestockedIfUnset(id: number): boolean {
+    const now = new Date().toISOString();
+    const res = this.db
+      .prepare(
+        `UPDATE return_requests
+         SET is_restocked = 1,
+             restocked_at = ?,
+             updated_at = ?
+         WHERE id = ? AND is_restocked = 0`
+      )
+      .run(now, now, id);
+    return Number(res.changes) > 0;
+  }
+
   updateByStaff(
     id: number,
     input: {
@@ -244,10 +269,20 @@ export class SqliteReturnRepository {
       warrantyStatus: WarrantyCoverageStatus;
       inspectionNotes: string;
       refundAmount: number;
+      refundStatus?: ReturnRefundStatus;
+      refundReference?: string;
+      refundedAt?: string | null;
       timeline: ReturnTimelineEvent[];
     }
   ): ReturnRequest | null {
     const now = new Date().toISOString();
+    const existing = this.findById(id);
+    if (!existing) return null;
+
+    const nextRefundStatus = input.refundStatus ?? existing.refundStatus;
+    const nextRefundReference = input.refundReference ?? existing.refundReference;
+    const nextRefundedAt = input.refundedAt !== undefined ? input.refundedAt : existing.refundedAt;
+
     const res = this.db
       .prepare(
         `UPDATE return_requests
@@ -255,6 +290,9 @@ export class SqliteReturnRepository {
              warranty_status = ?,
              inspection_notes = ?,
              refund_amount = ?,
+             refund_status = ?,
+             refund_reference = ?,
+             refunded_at = ?,
              timeline_json = ?,
              updated_at = ?
          WHERE id = ?`
@@ -264,6 +302,9 @@ export class SqliteReturnRepository {
         input.warrantyStatus,
         input.inspectionNotes,
         Math.round(input.refundAmount),
+        nextRefundStatus,
+        nextRefundReference,
+        nextRefundedAt,
         JSON.stringify(input.timeline),
         now,
         id

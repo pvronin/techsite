@@ -6,6 +6,7 @@ import {
   formatDate,
   formatNumber,
   formatPrice,
+  getRefundStatusLabel,
   getReturnReasonLabel,
   getReturnResolutionLabel,
   getReturnStatusLabel,
@@ -95,7 +96,10 @@ export const ReturnTimelineCard: React.FC<ReturnTimelineCardProps> = ({
         {request.issueDescription}
       </p>
 
-      {(request.inspectionNotes || request.refundAmount > 0) && (
+      {(request.inspectionNotes ||
+        request.refundAmount > 0 ||
+        request.refundStatus !== 'none' ||
+        request.isRestocked) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           {request.inspectionNotes && (
             <div className="border border-slate-200 rounded-lg p-3 bg-white">
@@ -105,14 +109,31 @@ export const ReturnTimelineCard: React.FC<ReturnTimelineCardProps> = ({
               <p className="text-slate-800">{request.inspectionNotes}</p>
             </div>
           )}
-          {request.refundAmount > 0 && (
-            <div className="border border-emerald-200 rounded-lg p-3 bg-emerald-50/50">
-              <div className="font-semibold text-emerald-700 mb-1">
-                {isEn ? 'Approved Refund Amount' : 'مبلغ استرداد تاییدشده'}
+          {(request.refundAmount > 0 || request.refundStatus !== 'none') && (
+            <div className="border border-emerald-200 rounded-lg p-3 bg-emerald-50/50 space-y-1">
+              <div className="font-semibold text-emerald-700">
+                {isEn ? 'Refund & Payout Settlement' : 'مبلغ استرداد و وضعیت تسویه'}
               </div>
-              <div className="text-sm font-extrabold text-emerald-800 tabular-nums">
-                {formatPrice(request.refundAmount, locale)}
+              {request.refundAmount > 0 && (
+                <div className="text-sm font-extrabold text-emerald-800 tabular-nums">
+                  {formatPrice(request.refundAmount, locale)}
+                </div>
+              )}
+              <div className="text-[11px] text-emerald-700 flex flex-wrap items-center gap-2">
+                <span>{getRefundStatusLabel(request.refundStatus, locale)}</span>
+                {request.refundReference && (
+                  <span className="font-mono font-semibold" dir="ltr">
+                    Ref: {request.refundReference}
+                  </span>
+                )}
               </div>
+            </div>
+          )}
+          {request.isRestocked && (
+            <div className="border border-slate-200 rounded-lg p-3 bg-slate-50 text-slate-700">
+              {isEn
+                ? 'Returned item checked into warehouse inventory'
+                : 'کالای مرجوعی پس از تایید به موجودی انبار بازگشت'}
             </div>
           )}
         </div>

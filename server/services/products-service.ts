@@ -26,10 +26,11 @@ export function listStorefrontProductsFromParams(params: URLSearchParams) {
   ];
   const requestedSort = params.get('sort') as SortOption | null;
 
+  const category = (params.get('category') || 'all').trim() || 'all';
   const { productRepo, taxonomyRepo, campaignRepo } = getServerContext();
   const pageData = productRepo.listPaginatedForStorefront({
     search: params.get('search') || '',
-    category: params.get('category') || 'all',
+    category,
     brands: readArray('brands'),
     minPrice: readNumber('minPrice'),
     maxPrice: readNumber('maxPrice'),
@@ -38,6 +39,7 @@ export function listStorefrontProductsFromParams(params: URLSearchParams) {
     minRating: readNumber('minRating'),
     rams: readArray('rams'),
     storages: readArray('storages'),
+    oses: readArray('oses'),
     sort: requestedSort && allowedSorts.includes(requestedSort) ? requestedSort : 'featured',
     page: readNumber('page'),
     pageSize: readNumber('pageSize'),
@@ -45,7 +47,8 @@ export function listStorefrontProductsFromParams(params: URLSearchParams) {
 
   const brandsList = taxonomyRepo.listBrands(false);
   const specOptions = taxonomyRepo.listSpecOptions();
-  const facets = productRepo.getStorefrontFacets();
+  const categoryFacets = productRepo.getStorefrontFacets(category);
+  const isAllCategories = category === 'all';
 
   return {
     products: pageData.items,
@@ -57,27 +60,30 @@ export function listStorefrontProductsFromParams(params: URLSearchParams) {
     categories: taxonomyRepo.listCategories(false),
     brandsList,
     specOptions,
-    facets: {
-      brands: Array.from(
-        new Set([...brandsList.map((brand) => brand.name), ...facets.brands])
-      ).sort(),
-      ramOptions: Array.from(
-        new Set([
-          ...specOptions
-            .filter((option) => option.specType === 'ram')
-            .map((option) => option.value),
-          ...facets.ramOptions,
-        ])
-      ),
-      storageOptions: Array.from(
-        new Set([
-          ...specOptions
-            .filter((option) => option.specType === 'storage')
-            .map((option) => option.value),
-          ...facets.storageOptions,
-        ])
-      ),
-    },
+    facets: isAllCategories
+      ? {
+          brands: Array.from(
+            new Set([...brandsList.map((brand) => brand.name), ...categoryFacets.brands])
+          ).sort(),
+          ramOptions: Array.from(
+            new Set([
+              ...specOptions
+                .filter((option) => option.specType === 'ram')
+                .map((option) => option.value),
+              ...categoryFacets.ramOptions,
+            ])
+          ),
+          storageOptions: Array.from(
+            new Set([
+              ...specOptions
+                .filter((option) => option.specType === 'storage')
+                .map((option) => option.value),
+              ...categoryFacets.storageOptions,
+            ])
+          ),
+          osOptions: categoryFacets.osOptions,
+        }
+      : categoryFacets,
   };
 }
 
