@@ -297,10 +297,10 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
   if (structured.length) return structured[0];
 
   const meta = extractMetaTags(html);
-  const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
   const priceMatch =
-    html.match(/woocommerce-Price-amount[^>]*>([\\s\\S]*?)<\\/span>/i) ||
-    html.match(/(?:price|amount)[^>]{0,120}>([\\s\\S]*?(?:تومان|ریال|\\d)[\\s\\S]*?)<\\/[^>]+>/i);
+    html.match(/woocommerce-Price-amount[^>]*>([\s\S]*?)<\/span>/i) ||
+    html.match(/(?:price|amount)[^>]{0,120}>([\s\S]*?(?:تومان|ریال|\d)[\s\S]*?)<\/[^>]+>/i);
   const plainText = stripHtml(html);
   const title = stripHtml(meta['og:title'] || meta['twitter:title'] || (titleMatch?.[1] ?? '')).slice(0, 255);
   if (!title) return null;
@@ -310,14 +310,14 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
     meta['og:image:secure_url'] || '',
     meta['twitter:image'] || '',
   ];
-  const imageTags = html.match(/<img\\b[^>]*>/gi) || [];
+  const imageTags = html.match(/<img\b[^>]*>/gi) || [];
   for (const tag of imageTags) {
     const attrs: Record<string, string> = {};
-    for (const match of tag.matchAll(/([\\w:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/g)) {
+    for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
       attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
     }
     const srcset = attrs.srcset || attrs['data-srcset'] || '';
-    const bestSrcset = srcset.split(',').map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || '';
+    const bestSrcset = srcset.split(',').map((part) => part.trim().split(/\s+/)[0]).filter(Boolean).pop() || '';
     imageCandidates.push(
       attrs['data-large_image'] || attrs['data-full'] || attrs['data-src'] ||
       attrs['data-lazy-src'] || attrs['data-original'] || attrs.src || bestSrcset
@@ -325,7 +325,7 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
   }
   const thumbnailUrl = imageCandidates
     .map((candidate) => safeHttpUrl(candidate, pageUrl))
-    .find((candidate) => candidate && !/\\.(?:svg|gif)(?:[?#]|$)/i.test(candidate)) || '';
+    .find((candidate) => candidate && !/\.(?:svg|gif)(?:[?#]|$)/i.test(candidate)) || '';
 
   return {
     externalId: pageUrl,
