@@ -301,7 +301,7 @@ export function createSuppliersRouter(
           body.autoPublishNewProducts === true ? 1 : 0,
           integer(body.syncIntervalMinutes, 120, 15, 1440),
           numeric(body.priceFactor, 1, 0.0001, 1000),
-          numeric(body.markupPercent, 10, 0, 1000),
+          numeric(body.markupPercent, 10, -99, 1000),
           integer(body.markupFixed, 0, 0, 1_000_000_000),
           integer(body.stockBuffer, 1, 0, 100_000),
           integer(body.fallbackStockQuantity, 1, 1, 100),
@@ -395,7 +395,7 @@ export function createSuppliersRouter(
         add('price_factor', factor);
       }
       if (body.markupPercent !== undefined) {
-        add('markup_percent', numeric(body.markupPercent, 10, 0, 1000));
+        add('markup_percent', numeric(body.markupPercent, 10, -99, 1000));
       }
       if (body.markupFixed !== undefined) {
         add('markup_fixed', integer(body.markupFixed, 0, 0, 1_000_000_000));
