@@ -103,11 +103,11 @@ export function calculateSupplierSalePrice(
   const markupFixed = Number(settings.markup_fixed);
 
   if (!Number.isFinite(factor) || factor <= 0) return null;
-  if (!Number.isFinite(markupPercent) || markupPercent < 0) return null;
+  if (!Number.isFinite(markupPercent) || markupPercent <= -100 || markupPercent > 1000) return null;
   if (!Number.isFinite(markupFixed) || markupFixed < 0) return null;
 
   const converted = supplierPrice * factor;
-  const result = converted + (converted * markupPercent) / 100 + markupFixed;
+  const result = converted * (1 + markupPercent / 100) + markupFixed;
   if (!Number.isFinite(result) || result <= 0) return null;
   return Math.round(result);
 }
