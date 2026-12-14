@@ -45,7 +45,7 @@ interface AdminProductsSectionProps {
   openDuplicateProduct: (product: Product) => void;
   handleDeleteProduct: (product: Product) => void | Promise<void>;
   setProdPage: (page: number) => void;
-  onBulkPriceAdjustment: (payload: { percent: number; productIds?: number[] }) => void | Promise<void>;
+  onBulkPriceAdjustment: (payload: { percent: number; productIds?: number[] }) => Promise<boolean>;
 }
 
 export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
@@ -84,8 +84,8 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
     const targetLabel = productIds ? String(productIds.length) + ' محصول انتخاب‌شده' : 'تمام محصولات سایت';
     const actionLabel = percent > 0 ? percent + ' درصد افزایش' : percent < 0 ? Math.abs(percent) + ' درصد کاهش' : 'بدون تغییر قیمت';
     if (percent === 0 || !window.confirm('قیمت ' + targetLabel + ' با ' + actionLabel + ' به‌روزرسانی شود؟ این عملیات قابل بازگشت خودکار نیست.')) return;
-    await onBulkPriceAdjustment({ percent, productIds });
-    if (productIds) setSelectedProductIds([]);
+    const succeeded = await onBulkPriceAdjustment({ percent, productIds });
+    if (productIds && succeeded) setSelectedProductIds([]);
   };
 
   return (
@@ -213,7 +213,7 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
           <button type="button" onClick={() => void submitBulkPriceAdjustment(selectedProductIds)} disabled={selectedProductIds.length === 0 || productsLoading} className="px-3.5 py-2 rounded-lg border border-blue-300 bg-white text-blue-800 text-xs font-semibold hover:bg-blue-50 disabled:opacity-40">اعمال روی {formatNumber(selectedProductIds.length, locale)} محصول انتخاب‌شده</button>
           {selectedProductIds.length > 0 && <button type="button" onClick={() => setSelectedProductIds([])} className="px-3 py-2 text-xs text-slate-500 hover:text-slate-800">پاک‌کردن انتخاب‌ها</button>}
         </div>
-        <p className="text-[11px] text-slate-500">انتخاب محصولات از طریق چک‌باکس جدول انجام می‌شود. انتخاب‌ها فقط مربوط به محصولات همین صفحه هستند؛ گزینهٔ اول تمام محصولات سایت، حتی محصولات صفحات دیگر و مخفی را شامل می‌شود.</p>
+        <p className="text-[11px] text-slate-500">انتخاب محصولات از طریق چک‌باکس جدول انجام می‌شود. می‌توانی از صفحه‌های مختلف محصول انتخاب کنی؛ گزینهٔ اول تمام محصولات سایت، حتی محصولات مخفی را شامل می‌شود.</p>
       </div>
 
       {productsLoading ? (
