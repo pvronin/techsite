@@ -647,6 +647,16 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleBulkPriceAdjustment = async (payload: { percent: number; productIds?: number[] }) => {
+    try {
+      const result = await api.bulkAdjustAdminProductPrices(payload);
+      await Promise.all([refreshProducts(), fetchProductsSection(), refreshOverviewCounts()]);
+      showToast(result.message, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در تعدیل گروهی قیمت محصولات', 'error');
+    }
+  };
+
   const handleToggleProductActive = async (p: Product) => {
     try {
       await api.updateAdminProduct(p.id, { isActive: !p.isActive });
@@ -1205,6 +1215,7 @@ export const AdminPanel: React.FC = () => {
                 openDuplicateProduct={openDuplicateProduct}
                 handleDeleteProduct={handleDeleteProduct}
                 setProdPage={setProdPage}
+                onBulkPriceAdjustment={handleBulkPriceAdjustment}
               />
             </React.Suspense>
           ) : section === 'suppliers' ? (
