@@ -504,6 +504,49 @@ export function createSuppliersRouter(
     });
   });
 
+  router.post('/:id/products/bulk-review', async (req: AuthenticatedRequest, res) => {
+    const supplierId = Number(req.params.id);
+    const action = req.body?.action;
+    if (!Number.isInteger(supplierId) || supplierId <= 0 || !['create', 'ignore'].includes(action)) {
+      res.status(400).json({ error: 'درخواست عملیات گروهی معتبر نیست.' });
+      return;
+    }
+
+    const pending = db.prepare(
+      "SELECT id FROM supplier_products WHERE supplier_id = ? AND status = 'pending' ORDER BY id"
+    ).all(supplierId) as Array<{ id: number }>;
+    if (!pending.length) {
+      res.json({ total: 0, succeeded: 0, failed: 0, errors: [] });
+      return;
+    }
+
+    if (action === 'ignore') {
+      const result = db.prepare(
+        "UPDATE supplier_products SET status = 'ignored', product_id = NULL, updated_at = ? WHERE supplier_id = ? AND status = 'pending'"
+      ).run(new Date().toISOString(), supplierId);
+      writeAudit(auditRepo, req, 'bulk_review', supplierId, 'نادیده‌گرفتن گروهی محصولات تأمین‌کننده');
+      res.json({ total: pending.length, succeeded: Number(result.changes), failed: 0, errors: [] });
+      return;
+    }
+
+    let succeeded = 0;
+    const errors: Array<{ id: number; error: string }> = [];
+    for (const item of pending) {
+      try {
+        await reviewSupplierProduct(db, item.id, 'create', {}, productRepo, taxonomyRepo);
+        succeeded += 1;
+      } catch (error) {
+        errors.push({
+          id: item.id,
+          error: error instanceof Error ? error.message : 'واردسازی محصول ناموفق بود.',
+        });
+      }
+    }
+
+    writeAudit(auditRepo, req, 'bulk_review', supplierId, 'پذیرش گروهی محصولات تأمین‌کننده');
+    res.json({ total: pending.length, succeeded, failed: errors.length, errors });
+  });
+
   router.post('/products/:productId/review', async (req: AuthenticatedRequest, res) => {
     const supplierProductId = Number(req.params.productId);
     const body = req.body || {};
