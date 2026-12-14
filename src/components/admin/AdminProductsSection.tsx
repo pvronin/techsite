@@ -253,7 +253,7 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
                 <th className="py-3 px-4 font-semibold">
                   <button
                     type="button"
-                    onClick={() => toggleProductSort('title')
+                    onClick={() => toggleProductSort('title')}
                     className="inline-flex items-center gap-1 hover:text-blue-700"
                   >
                     <span>محصول</span>
