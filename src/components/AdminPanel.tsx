@@ -39,6 +39,7 @@ import {
   Tag,
   Trash2,
   TrendingUp,
+  Truck,
   Upload,
   UserPlus,
   Users,
@@ -100,6 +101,12 @@ const AdminOverviewSection = React.lazy(() =>
 const AdminProductsSection = React.lazy(() =>
   import('./admin/AdminProductsSection').then((module) => ({
     default: module.AdminProductsSection,
+  }))
+);
+
+const AdminSuppliersSection = React.lazy(() =>
+  import('./admin/AdminSuppliersSection').then((module) => ({
+    default: module.AdminSuppliersSection,
   }))
 );
 
@@ -640,6 +647,18 @@ export const AdminPanel: React.FC = () => {
     }
   };
 
+  const handleBulkPriceAdjustment = async (payload: { percent: number; productIds?: number[] }): Promise<boolean> => {
+    try {
+      const result = await api.bulkAdjustAdminProductPrices(payload);
+      await Promise.all([refreshProducts(), fetchProductsSection(), refreshOverviewCounts()]);
+      showToast(result.message, 'success');
+      return true;
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'خطا در تعدیل گروهی قیمت محصولات', 'error');
+      return false;
+    }
+  };
+
   const handleToggleProductActive = async (p: Product) => {
     try {
       await api.updateAdminProduct(p.id, { isActive: !p.isActive });
@@ -1054,6 +1073,7 @@ export const AdminPanel: React.FC = () => {
   const navItems: Array<{ id: AdminSection; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'نمای کلی و داشبورد فروش', icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'products', label: 'مدیریت محصولات', icon: <Boxes className="w-4 h-4" /> },
+    { id: 'suppliers', label: 'تأمین‌کنندگان و همگام‌سازی', icon: <Truck className="w-4 h-4" /> },
     { id: 'taxonomy', label: 'دسته، برند و ویژگی‌ها', icon: <Layers className="w-4 h-4" /> },
     { id: 'coupons', label: 'کدهای تخفیف', icon: <Tag className="w-4 h-4" /> },
     { id: 'campaigns', label: 'تخفیف‌های گروهی زمان‌دار', icon: <Flame className="w-4 h-4" /> },
@@ -1197,7 +1217,16 @@ export const AdminPanel: React.FC = () => {
                 openDuplicateProduct={openDuplicateProduct}
                 handleDeleteProduct={handleDeleteProduct}
                 setProdPage={setProdPage}
+                onBulkPriceAdjustment={handleBulkPriceAdjustment}
               />
+            </React.Suspense>
+          ) : section === 'suppliers' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
+              <AdminSuppliersSection locale={locale} showToast={showToast} />
             </React.Suspense>
           ) : section === 'taxonomy' ? (
             <React.Suspense

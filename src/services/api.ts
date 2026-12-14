@@ -38,6 +38,10 @@ import type {
   StockAlert,
   StoreSettings,
   SupportTicket,
+  Supplier,
+  SupplierCatalogProduct,
+  SupplierSourceType,
+  SupplierSyncRun,
   UserAddress,
   UserProfile,
   UserRole,
@@ -483,6 +487,11 @@ export const api = {
         pageSize: query.pageSize,
       })}`
     ),
+  bulkAdjustAdminProductPrices: (payload: { percent: number; productIds?: number[] }) =>
+    request<{ updatedCount: number; percent: number; scope: 'all' | 'selected'; message: string }>(
+      '/api/admin/products/bulk-price-adjustment',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
   createAdminProduct: (payload: {
     sku: string;
     title: string;
@@ -763,6 +772,111 @@ export const api = {
         pageSize: query.pageSize,
       })}`
     ),
+  // Admin Supplier Catalog & Inventory Synchronization
+  getAdminSuppliers: () => request<{ suppliers: Supplier[] }>('/api/admin/suppliers'),
+  seedAdminSuppliers: () =>
+    request<{ success: boolean; added: number; suppliers: Supplier[] }>(
+      '/api/admin/suppliers/seed-defaults',
+      { method: 'POST' }
+    ),
+  createAdminSupplier: (payload: {
+    name: string;
+    websiteUrl: string;
+    sourceType: SupplierSourceType;
+    sourceConfig?: Record<string, unknown>;
+    syncIntervalMinutes?: number;
+    priceFactor?: number;
+    markupPercent?: number;
+    markupFixed?: number;
+    stockBuffer?: number;
+    fallbackStockQuantity?: number;
+    autoPublishNewProducts?: boolean;
+  }) =>
+    request<{ supplier: Supplier }>('/api/admin/suppliers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminSupplier: (
+    id: number,
+    payload: Partial<{
+      name: string;
+      websiteUrl: string;
+      sourceType: SupplierSourceType;
+      sourceConfig: Record<string, unknown>;
+      isActive: boolean;
+      autoPublishNewProducts: boolean;
+      syncIntervalMinutes: number;
+      priceFactor: number;
+      markupPercent: number;
+      markupFixed: number;
+      stockBuffer: number;
+      fallbackStockQuantity: number;
+    }>
+  ) =>
+    request<{ supplier: Supplier }>('/api/admin/suppliers/' + id, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminSupplier: (id: number) =>
+    request<{ ok: boolean }>('/api/admin/suppliers/' + id, { method: 'DELETE' }),
+  syncAdminSupplier: (id: number) =>
+    request<{
+      result: {
+        supplierId: number;
+        runId: number;
+        status: 'success' | 'partial';
+        discoveredCount: number;
+        updatedCount: number;
+        pendingCount: number;
+        errorCount: number;
+      };
+    }>('/api/admin/suppliers/' + id + '/sync', { method: 'POST' }),
+  getAdminSupplierProducts: (
+    id: number,
+    query: { status?: 'pending' | 'linked' | 'ignored'; page?: number; pageSize?: number } = {}
+  ) =>
+    request<{
+      products: SupplierCatalogProduct[];
+      page: number;
+      pageSize: number;
+      total: number;
+      totalPages: number;
+    }>(
+      '/api/admin/suppliers/' +
+        id +
+        '/products' +
+        toQueryString({
+          status: query.status,
+          page: query.page,
+          pageSize: query.pageSize,
+        })
+    ),
+  reviewAdminSupplierProduct: (
+    id: number,
+    payload: {
+      action: 'create' | 'link' | 'ignore';
+      productId?: number;
+      title?: string;
+      description?: string;
+    }
+  ) =>
+    request<{ result: { supplierProductId: number; product?: Product } }>(
+      '/api/admin/suppliers/products/' + id + '/review',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    ),
+  bulkReviewAdminSupplierProducts: (id: number, action: 'create' | 'ignore') =>
+    request<{ total: number; succeeded: number; failed: number; errors: Array<{ id: number; error: string }> }>(
+      '/api/admin/suppliers/' + id + '/products/bulk-review',
+      { method: 'POST', body: JSON.stringify({ action }) }
+    ),
+  getAdminSupplierRuns: (id: number) =>
+    request<{ runs: SupplierSyncRun[] }>('/api/admin/suppliers/' + id + '/runs'),
+  exportAdminSupplierProducts: (id: number) =>
+    request<{ csv: string }>('/api/admin/suppliers/' + id + '/export'),
+
   updateAdminSettings: (payload: Partial<StoreSettings>) =>
     request<{ settings: StoreSettings }>('/api/admin/settings', {
       method: 'PUT',

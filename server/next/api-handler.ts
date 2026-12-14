@@ -13,6 +13,7 @@ import { createPublicRouter } from '../controllers/public.controller';
 import { createReviewsRouter } from '../controllers/reviews.controller';
 import { createSettingsRouter } from '../controllers/settings.controller';
 import { createSupportRouter } from '../controllers/support.controller';
+import { createSuppliersRouter } from '../controllers/suppliers.controller';
 import { createWarehouseRouter } from '../controllers/warehouse.controller';
 import {
   createMiniResponse,
@@ -95,6 +96,10 @@ function getMounts(): MountedRouter[] {
           ctx.orderRepo,
           ctx.alertRepo
         ),
+      },
+      {
+        prefix: '/api/admin/suppliers',
+        router: createSuppliersRouter(ctx.db, ctx.productRepo, ctx.taxonomyRepo, ctx.auditRepo),
       },
       {
         prefix: '/api/admin',
