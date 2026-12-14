@@ -46,6 +46,22 @@ test('applies a supplier markup after the configured unit conversion factor', ()
   assert.equal(calculateSupplierSalePrice(1_000_000, settings), 115_500);
 });
 
+test('supports a negative supplier price adjustment', () => {
+  const settings = {
+    ...testSupplierSettings(),
+    markup_percent: -15,
+  };
+  assert.equal(calculateSupplierSalePrice(1_000_000, settings), 850_000);
+});
+
+test('rejects adjustments that would make the percentage multiplier zero or negative', () => {
+  const settings = {
+    ...testSupplierSettings(),
+    markup_percent: -100,
+  };
+  assert.equal(calculateSupplierSalePrice(1_000_000, settings), null);
+});
+
 test('does not apply an invalid or unknown supplier price', () => {
   const settings = testSupplierSettings();
   assert.equal(calculateSupplierSalePrice(null, settings), null);
