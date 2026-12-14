@@ -487,6 +487,11 @@ export const api = {
         pageSize: query.pageSize,
       })}`
     ),
+  bulkAdjustAdminProductPrices: (payload: { percent: number; productIds?: number[] }) =>
+    request<{ updatedCount: number; percent: number; scope: 'all' | 'selected'; message: string }>(
+      '/api/admin/products/bulk-price-adjustment',
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
   createAdminProduct: (payload: {
     sku: string;
     title: string;
