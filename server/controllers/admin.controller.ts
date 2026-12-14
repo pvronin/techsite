@@ -212,6 +212,90 @@ export function createAdminRouter(
     res.json(result);
   });
 
+  router.post('/products/bulk-price-adjustment', (req: AuthenticatedRequest, res) => {
+    const body = req.body || {};
+    const percent = Number(body.percent);
+    if (!Number.isFinite(percent) || percent < -99 || percent > 1000) {
+      res.status(400).json({ error: 'درصد تعدیل باید بین ۹۹- تا ۱۰۰۰ باشد' });
+      return;
+    }
+
+    const productIds = body.productIds;
+    if (
+      productIds !== undefined &&
+      (!Array.isArray(productIds) ||
+        productIds.length === 0 ||
+        productIds.length > 1000 ||
+        productIds.some((id: unknown) => !Number.isSafeInteger(id) || Number(id) <= 0))
+    ) {
+      res.status(400).json({ error: 'فهرست محصولات انتخاب‌شده معتبر نیست' });
+      return;
+    }
+
+    const selectedIds = productIds ? Array.from(new Set(productIds as number[])) : null;
+    const rows = selectedIds
+      ? (() => {
+          const found: Array<{ id: number; title: string; price: number; discount_price: number | null }> = [];
+          for (let offset = 0; offset < selectedIds.length; offset += 800) {
+            const batch = selectedIds.slice(offset, offset + 800);
+            const placeholders = batch.map(() => '?').join(', ');
+            found.push(...(db.prepare(
+              `SELECT id, title, price, discount_price FROM products WHERE id IN (${placeholders})`
+            ).all(...batch) as unknown as typeof found));
+          }
+          return found;
+        })()
+      : (db.prepare('SELECT id, title, price, discount_price FROM products').all() as unknown as Array<{
+          id: number; title: string; price: number; discount_price: number | null;
+        }>);
+
+    if (selectedIds && rows.length !== selectedIds.length) {
+      res.status(404).json({ error: 'یک یا چند محصول انتخاب‌شده پیدا نشد' });
+      return;
+    }
+    if (rows.length === 0) {
+      res.status(400).json({ error: 'هیچ محصولی برای تغییر قیمت وجود ندارد' });
+      return;
+    }
+
+    const multiplier = 1 + percent / 100;
+    const updates = rows.map((row) => ({
+      ...row,
+      nextPrice: Math.round(row.price * multiplier),
+      nextDiscountPrice:
+        row.discount_price !== null ? Math.round(row.discount_price * multiplier) : null,
+    }));
+    if (updates.some((row) => row.nextPrice <= 0 || (row.nextDiscountPrice !== null && row.nextDiscountPrice <= 0))) {
+      res.status(400).json({ error: 'این درصد باعث صفر یا منفی شدن قیمت حداقل یکی از محصولات می‌شود؛ درصد کمتری انتخاب کنید' });
+      return;
+    }
+
+    withTransaction(db, () => {
+      const update = db.prepare(
+        'UPDATE products SET price = ?, discount_price = ?, updated_at = ? WHERE id = ?'
+      );
+      const now = new Date().toISOString();
+      for (const row of updates) {
+        update.run(row.nextPrice, row.nextDiscountPrice, now, row.id);
+      }
+    });
+
+    writeAudit(
+      req,
+      'bulk_update',
+      'product',
+      null,
+      `تعدیل گروهی قیمت ${updates.length} محصول به میزان ${percent > 0 ? '+' : ''}${percent}%`
+    );
+
+    res.json({
+      updatedCount: updates.length,
+      percent,
+      scope: selectedIds ? 'selected' : 'all',
+      message: `قیمت ${updates.length} محصول با موفقیت به‌روزرسانی شد`,
+    });
+  });
+
   router.post('/products', (req: AuthenticatedRequest, res) => {
     const {
       sku,
