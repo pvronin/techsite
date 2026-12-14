@@ -338,6 +338,34 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
     }
   };
 
+  const handleBulkReview = async (action: 'create' | 'ignore') => {
+    if (!selectedSupplier) return;
+    const count = selectedSupplier.counts?.pending || 0;
+    if (!count) {
+      showToast('محصولی در انتظار بررسی نیست.', 'info');
+      return;
+    }
+    const label = action === 'create' ? 'وارد فروشگاه شوند' : 'نادیده گرفته شوند';
+    if (!window.confirm(`آیا مطمئنی هر ${count} محصول در انتظار بررسی ${label}؟`)) return;
+
+    setBusySupplierId(selectedSupplier.id);
+    try {
+      const result = await api.bulkReviewAdminSupplierProducts(selectedSupplier.id, action);
+      showToast(
+        action === 'create'
+          ? `واردسازی گروهی تمام شد: ${result.succeeded} موفق، ${result.failed} ناموفق از ${result.total} محصول.`
+          : `${result.succeeded} محصول نادیده گرفته شد.`,
+        result.failed ? 'info' : 'success'
+      );
+      await loadSupplierDetails(selectedSupplier.id, productStatus);
+      await loadSuppliers();
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'عملیات گروهی ناموفق بود.', 'error');
+    } finally {
+      setBusySupplierId(null);
+    }
+  };
+
   const handleExport = async (supplier: Supplier) => {
     try {
       const { csv } = await api.exportAdminSupplierProducts(supplier.id);
@@ -724,6 +752,26 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
                     محصول جدید تا زمان تأیید تو وارد فروشگاه نمی‌شود.
                   </p>
                 </div>
+                {productStatus === 'pending' && (selectedSupplier.counts?.pending || 0) > 0 && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busySupplierId === selectedSupplier.id || productsLoading}
+                      onClick={() => handleBulkReview('create')}
+                      className="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold disabled:opacity-40"
+                    >
+                      پذیرش همه ({selectedSupplier.counts?.pending || 0})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busySupplierId === selectedSupplier.id || productsLoading}
+                      onClick={() => handleBulkReview('ignore')}
+                      className="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-bold disabled:opacity-40"
+                    >
+                      نادیده‌گرفتن همه
+                    </button>
+                  </div>
+                )}
                 <select
                   value={productStatus}
                   onChange={(event) => setProductStatus(event.target.value as typeof productStatus)}
