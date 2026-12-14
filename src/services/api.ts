@@ -862,6 +862,11 @@ export const api = {
         body: JSON.stringify(payload),
       }
     ),
+  bulkReviewAdminSupplierProducts: (id: number, action: 'create' | 'ignore') =>
+    request<{ total: number; succeeded: number; failed: number; errors: Array<{ id: number; error: string }> }>(
+      '/api/admin/suppliers/' + id + '/products/bulk-review',
+      { method: 'POST', body: JSON.stringify({ action }) }
+    ),
   getAdminSupplierRuns: (id: number) =>
     request<{ runs: SupplierSyncRun[] }>('/api/admin/suppliers/' + id + '/runs'),
   exportAdminSupplierProducts: (id: number) =>
