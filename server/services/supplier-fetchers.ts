@@ -297,11 +297,35 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
   if (structured.length) return structured[0];
 
   const meta = extractMetaTags(html);
-  const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  const priceMatch = html.match(/woocommerce-Price-amount[^>]*>([\s\S]*?)<\/span>/i);
+  const titleMatch = html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+  const priceMatch =
+    html.match(/woocommerce-Price-amount[^>]*>([\\s\\S]*?)<\\/span>/i) ||
+    html.match(/(?:price|amount)[^>]{0,120}>([\\s\\S]*?(?:تومان|ریال|\\d)[\\s\\S]*?)<\\/[^>]+>/i);
   const plainText = stripHtml(html);
-  const title = stripHtml(meta['og:title'] || (titleMatch?.[1] ?? '')).slice(0, 255);
+  const title = stripHtml(meta['og:title'] || meta['twitter:title'] || (titleMatch?.[1] ?? '')).slice(0, 255);
   if (!title) return null;
+
+  const imageCandidates: string[] = [
+    meta['og:image'] || '',
+    meta['og:image:secure_url'] || '',
+    meta['twitter:image'] || '',
+  ];
+  const imageTags = html.match(/<img\\b[^>]*>/gi) || [];
+  for (const tag of imageTags) {
+    const attrs: Record<string, string> = {};
+    for (const match of tag.matchAll(/([\\w:-]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/g)) {
+      attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? match[4] ?? '';
+    }
+    const srcset = attrs.srcset || attrs['data-srcset'] || '';
+    const bestSrcset = srcset.split(',').map((part) => part.trim().split(/\\s+/)[0]).filter(Boolean).pop() || '';
+    imageCandidates.push(
+      attrs['data-large_image'] || attrs['data-full'] || attrs['data-src'] ||
+      attrs['data-lazy-src'] || attrs['data-original'] || attrs.src || bestSrcset
+    );
+  }
+  const thumbnailUrl = imageCandidates
+    .map((candidate) => safeHttpUrl(candidate, pageUrl))
+    .find((candidate) => candidate && !/\\.(?:svg|gif)(?:[?#]|$)/i.test(candidate)) || '';
 
   return {
     externalId: pageUrl,
@@ -311,7 +335,7 @@ function parseProductPage(html: string, pageUrl: string): SupplierCatalogItem | 
     supplierPrice: parseLocalizedPrice(meta['product:price:amount'] || priceMatch?.[1] || ''),
     stockQuantity: null,
     isInStock: readStockStatus(plainText) ?? readStockStatus(html),
-    thumbnailUrl: safeHttpUrl(meta['og:image'], pageUrl),
+    thumbnailUrl,
     currency: meta['product:price:currency'] || '',
     rawData: { adapter: 'sitemap-html', pageUrl },
   };
