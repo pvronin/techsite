@@ -656,10 +656,11 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
                   </span>
                 </label>
                 <label className="text-xs text-slate-600 space-y-1">
-                  درصد افزایش قیمت
+                  درصد تعدیل قیمت
                   <input
                     type="number"
-                    min="0"
+                    step="0.01"
+                    min="-99"
                     max="1000"
                     value={drafts[selectedSupplier.id]?.markupPercent || ''}
                     onChange={(event) =>
@@ -667,6 +668,9 @@ export const AdminSuppliersSection: React.FC<Props> = ({ locale, showToast }) =>
                     }
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-900"
                   />
+                  <span className="block text-[10px] text-slate-400">
+                    مقدار مثبت قیمت را افزایش و مقدار منفی قیمت را کاهش می‌دهد؛ حداقل مجاز ۹۹٪- است.
+                  </span>
                 </label>
                 <label className="text-xs text-slate-600 space-y-1">
                   مبلغ ثابت افزایش قیمت
