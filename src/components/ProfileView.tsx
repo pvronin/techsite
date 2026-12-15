@@ -6,13 +6,18 @@ import {
   ArrowRight,
   Bell,
   Bookmark,
+  Bot,
   CheckCircle2,
+  Copy,
   Edit3,
   KeyRound,
+  Link2,
   MapPin,
   MessageSquare,
   Plus,
+  RefreshCw,
   Save,
+  Send,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -23,7 +28,7 @@ import { api } from '../services/api';
 import { IRAN_CITIES, isHalfShippingCity } from '../shared/catalog';
 import { formatNumber, getRoleLabel } from '../shared/i18n';
 import { validateNationalCode, validatePasswordStrength } from '../shared/validators';
-import type { UserAddress } from '../shared/types';
+import type { TelegramLinkInfo, TelegramProfileStatus, UserAddress } from '../shared/types';
 import { SeoHead } from './SeoHead';
 
 export const ProfileView: React.FC = () => {
@@ -62,8 +67,22 @@ export const ProfileView: React.FC = () => {
   const [addrDefault, setAddrDefault] = useState(false);
   const [savingAddr, setSavingAddr] = useState(false);
 
+  // Telegram Account Link State
+  const [tgStatus, setTgStatus] = useState<TelegramProfileStatus | null>(null);
+  const [tgLinkInfo, setTgLinkInfo] = useState<TelegramLinkInfo | null>(null);
+  const [tgBusy, setTgBusy] = useState(false);
+
   const isEn = locale === 'en';
   const BackIcon = isEn ? ArrowLeft : ArrowRight;
+
+  const loadTelegramStatus = async () => {
+    try {
+      const status = await api.getTelegramProfileStatus();
+      setTgStatus(status);
+    } catch {
+      // keep silent if unavailable
+    }
+  };
 
   useEffect(() => {
     if (user) {
@@ -73,10 +92,60 @@ export const ProfileView: React.FC = () => {
       setCity(user.city || '');
       setAddress(user.address || '');
       setPostalCode(user.postalCode || '');
+      void loadTelegramStatus();
     }
   }, [user]);
 
   if (!user) return null;
+
+  const handleGenerateTelegramLink = async () => {
+    setTgBusy(true);
+    try {
+      const res = await api.createTelegramLinkCode();
+      setTgLinkInfo(res.link);
+      showToast(
+        isEn ? 'One-time Telegram link created' : 'لینک اتصال یک‌بارمصرف تلگرام ساخته شد',
+        'success'
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? 'Telegram bot is not configured yet'
+            : 'ربات تلگرام هنوز فعال یا پیکربندی نشده است',
+        'error'
+      );
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const handleUnlinkTelegram = async () => {
+    setTgBusy(true);
+    try {
+      await api.unlinkTelegramAccount();
+      setTgLinkInfo(null);
+      await loadTelegramStatus();
+      showToast(isEn ? 'Telegram disconnected' : 'اتصال حساب تلگرام قطع شد', 'info');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : isEn ? 'Failed to disconnect' : 'خطا در قطع اتصال',
+        'error'
+      );
+    } finally {
+      setTgBusy(false);
+    }
+  };
+
+  const handleCopyTelegramCmd = async (cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      showToast(isEn ? 'Command copied' : 'دستور اتصال کپی شد', 'success');
+    } catch {
+      showToast(isEn ? 'Copy command manually' : 'لطفاً دستور را دستی کپی کنید', 'info');
+    }
+  };
 
   const hasCustomLegacyCity = Boolean(city && !IRAN_CITIES.some((c) => c.value === city));
 
@@ -282,6 +351,116 @@ export const ProfileView: React.FC = () => {
         >
           {isEn ? 'Open Support Inbox' : 'مشاهده پیام‌ها و ارسال تیکت'}
         </button>
+      </section>
+
+      {/* Telegram Bot Pairing Card */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center shrink-0">
+              <Bot className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                {isEn
+                  ? 'Telegram Bot & Personal Notification Preferences'
+                  : 'ربات تلگرام و شخصی‌سازی اعلان‌ها'}
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {tgStatus?.linked && tgStatus.subscriber
+                  ? isEn
+                    ? `Connected (Chat ID: ${tgStatus.subscriber.chatId}). Send /settings inside the Telegram bot to toggle notifications.`
+                    : `متصل به تلگرام (شناسه: ${tgStatus.subscriber.chatId}) — برای روشن یا خاموش کردن هر اعلان، داخل ربات دستور /settings را بزنید.`
+                  : isEn
+                    ? 'Link your Telegram account to track orders, get back-in-stock alerts, and customize notifications inside Telegram.'
+                    : 'حساب تلگرام خود را متصل کنید تا وضعیت سفارش‌ها و شارژ شدن کالاها را دریافت کنید و نوع اعلان‌ها را داخل تلگرام انتخاب نمایید.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {tgStatus?.linked ? (
+              <>
+                {tgStatus.botUsername && (
+                  <a
+                    href={`https://t.me/${tgStatus.botUsername}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700 inline-flex items-center gap-1.5"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{isEn ? 'Open Bot' : 'باز کردن ربات'}</span>
+                  </a>
+                )}
+                <button
+                  type="button"
+                  disabled={tgBusy}
+                  onClick={() => void handleUnlinkTelegram()}
+                  className="px-3.5 py-2 rounded-xl border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-50 disabled:opacity-50"
+                >
+                  {isEn ? 'Disconnect Telegram' : 'قطع اتصال تلگرام'}
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  disabled={tgBusy}
+                  onClick={() => void handleGenerateTelegramLink()}
+                  className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700 inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Link2 className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Generate Telegram Link Code' : 'ساخت لینک اتصال به تلگرام'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void loadTelegramStatus()}
+                  aria-label={isEn ? 'Refresh Telegram status' : 'بررسی وضعیت اتصال تلگرام'}
+                  className="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {tgLinkInfo && !tgStatus?.linked && (
+          <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-4 space-y-2">
+            <div className="text-xs font-bold text-sky-900">
+              {isEn
+                ? 'Send this one-time command to the store Telegram bot (valid 15 minutes):'
+                : 'این دستور یک‌بارمصرف را در ربات تلگرام فروشگاه ارسال کنید (اعتبار ۱۵ دقیقه):'}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <code
+                dir="ltr"
+                className="px-3 py-1.5 rounded-lg bg-white border border-sky-200 text-xs font-mono text-slate-900"
+              >
+                {tgLinkInfo.command}
+              </code>
+              <button
+                type="button"
+                onClick={() => void handleCopyTelegramCmd(tgLinkInfo.command)}
+                className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold inline-flex items-center gap-1"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{isEn ? 'Copy' : 'کپی دستور'}</span>
+              </button>
+              {tgLinkInfo.deepLinkUrl && (
+                <a
+                  href={tgLinkInfo.deepLinkUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3 py-1.5 rounded-lg bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1 hover:bg-sky-800"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isEn ? 'Connect via Telegram' : 'اتصال مستقیم در تلگرام'}</span>
+                </a>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Multi-Address Book Section */}

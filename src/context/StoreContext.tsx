@@ -77,7 +77,7 @@ interface StoreContextValue {
   markAlertsRead: (alertId?: number) => Promise<void>;
   setAuthenticatedUser: (user: UserProfile | null) => Promise<void>;
   updateUserLocal: (user: UserProfile) => void;
-  logout: () => Promise<void>;
+  logout: (options?: { redirect?: boolean }) => Promise<void>;
   toggleBookmark: (productId: number) => Promise<void>;
   toggleCompare: (productId: number) => void;
   setCompareSlot: (slotIndex: 0 | 1, productId: number | null) => void;
@@ -194,6 +194,7 @@ export interface StoreBootstrapProps {
   facets: StorefrontFacets;
   campaigns: FlashCampaign[];
   banners: HeroBanner[];
+  hasAdmin?: boolean;
 }
 
 export const StoreProvider: React.FC<{
@@ -202,7 +203,7 @@ export const StoreProvider: React.FC<{
 }> = ({ children, initialBootstrap }) => {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [hasAdmin, setHasAdmin] = useState(true);
+  const [hasAdmin, setHasAdmin] = useState<boolean>(initialBootstrap?.hasAdmin ?? true);
   const [products, setProducts] = useState<Product[]>([]);
   const [campaigns, setCampaigns] = useState<FlashCampaign[]>(initialBootstrap?.campaigns || []);
   const [banners, setBanners] = useState<HeroBanner[]>(initialBootstrap?.banners || []);
@@ -453,9 +454,14 @@ export const StoreProvider: React.FC<{
   const refreshAuth = useCallback(async () => {
     setAuthLoading(true);
     try {
-      const [meRes, bootRes] = await Promise.all([api.getMe(), api.getBootstrapStatus()]);
+      const [meRes, bootRes] = await Promise.all([
+        api.getMe().catch(() => ({ user: null })),
+        api.getBootstrapStatus().catch(() => null),
+      ]);
       setUser(meRes.user);
-      setHasAdmin(bootRes.hasAdmin);
+      if (bootRes) {
+        setHasAdmin(bootRes.hasAdmin);
+      }
       await loadUserExtras(meRes.user);
     } catch {
       setUser(null);
@@ -498,22 +504,27 @@ export const StoreProvider: React.FC<{
     [router]
   );
 
-  const logout = useCallback(async () => {
-    try {
-      await api.logout();
-    } finally {
-      setUser(null);
-      setBookmarkIds([]);
-      setAddresses([]);
-      setStockAlerts([]);
-      setSupportTickets([]);
-      navigate({ view: 'home' });
-      showToast(
-        locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید',
-        'info'
-      );
-    }
-  }, [navigate, showToast, locale]);
+  const logout = useCallback(
+    async (options?: { redirect?: boolean }) => {
+      try {
+        await api.logout();
+      } finally {
+        setUser(null);
+        setBookmarkIds([]);
+        setAddresses([]);
+        setStockAlerts([]);
+        setSupportTickets([]);
+        if (options?.redirect !== false) {
+          navigate({ view: 'home' });
+        }
+        showToast(
+          locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید',
+          'info'
+        );
+      }
+    },
+    [navigate, showToast, locale]
+  );
 
   const toggleBookmark = useCallback(
     async (productId: number) => {
@@ -690,10 +701,13 @@ export const StoreProvider: React.FC<{
     setCart([]);
   }, []);
 
-  const openAuthModal = useCallback((tab: 'login' | 'register' | 'bootstrap' = 'login') => {
-    setAuthModalTab(tab);
-    setAuthModalOpen(true);
-  }, []);
+  const openAuthModal = useCallback(
+    (tab?: 'login' | 'register' | 'bootstrap') => {
+      setAuthModalTab(tab ?? (!hasAdmin ? 'bootstrap' : 'login'));
+      setAuthModalOpen(true);
+    },
+    [hasAdmin]
+  );
 
   const closeAuthModal = useCallback(() => {
     setAuthModalOpen(false);

@@ -43,6 +43,7 @@ export interface ServerRepositories {
 const globalForSeed = globalThis as typeof globalThis & {
   __avatechSeededPath?: string;
   __avatechRepos?: ServerRepositories;
+  __avatechTelegramSynced?: boolean;
 };
 
 export function getServerContext(): ServerRepositories {
@@ -74,6 +75,22 @@ export function getServerContext(): ServerRepositories {
       auditRepo: new SqliteAuditRepository(db),
       returnRepo: new SqliteReturnRepository(db),
     };
+  }
+
+  if (
+    !globalForSeed.__avatechTelegramSynced &&
+    process.env.NODE_ENV !== 'test' &&
+    process.env.DISABLE_TELEGRAM_POLLER !== '1' &&
+    process.env.NEXT_PHASE !== 'phase-production-build'
+  ) {
+    globalForSeed.__avatechTelegramSynced = true;
+    queueMicrotask(() => {
+      void import('../services/telegram-poller')
+        .then(({ syncTelegramBackgroundWorker }) => {
+          syncTelegramBackgroundWorker();
+        })
+        .catch(() => {});
+    });
   }
 
   return globalForSeed.__avatechRepos;

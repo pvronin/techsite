@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ENV } from '../config/env';
+import { initializeTelegramSchema } from './telegram-schema';
 
 const globalForDb = globalThis as typeof globalThis & {
   __avatechSqliteDb?: DatabaseSync;
@@ -439,6 +440,8 @@ export function initializeSchema(db: DatabaseSync): void {
     WHERE category = 'mobile'
       AND (json_extract(specs_json, '$.os') IS NULL OR TRIM(json_extract(specs_json, '$.os')) = '');
   `);
+
+  initializeTelegramSchema(db);
 }
 
 export function withTransaction<T>(db: DatabaseSync, fn: () => T): T {

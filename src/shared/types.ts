@@ -463,7 +463,8 @@ export type AuditEntityType =
   | 'settings'
   | 'taxonomy'
   | 'return'
-  | 'supplier';
+  | 'supplier'
+  | 'telegram';
 
 export interface AuditLog {
   id: number;
@@ -630,4 +631,80 @@ export interface SupplierSyncRun {
   message: string;
   started_at: string;
   finished_at: string | null;
+}
+
+export interface TelegramPollerStatus {
+  running: boolean;
+  lastPollAt: string | null;
+  lastUpdateAt: string | null;
+  lastError: string | null;
+  processedCount: number;
+}
+
+export interface TelegramAdminConfig {
+  enabled: boolean;
+  connectionMode: 'direct' | 'cloudflare_worker';
+  receiveMode: 'polling' | 'webhook';
+  botUsername: string;
+  proxyUrl: string;
+  storeChannelId: string;
+  nightlyReportHour: number;
+  nightlyReportMinute: number;
+  lastNightlyReportDate: string | null;
+  channelAutoPostCampaigns: boolean;
+  channelAutoPostCoupons: boolean;
+  hasBotToken: boolean;
+  botTokenMasked: string;
+  botTokenSource: 'env' | 'panel' | 'none';
+  hasProxySecret: boolean;
+  hasWebhookSecret: boolean;
+  hasCronSecret: boolean;
+  webhookPath: string;
+  recommendedWebhookUrl: string;
+  updatedAt: string;
+}
+
+export interface TelegramSubscriber {
+  id: number;
+  userId: number;
+  username: string;
+  fullName: string;
+  userRole: UserRole;
+  chatId: string;
+  telegramUsername: string;
+  displayLabel: string;
+  isActive: boolean;
+  preferences: Record<string, boolean>;
+  linkedAt: string;
+  updatedAt: string;
+}
+
+export interface TelegramDeliveryLog {
+  id: number;
+  eventType: string;
+  chatId: string;
+  status: 'sent' | 'failed' | 'skipped';
+  summary: string;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface TelegramLinkInfo {
+  code: string;
+  command: string;
+  deepLinkUrl: string | null;
+  expiresAt: string;
+}
+
+export interface TelegramProfileStatus {
+  botEnabled: boolean;
+  botUsername: string;
+  linked: boolean;
+  subscriber: {
+    chatId: string;
+    telegramUsername: string;
+    isActive: boolean;
+    preferences: Record<string, boolean>;
+    linkedAt: string;
+  } | null;
 }

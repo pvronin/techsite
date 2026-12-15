@@ -11,6 +11,11 @@ import type {
   WarehouseOverviewStats,
 } from '../../src/shared/types';
 import type { ServiceJsonResult } from './auth-service';
+import {
+  notifyTelegramLowStock,
+  notifyTelegramOrderStatusChanged,
+  notifyTelegramRestockedToUsers,
+} from './telegram-notifications';
 
 const WAREHOUSE_ALLOWED_STATUSES: OrderStatus[] = [
   'pending',
@@ -108,9 +113,13 @@ export function updateWarehouseInventory(options: {
   const { stock, delta, lowStockThreshold, warehouseLocation, reason } = raw;
 
   const { db, productRepo, inventoryRepo, alertRepo } = getServerContext();
+  let previousStockSnapshot = 0;
+  let restockedUserIds: number[] = [];
+
   const updated = withTransaction(db, () => {
     const existing = productRepo.findById(options.productId);
     if (!existing) return null;
+    previousStockSnapshot = existing.stock;
 
     let nextStock = existing.stock;
     if (typeof delta === 'number' && Number.isFinite(delta)) {
@@ -146,6 +155,7 @@ export function updateWarehouseInventory(options: {
             : 'به‌روزرسانی موجودی توسط انباردار',
       });
       if (existing.stock <= 0 && nextStock > 0) {
+        restockedUserIds = alertRepo.listPendingUserIdsByProduct(options.productId);
         alertRepo.notifyProductRestocked(options.productId);
       }
     }
@@ -154,6 +164,11 @@ export function updateWarehouseInventory(options: {
 
   if (!updated) {
     return { status: 404, body: { error: 'محصول یافت نشد' } };
+  }
+
+  notifyTelegramLowStock(db, { product: updated, previousStock: previousStockSnapshot });
+  if (restockedUserIds.length > 0) {
+    notifyTelegramRestockedToUsers(db, { product: updated, userIds: restockedUserIds });
   }
 
   return { status: 200, body: { product: updated } };
@@ -176,7 +191,7 @@ export function updateWarehouseOrderStatus(options: {
     return { status: 400, body: { error: 'وضعیت ارسال نامعتبر است' } };
   }
 
-  const { orderRepo } = getServerContext();
+  const { db, orderRepo } = getServerContext();
   const existing = orderRepo.findById(options.orderId);
   if (!existing) {
     return { status: 404, body: { error: 'سفارش یافت نشد' } };
@@ -192,6 +207,13 @@ export function updateWarehouseOrderStatus(options: {
   if (!updated) {
     return { status: 404, body: { error: 'سفارش یافت نشد' } };
   }
+
+  notifyTelegramOrderStatusChanged(db, {
+    order: updated,
+    previousStatus: existing.status,
+    previousTrackingCode: existing.trackingCode,
+    actorName: 'انباردار',
+  });
 
   return { status: 200, body: { order: updated } };
 }

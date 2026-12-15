@@ -83,6 +83,13 @@ export class SqliteAlertRepository {
     return Number(res.changes) > 0;
   }
 
+  listPendingUserIdsByProduct(productId: number): number[] {
+    const rows = this.db
+      .prepare("SELECT user_id FROM stock_alerts WHERE product_id = ? AND status = 'pending'")
+      .all(productId) as Array<{ user_id: number }>;
+    return rows.map((r) => r.user_id);
+  }
+
   notifyProductRestocked(productId: number): number {
     const now = new Date().toISOString();
     const res = this.db

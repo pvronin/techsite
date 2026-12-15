@@ -5,6 +5,7 @@ import { invalidateStoreCache } from '../utils/cache';
 import { revalidateStorefrontCache } from '../utils/revalidate';
 import { canTransitionReturnStatus, isTerminalReturnStatus } from '../../src/shared/returns-rules';
 import { processReturnRefundPayout } from './refund-gateway';
+import { notifyTelegramReturnRequestCreated } from './telegram-notifications';
 import type {
   AdminReturnsQuery,
   PaginatedResult,
@@ -166,6 +167,7 @@ export function createCustomerReturnRequest(options: {
       });
     });
 
+    notifyTelegramReturnRequestCreated(db, created);
     return { status: 201, body: { request: created } };
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';

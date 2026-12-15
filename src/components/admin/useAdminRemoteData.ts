@@ -42,6 +42,7 @@ export type AdminSection =
   | 'reviews'
   | 'messages'
   | 'logs'
+  | 'telegram'
   | 'audit'
   | 'settings';
 

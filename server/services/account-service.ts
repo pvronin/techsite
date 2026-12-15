@@ -15,6 +15,11 @@ import type {
   SupportTicket,
 } from '../../src/shared/types';
 import type { ServiceJsonResult } from './auth-service';
+import {
+  notifyTelegramContactMessage,
+  notifyTelegramReviewPending,
+  notifyTelegramSupportTicket,
+} from './telegram-notifications';
 
 export function getPublicTaxonomyPayload(): {
   categories: CategoryItem[];
@@ -66,7 +71,7 @@ export function submitPublicContactMessage(body: unknown): ServiceJsonResult<{
     return { status: 400, body: { error: 'موضوع و متن پیام باید کامل نوشته شود' } };
   }
 
-  const { contactRepo } = getServerContext();
+  const { db, contactRepo } = getServerContext();
   const saved = contactRepo.create({
     name: cleanName,
     email: email as string,
@@ -75,6 +80,7 @@ export function submitPublicContactMessage(body: unknown): ServiceJsonResult<{
     message: cleanMessage,
   });
 
+  notifyTelegramContactMessage(db, saved);
   return { status: 201, body: { message: saved } };
 }
 
@@ -211,13 +217,14 @@ export function createUserSupportTicket(options: {
     return { status: 400, body: { error: 'متن پیام باید حداقل ۵ کاراکتر باشد' } };
   }
 
-  const { supportRepo } = getServerContext();
+  const { db, supportRepo } = getServerContext();
   const ticket = supportRepo.create({
     userId: options.userId,
     subject: cleanSubject,
     message: cleanMessage,
   });
 
+  notifyTelegramSupportTicket(db, { ticket });
   return { status: 201, body: { ticket } };
 }
 
@@ -284,7 +291,7 @@ export function createProductReview(options: {
     return { status: 400, body: { error: 'شناسه محصول نامعتبر است' } };
   }
 
-  const { productRepo, reviewRepo } = getServerContext();
+  const { db, productRepo, reviewRepo } = getServerContext();
   const product = productRepo.findById(options.productId);
   if (!product || !product.isActive) {
     return { status: 404, body: { error: 'محصول یافت نشد' } };
@@ -318,6 +325,7 @@ export function createProductReview(options: {
   productRepo.recalculateRating(options.productId);
   const updatedProduct = productRepo.findById(options.productId);
   const reviews = reviewRepo.listByProduct(options.productId, false);
+  notifyTelegramReviewPending(db, { review, productTitle: product.title });
 
   return {
     status: 201,
@@ -345,7 +353,7 @@ export function updateProductReview(options: {
     return { status: 400, body: { error: 'شناسه محصول نامعتبر است' } };
   }
 
-  const { productRepo, reviewRepo } = getServerContext();
+  const { db, productRepo, reviewRepo } = getServerContext();
   const existing = reviewRepo.findByProductAndUser(options.productId, options.userId);
   if (!existing) {
     return { status: 404, body: { error: 'نظری برای ویرایش یافت نشد' } };
@@ -363,6 +371,9 @@ export function updateProductReview(options: {
   productRepo.recalculateRating(options.productId);
   const updatedProduct = productRepo.findById(options.productId);
   const reviews = reviewRepo.listByProduct(options.productId, false);
+  if (review && updatedProduct) {
+    notifyTelegramReviewPending(db, { review, productTitle: updatedProduct.title });
+  }
 
   return {
     status: 200,

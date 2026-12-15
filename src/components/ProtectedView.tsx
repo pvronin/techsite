@@ -16,7 +16,7 @@ export const ProtectedView: React.FC<ProtectedViewProps> = ({
   authPromptFa,
   children,
 }) => {
-  const { user, authLoading } = useAuthStore();
+  const { user, authLoading, hasAdmin, logout } = useAuthStore();
   const { locale, t, navigate, openAuthModal } = useUiStore();
   const isEn = locale === 'en';
 
@@ -40,7 +40,7 @@ export const ProtectedView: React.FC<ProtectedViewProps> = ({
           <button
             type="button"
             onClick={() => openAuthModal('login')}
-            className="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold"
+            className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
           >
             {t.loginRegister}
           </button>
@@ -57,13 +57,24 @@ export const ProtectedView: React.FC<ProtectedViewProps> = ({
           <p className="text-base font-bold text-slate-900">
             {isEn ? 'Access to warehouse panel is restricted' : 'دسترسی به پنل انباردار مجاز نیست'}
           </p>
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'home' })}
-            className="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold"
-          >
-            {t.backHome}
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!user && (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+              >
+                {isEn ? 'Sign In' : 'ورود به حساب کاربری'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => navigate({ view: 'home' })}
+              className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+            >
+              {t.backHome}
+            </button>
+          </div>
         </main>
       );
     }
@@ -74,17 +85,65 @@ export const ProtectedView: React.FC<ProtectedViewProps> = ({
     return (
       <main className="max-w-lg mx-auto my-16 bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4">
         <p className="text-base font-bold text-slate-900">
-          {isEn
-            ? 'Admin dashboard access is restricted to administrators'
-            : 'دسترسی به پنل مدیریت فقط برای مدیر سایت مجاز است'}
+          {!hasAdmin
+            ? isEn
+              ? 'No administrator account has been created yet'
+              : 'هنوز هیچ مدیر کلی برای فروشگاه ثبت نشده است'
+            : isEn
+              ? 'Admin dashboard access is restricted to administrators'
+              : 'دسترسی به پنل مدیریت فقط برای مدیر سایت مجاز است'}
         </p>
-        <button
-          type="button"
-          onClick={() => navigate({ view: 'home' })}
-          className="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-semibold"
-        >
-          {t.backHome}
-        </button>
+        {!hasAdmin && (
+          <p className="text-xs text-slate-600 leading-relaxed">
+            {user
+              ? isEn
+                ? 'You are signed in with a non-admin account. Sign out to register the first administrator account.'
+                : 'شما در حال حاضر با حساب غیرمدیر وارد شده‌اید. برای ساخت حساب مدیر اول، از این حساب خارج شده و فرم ثبت‌نام مدیر را تکمیل کنید.'
+              : isEn
+                ? 'Create the first administrator account now to unlock the full admin panel.'
+                : 'برای ورود به پنل مدیریت، ابتدا حساب مدیر اول را ثبت کنید.'}
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {!hasAdmin ? (
+            user ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void logout({ redirect: false }).then(() => openAuthModal('bootstrap'));
+                }}
+                className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+              >
+                {isEn ? 'Sign Out & Register First Admin' : 'خروج و ثبت‌نام مدیر اول'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('bootstrap')}
+                className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+              >
+                {isEn ? 'Register First Admin' : 'ثبت‌نام مدیر اول (ساخت پنل مدیریت)'}
+              </button>
+            )
+          ) : (
+            !user && (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition-colors"
+              >
+                {isEn ? 'Sign In as Admin' : 'ورود به حساب مدیر'}
+              </button>
+            )
+          )}
+          <button
+            type="button"
+            onClick={() => navigate({ view: 'home' })}
+            className="px-5 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors"
+          >
+            {t.backHome}
+          </button>
+        </div>
       </main>
     );
   }

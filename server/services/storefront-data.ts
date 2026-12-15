@@ -27,6 +27,7 @@ export interface StoreBootstrapData {
   facets: StorefrontFacets;
   campaigns: FlashCampaign[];
   banners: HeroBanner[];
+  hasAdmin: boolean;
 }
 
 export interface HomepageData {
@@ -51,7 +52,7 @@ export interface StorefrontRouteData {
 }
 
 export const getPublicBootstrapData = cache((): StoreBootstrapData => {
-  return getCachedValue('bootstrap', 15_000, () => {
+  const cached = getCachedValue('bootstrap', 15_000, () => {
     const { settingsRepo, taxonomyRepo, productRepo, campaignRepo, bannerRepo } =
       getServerContext();
     const settings = settingsRepo.getSettings();
@@ -87,6 +88,11 @@ export const getPublicBootstrapData = cache((): StoreBootstrapData => {
       banners,
     };
   });
+
+  return {
+    ...cached,
+    hasAdmin: getServerContext().userRepo.countAdmins() > 0,
+  };
 });
 
 export const getHomepageData = cache((): HomepageData => {

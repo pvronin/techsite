@@ -1,4 +1,3 @@
-import { ENV } from '../config/env';
 import { getServerContext } from '../db/bootstrap';
 import { hashPassword, signSessionToken, verifyPassword } from '../utils/crypto';
 import { toPublicUser } from '../repositories/user.repository';
@@ -14,6 +13,10 @@ import {
   validateUsername,
 } from '../../src/shared/validators';
 import type { UserAddress, UserProfile } from '../../src/shared/types';
+import {
+  notifyTelegramSensitiveLogin,
+  notifyTelegramSuspiciousLogin,
+} from './telegram-notifications';
 
 export const loginIpLimiter = new SlidingWindowRateLimiter(10 * 60 * 1000, 25);
 export const loginAccountLimiter = new ProgressiveAccountLimiter(15 * 60 * 1000, 5);
@@ -37,6 +40,7 @@ export function getAuthBootstrapStatus(): { hasAdmin: boolean; allowRegistration
 export async function loginWithCredentials(options: {
   body: unknown;
   clientIp: string;
+  userAgent?: string;
 }): Promise<ServiceJsonResult<{ user?: UserProfile; error?: string }>> {
   const raw = (options.body && typeof options.body === 'object' ? options.body : {}) as Record<
     string,
@@ -61,10 +65,17 @@ export async function loginWithCredentials(options: {
   // Independent of clientIp so distributed brute force across rotating IPs shares the same progressive cooldown
   const accountKey = `login-acct:${normalizedId}`;
 
+  const { db, userRepo } = getServerContext();
   const ipStatus = loginIpLimiter.check(ipKey);
   const acctStatus = loginAccountLimiter.check(accountKey);
   if (!ipStatus.allowed || !acctStatus.allowed) {
     const retryAfter = Math.max(ipStatus.retryAfterSeconds, acctStatus.retryAfterSeconds, 2);
+    notifyTelegramSuspiciousLogin(db, {
+      identifier: normalizedId,
+      clientIp: options.clientIp,
+      userAgent: options.userAgent,
+      reason: 'تلاش متوالی هنگام قفل موقت محدودیت نرخ ورود',
+    });
     return {
       status: 429,
       headers: { 'Retry-After': String(retryAfter) },
@@ -75,7 +86,6 @@ export async function loginWithCredentials(options: {
     };
   }
 
-  const { userRepo } = getServerContext();
   const userRecord = userRepo.findByIdentifier(identifier);
   const passwordValid = userRecord
     ? await verifyPassword(password, userRecord.passwordHash)
@@ -85,6 +95,13 @@ export async function loginWithCredentials(options: {
     const nextAcct = loginAccountLimiter.recordFailure(accountKey);
     if (!nextIp.allowed || !nextAcct.allowed) {
       const retryAfter = Math.max(nextIp.retryAfterSeconds, nextAcct.retryAfterSeconds, 2);
+      notifyTelegramSuspiciousLogin(db, {
+        identifier: normalizedId,
+        clientIp: options.clientIp,
+        userAgent: options.userAgent,
+        targetRole: userRecord?.role,
+        reason: 'عبور از حد مجاز تلاش‌های ناموفق ورود (قفل موقت فعال شد)',
+      });
       return {
         status: 429,
         headers: { 'Retry-After': String(retryAfter) },
@@ -93,6 +110,15 @@ export async function loginWithCredentials(options: {
             'تعداد تلاش‌های ناموفق ورود بیش از حد مجاز است. لطفاً چند لحظه دیگر دوباره تلاش کنید.',
         },
       };
+    }
+    if (userRecord && userRecord.role !== 'customer') {
+      notifyTelegramSuspiciousLogin(db, {
+        identifier: normalizedId,
+        clientIp: options.clientIp,
+        userAgent: options.userAgent,
+        targetRole: userRecord.role,
+        reason: 'رمز عبور اشتباه برای حساب مدیریتی یا انبارداری',
+      });
     }
     return {
       status: 401,
@@ -110,6 +136,13 @@ export async function loginWithCredentials(options: {
   loginAccountLimiter.reset(accountKey);
   const publicUser = toPublicUser(userRecord);
   const token = signSessionToken(publicUser.id, publicUser.role);
+  if (publicUser.role !== 'customer') {
+    notifyTelegramSensitiveLogin(db, {
+      user: publicUser,
+      clientIp: options.clientIp,
+      userAgent: options.userAgent,
+    });
+  }
   return {
     status: 200,
     body: { user: publicUser },
@@ -220,15 +253,8 @@ export async function registerNewCustomer(options: {
 export async function bootstrapFirstAdmin(options: {
   body: unknown;
   clientIp: string;
-  isLocalRequest: boolean;
+  isLocalRequest?: boolean;
 }): Promise<ServiceJsonResult<{ user?: UserProfile; error?: string; passwordErrors?: string[] }>> {
-  if (ENV.NODE_ENV === 'production' || !options.isLocalRequest) {
-    return {
-      status: 403,
-      body: { error: 'راه‌اندازی اولیه مدیر فقط از طریق اجرای محلی توسعه مجاز است' },
-    };
-  }
-
   const bootstrapLimit = registerIpLimiter.record(`bootstrap:${options.clientIp}`);
   if (!bootstrapLimit.allowed) {
     return {

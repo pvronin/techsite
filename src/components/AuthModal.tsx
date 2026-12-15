@@ -35,13 +35,13 @@ export const AuthModal: React.FC = () => {
 
   useEffect(() => {
     if (authModalOpen) {
-      setTab(authModalTab);
+      setTab(authModalTab === 'bootstrap' && hasAdmin ? 'login' : authModalTab);
       setError(null);
       setPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
       return;
     }
     setPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'));
-  }, [authModalOpen, authModalTab]);
+  }, [authModalOpen, authModalTab, hasAdmin]);
 
   useEffect(() => {
     if (phase === 'entering') {
@@ -264,13 +264,31 @@ export const AuthModal: React.FC = () => {
                   tab === 'bootstrap' ? 'bg-blue-700 text-white shadow-xs' : 'text-blue-700'
                 }`}
               >
-                ساخت مدیر اول
+                ثبت‌نام مدیر اول
               </button>
             )}
           </div>
         </div>
 
         <div className="p-6">
+          {!hasAdmin && tab !== 'bootstrap' && (
+            <div className="mb-4 p-3 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3">
+              <span className="text-xs text-blue-900 font-medium leading-relaxed">
+                هنوز مدیر سایت ثبت نشده است.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('bootstrap');
+                  setError(null);
+                }}
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-colors"
+              >
+                ثبت‌نام مدیر اول
+              </button>
+            </div>
+          )}
+
           {error && (
             <div
               role="alert"

@@ -17,6 +17,7 @@ import type {
   PaymentMethod,
   UserProfile,
 } from '../../src/shared/types';
+import { notifyTelegramLowStock, notifyTelegramOrderCreated } from './telegram-notifications';
 
 export function listCustomerOrders(options: {
   userId: number;
@@ -218,6 +219,18 @@ export function createCustomerOrder(options: { user: UserProfile; body: unknown 
 
     invalidateStoreCache();
     revalidateStorefrontCache();
+
+    notifyTelegramOrderCreated(db, createdOrder);
+    for (const item of normalizedItems) {
+      const updatedProd = productRepo.findById(item.productId);
+      if (updatedProd) {
+        notifyTelegramLowStock(db, {
+          product: updatedProd,
+          previousStock: updatedProd.stock + item.quantity,
+        });
+      }
+    }
+
     return { status: 201, body: { order: createdOrder } };
   } catch (err) {
     const message = err instanceof Error ? err.message : '';

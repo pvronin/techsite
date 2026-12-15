@@ -17,6 +17,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       actor: parsed.user,
       userId: Number(id),
       body: parsed.body,
-    })
+    }),
+    { invalidateCacheOnSuccess: true }
   );
 }

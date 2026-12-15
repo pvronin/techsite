@@ -20,6 +20,7 @@ export async function POST(request: Request) {
   const result = await loginWithCredentials({
     body: parsed.data,
     clientIp: getNextClientIp(request),
+    userAgent: request.headers.get('user-agent') || undefined,
   });
 
   const response = NextResponse.json(result.body, { status: result.status });

@@ -83,6 +83,8 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   settings: 'تنظیمات',
   taxonomy: 'دسته و برند',
   return: 'مرجوعی و گارانتی',
+  supplier: 'تأمین‌کنندگان',
+  telegram: 'ربات تلگرام',
 };
 
 export const SPEC_TYPE_LABELS: Record<SpecOptionType, string> = {

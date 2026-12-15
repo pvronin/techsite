@@ -1,0 +1,360 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { getServerContext } from '../db/bootstrap';
+import {
+  decryptTelegramSecret,
+  encryptTelegramSecret,
+  maskTelegramSecret,
+  timingSafeTokenEqual,
+} from '../utils/telegram-crypto';
+import {
+  getTelegramAdminConfigView,
+  normalizeTelegramProxyUrl,
+  updateTelegramAdminConfig,
+} from './telegram-transport';
+import {
+  consumeTelegramLinkToken,
+  createTelegramLinkToken,
+  findSubscribersForTelegramEvent,
+  getSubscriberByChatId,
+} from './telegram-subscribers';
+import {
+  configureTelegramWebhook,
+  handleTelegramUpdate,
+  pollTelegramUpdatesOnce,
+} from './telegram-bot-service';
+import { runNightlyTelegramReport } from './telegram-notifications';
+
+function setupIsolatedDb() {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-telegram-test-'));
+  const prevDbPath = process.env.SQLITE_DB_PATH;
+  process.env.SQLITE_DB_PATH = path.join(tempDir, 'store.sqlite');
+  const ctx = getServerContext();
+  return {
+    ctx,
+    cleanup() {
+      if (prevDbPath === undefined) delete process.env.SQLITE_DB_PATH;
+      else process.env.SQLITE_DB_PATH = prevDbPath;
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    },
+  };
+}
+
+test('AES-256-GCM telegram secret encryption round-trips and masks raw token', () => {
+  const rawToken = '123456789:AAH_super_secret_bot_token_value_12345';
+  const encrypted = encryptTelegramSecret(rawToken);
+  assert.equal(encrypted.split('.').length, 3);
+  assert.notEqual(encrypted, rawToken);
+  assert.equal(decryptTelegramSecret(encrypted), rawToken);
+  assert.equal(maskTelegramSecret(rawToken), '123456789:AAH••••2345');
+  assert.equal(timingSafeTokenEqual('abc-secret-123', 'abc-secret-123'), true);
+  assert.equal(timingSafeTokenEqual('abc-secret-123', 'abc-secret-999'), false);
+});
+
+test('normalizeTelegramProxyUrl enforces HTTPS and rejects internal SSRF hosts', () => {
+  assert.equal(
+    normalizeTelegramProxyUrl('https://relay.example.workers.dev/'),
+    'https://relay.example.workers.dev'
+  );
+  assert.throws(() => normalizeTelegramProxyUrl('http://relay.example.com'));
+  assert.throws(() => normalizeTelegramProxyUrl('https://192.168.1.50'));
+  assert.throws(() => normalizeTelegramProxyUrl('https://169.254.169.254/latest'));
+  assert.throws(() => normalizeTelegramProxyUrl('https://10.0.0.5'));
+});
+
+test('Telegram config encryption, one-time linking, per-person independent preference toggles inside Telegram, and inline moderation', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const originalFetch = globalThis.fetch;
+  const sentCalls: Array<{ url: string; body: Record<string, unknown> }> = [];
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const body =
+      typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : {};
+    sentCalls.push({ url, body });
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 99 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const updatedCfg = updateTelegramAdminConfig(ctx.db, {
+      enabled: true,
+      connectionMode: 'cloudflare_worker',
+      proxyUrl: 'https://worker.example.workers.dev',
+      proxySecret: 'proxy-secret-xyz',
+      botToken: '987654321:AAH_testing_token_abcdef123456',
+      botUsername: '@AvaTechBot',
+      webhookSecret: 'webhook_secret_token_12345',
+      nightlyReportHour: 0,
+      nightlyReportMinute: 0,
+    });
+
+    assert.equal(updatedCfg.enabled, true);
+    assert.equal(updatedCfg.connectionMode, 'cloudflare_worker');
+    assert.equal(updatedCfg.botUsername, 'AvaTechBot');
+    assert.equal(updatedCfg.hasBotToken, true);
+    assert.equal(updatedCfg.botTokenMasked.includes('••••'), true);
+    const viewCheck = getTelegramAdminConfigView(ctx.db);
+    assert.equal('botToken' in viewCheck, false);
+
+    // Create two distinct admins + one customer
+    const admin1 = ctx.userRepo.create({
+      username: 'admin_ali',
+      email: 'ali@example.com',
+      fullName: 'علی مدیر',
+      passwordHash: 'salt:hash',
+      role: 'admin',
+    });
+    const admin2 = ctx.userRepo.create({
+      username: 'admin_sara',
+      email: 'sara@example.com',
+      fullName: 'سارا مدیر',
+      passwordHash: 'salt:hash',
+      role: 'admin',
+    });
+    const customer = ctx.userRepo.create({
+      username: 'reza_cust',
+      email: 'reza@example.com',
+      fullName: 'رضا مشتری',
+      passwordHash: 'salt:hash',
+      role: 'customer',
+    });
+
+    // Pair admin1 via deep-link /start code
+    const link1 = createTelegramLinkToken(ctx.db, admin1.id);
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 1,
+      message: {
+        message_id: 10,
+        chat: { id: 100000001, type: 'private', username: 'ali_tg', first_name: 'Ali' },
+        text: link1.command,
+      },
+    });
+    // Token is one-time only
+    const reuseAttempt = consumeTelegramLinkToken(ctx.db, link1.code, { chatId: '100000999' });
+    assert.equal(reuseAttempt.ok, false);
+
+    // Pair admin2 and customer via /start link
+    const link2 = createTelegramLinkToken(ctx.db, admin2.id);
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 2,
+      message: {
+        message_id: 11,
+        chat: { id: 100000002, type: 'private', username: 'sara_tg', first_name: 'Sara' },
+        text: link2.command,
+      },
+    });
+    const link3 = createTelegramLinkToken(ctx.db, customer.id);
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 3,
+      message: {
+        message_id: 12,
+        chat: { id: 100000003, type: 'private', username: 'reza_tg', first_name: 'Reza' },
+        text: link3.command,
+      },
+    });
+
+    // Admin 1 opens /settings inside Telegram and disables ONLY their own sensitive_login & order_created
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 4,
+      message: {
+        message_id: 13,
+        chat: { id: 100000001, type: 'private' },
+        text: '/settings',
+      },
+    });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 5,
+      callback_query: {
+        id: 'cb-1',
+        from: { id: 100000001 },
+        message: { message_id: 99, chat: { id: 100000001, type: 'private' }, text: 'settings' },
+        data: 'tg_pref:sensitive_login',
+      },
+    });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 6,
+      callback_query: {
+        id: 'cb-2',
+        from: { id: 100000001 },
+        message: { message_id: 99, chat: { id: 100000001, type: 'private' }, text: 'settings' },
+        data: 'tg_pref:order_created',
+      },
+    });
+
+    const sub1 = getSubscriberByChatId(ctx.db, '100000001')!;
+    const sub2 = getSubscriberByChatId(ctx.db, '100000002')!;
+    const sub3 = getSubscriberByChatId(ctx.db, '100000003')!;
+
+    assert.equal(sub1.preferences.sensitive_login, false);
+    assert.equal(sub1.preferences.order_created, false);
+    // Admin 2 remains completely unaffected
+    assert.equal(sub2.preferences.sensitive_login, true);
+    assert.equal(sub2.preferences.order_created, true);
+
+    // Event broadcast targets ONLY Admin 2 for sensitive_login
+    const sensitiveRecipients = findSubscribersForTelegramEvent(ctx.db, 'sensitive_login');
+    assert.deepEqual(
+      sensitiveRecipients.map((s) => s.chatId),
+      ['100000002']
+    );
+
+    // Customer cannot turn on admin-only event via spoofed callback
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 7,
+      callback_query: {
+        id: 'cb-3',
+        from: { id: 100000003 },
+        message: { message_id: 100, chat: { id: 100000003, type: 'private' }, text: 'settings' },
+        data: 'tg_pref:sensitive_login',
+      },
+    });
+    assert.equal(getSubscriberByChatId(ctx.db, '100000003')!.preferences.sensitive_login, false);
+    assert.equal(sub3.preferences.my_order_updates, true);
+
+    // Inline review moderation from Telegram callback approves review in DB
+    const product = ctx.productRepo.listAll(false)[0];
+    assert.ok(product);
+    const review = ctx.reviewRepo.create({
+      productId: product.id,
+      userId: customer.id,
+      rating: 5,
+      title: 'عالی',
+      comment: 'بسیار باکیفیت و سریع ارسال شد',
+      pros: ['کیفیت عالی'],
+      cons: [],
+      moderationStatus: 'pending',
+    });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 8,
+      callback_query: {
+        id: 'cb-rev',
+        from: { id: 100000002 },
+        message: { message_id: 101, chat: { id: 100000002, type: 'private' }, text: 'دیدگاه جدید' },
+        data: `rev:approve:${review.id}`,
+      },
+    });
+    assert.equal(ctx.reviewRepo.findById(review.id)?.moderationStatus, 'approved');
+
+    // Inline support ticket direct reply from Telegram stores adminReply on ticket
+    const ticket = ctx.supportRepo.create({
+      userId: customer.id,
+      subject: 'سوال درباره گارانتی',
+      message: 'آیا گارانتی تعویض دارد؟',
+    });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 9,
+      callback_query: {
+        id: 'cb-sup',
+        from: { id: 100000002 },
+        message: { message_id: 102, chat: { id: 100000002, type: 'private' }, text: 'تیکت جدید' },
+        data: `sup:reply:${ticket.id}`,
+      },
+    });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 10,
+      message: {
+        message_id: 14,
+        chat: { id: 100000002, type: 'private' },
+        text: 'بله، دارای ۱۸ ماه گارانتی تعویض معتبر است.',
+      },
+    });
+    const updatedTicket = ctx.supportRepo.findById(ticket.id);
+    assert.equal(updatedTicket?.status, 'answered');
+    assert.equal(updatedTicket?.adminReply, 'بله، دارای ۱۸ ماه گارانتی تعویض معتبر است.');
+
+    // Nightly report sends once per day and skips duplicate runs same Tehran day
+    const firstNightly = await runNightlyTelegramReport(ctx.db);
+    assert.equal(firstNightly.sent, 2);
+    const secondNightly = await runNightlyTelegramReport(ctx.db);
+    assert.equal(secondNightly.sent, 0);
+    assert.ok(secondNightly.skippedReason);
+
+    // Ensure calls went through Cloudflare Worker URL
+    assert.ok(sentCalls.some((c) => c.url.startsWith('https://worker.example.workers.dev/bot')));
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('Telegram receiveMode defaults to polling, recovers from 409 webhook conflict automatically, and switches to webhook on setWebhook', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const originalFetch = globalThis.fetch;
+  let getUpdatesAttempt = 0;
+  const calledMethods: string[] = [];
+
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const method = url.split('/').pop() || '';
+    calledMethods.push(method);
+
+    if (method === 'getUpdates') {
+      getUpdatesAttempt += 1;
+      if (getUpdatesAttempt === 1) {
+        return new Response(
+          JSON.stringify({
+            ok: false,
+            error_code: 409,
+            description: "Conflict: can't use getUpdates method while webhook is active",
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          result: [
+            {
+              update_id: 500,
+              message: {
+                message_id: 1,
+                chat: { id: 100000055, type: 'private' },
+                text: '/start',
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 101 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const cfg = updateTelegramAdminConfig(ctx.db, {
+      enabled: true,
+      botToken: '111222333:AAH_polling_test_token_abcdef123',
+    });
+    assert.equal(cfg.receiveMode, 'polling');
+
+    const pollRes = await pollTelegramUpdatesOnce(ctx.db, { timeoutSeconds: 15 });
+    assert.equal(pollRes.ok, true);
+    assert.equal(pollRes.processed, 1);
+    assert.ok(calledMethods.includes('deleteWebhook'));
+    assert.ok(calledMethods.includes('sendMessage'));
+
+    const afterPollRow = ctx.db
+      .prepare('SELECT last_update_offset FROM telegram_config WHERE id = 1')
+      .get() as { last_update_offset: number };
+    assert.equal(afterPollRow.last_update_offset, 501);
+
+    const webhookRes = await configureTelegramWebhook(ctx.db, {
+      webhookUrl: 'https://shop.example.com/api/telegram/webhook',
+    });
+    assert.equal(webhookRes.ok, true);
+    assert.equal(getTelegramAdminConfigView(ctx.db).receiveMode, 'webhook');
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});

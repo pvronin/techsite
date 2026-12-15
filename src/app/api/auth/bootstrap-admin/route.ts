@@ -22,5 +22,5 @@ export async function POST(request: Request) {
     clientIp: getNextClientIp(request),
     isLocalRequest: isLocalNextBootstrapRequest(request),
   });
-  return jsonFromServiceResult(result, { request });
+  return jsonFromServiceResult(result, { request, invalidateCacheOnSuccess: true });
 }

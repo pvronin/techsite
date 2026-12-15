@@ -16,6 +16,7 @@ import {
   type SupplierFetcherConfig,
   type SupplierSourceType,
 } from './supplier-fetchers';
+import { notifyTelegramSupplierSync } from './telegram-notifications';
 
 export class SupplierSyncError extends Error {
   status: number;
@@ -516,6 +517,15 @@ export async function runSupplierSync(
       supplierId
     );
 
+    notifyTelegramSupplierSync(db, {
+      supplierName: supplier.name,
+      status,
+      discoveredCount,
+      updatedCount,
+      pendingCount,
+      errorCount,
+    });
+
     return {
       supplierId,
       runId,
@@ -545,6 +555,16 @@ export async function runSupplierSync(
     db.prepare(
       'UPDATE suppliers SET is_syncing = 0, last_sync_error = ?, updated_at = ? WHERE id = ?'
     ).run(message.slice(0, 1000), finishedAt, supplierId);
+
+    notifyTelegramSupplierSync(db, {
+      supplierName: supplier.name,
+      status: 'failed',
+      discoveredCount,
+      updatedCount,
+      pendingCount,
+      errorCount: errorCount + 1,
+      errorMessage: message,
+    });
 
     throw error instanceof SupplierSyncError ? error : new SupplierSyncError(message, 502);
   }

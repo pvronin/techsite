@@ -22,5 +22,5 @@ export async function POST(request: Request) {
   if ('errorResponse' in parsed) return parsed.errorResponse;
 
   const result = await createAdminUser({ actor: parsed.user, body: parsed.body });
-  return jsonFromServiceResult(result);
+  return jsonFromServiceResult(result, { invalidateCacheOnSuccess: true });
 }

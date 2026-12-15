@@ -44,6 +44,14 @@ import type {
   UserRole,
 } from '../../src/shared/types';
 import type { ServiceJsonResult } from './auth-service';
+import {
+  notifyTelegramChannelCampaign,
+  notifyTelegramChannelCoupon,
+  notifyTelegramDangerousChange,
+  notifyTelegramLowStock,
+  notifyTelegramOrderStatusChanged,
+  notifyTelegramRestockedToUsers,
+} from './telegram-notifications';
 
 const VALID_ROLES: UserRole[] = ['customer', 'warehouse_keeper', 'admin'];
 const VALID_SPEC_TYPES: SpecOptionType[] = ['processor', 'ram', 'storage', 'display', 'gpu'];
@@ -509,7 +517,7 @@ export function updateAdminProduct(options: {
     return { status: 400, body: { error: 'شناسه محصول نامعتبر است' } };
   }
 
-  const { productRepo, taxonomyRepo, inventoryRepo, alertRepo } = getServerContext();
+  const { db, productRepo, taxonomyRepo, inventoryRepo, alertRepo } = getServerContext();
   const existing = productRepo.findById(options.productId);
   if (!existing) {
     return { status: 404, body: { error: 'محصول یافت نشد' } };
@@ -574,8 +582,11 @@ export function updateAdminProduct(options: {
       reason: 'ویرایش موجودی از پنل مدیریت',
     });
     if (existing.stock <= 0 && updated.stock > 0) {
+      const restockedUserIds = alertRepo.listPendingUserIdsByProduct(options.productId);
       alertRepo.notifyProductRestocked(options.productId);
+      notifyTelegramRestockedToUsers(db, { product: updated, userIds: restockedUserIds });
     }
+    notifyTelegramLowStock(db, { product: updated, previousStock: existing.stock });
   }
 
   if (updated) {
@@ -586,6 +597,11 @@ export function updateAdminProduct(options: {
       updated.id,
       `ویرایش محصول «${updated.title}» (موجودی: ${updated.stock})`
     );
+    notifyTelegramDangerousChange(db, {
+      actor: options.actor,
+      actionTitle: 'ویرایش اطلاعات یا قیمت محصول',
+      summary: `ویرایش محصول «${updated.title}» (${updated.sku}) — قیمت: ${updated.price.toLocaleString('fa-IR')} تومان | موجودی: ${updated.stock}`,
+    });
   }
 
   return { status: 200, body: { product: updated } };
@@ -709,6 +725,11 @@ export function bulkAdjustAdminProductPrices(options: {
     null,
     `تعدیل گروهی قیمت ${updates.length} محصول به میزان ${percent > 0 ? '+' : ''}${percent}%`
   );
+  notifyTelegramDangerousChange(db, {
+    actor: options.actor,
+    actionTitle: 'تغییر قیمت گروهی محصولات',
+    summary: `تعدیل قیمت ${updates.length} محصول به میزان ${percent > 0 ? '+' : ''}${percent}%`,
+  });
 
   return {
     status: 200,
@@ -729,7 +750,7 @@ export function deleteAdminProduct(options: {
     return { status: 400, body: { error: 'شناسه محصول نامعتبر است' } };
   }
 
-  const { productRepo } = getServerContext();
+  const { db, productRepo } = getServerContext();
   const existing = productRepo.findById(options.productId);
   try {
     const deleted = productRepo.delete(options.productId);
@@ -743,6 +764,11 @@ export function deleteAdminProduct(options: {
       options.productId,
       `حذف محصول «${existing?.title || options.productId}» (${existing?.sku || ''})`
     );
+    notifyTelegramDangerousChange(db, {
+      actor: options.actor,
+      actionTitle: 'حذف محصول از کاتالوگ',
+      summary: `حذف محصول «${existing?.title || options.productId}» (${existing?.sku || ''})`,
+    });
     return { status: 200, body: { ok: true } };
   } catch {
     return {
@@ -905,7 +931,8 @@ export function createAdminCoupon(options: {
   }
 
   try {
-    const coupon = getServerContext().couponRepo.create({
+    const { db, couponRepo } = getServerContext();
+    const coupon = couponRepo.create({
       code,
       discountType: type,
       discountValue: val,
@@ -928,6 +955,14 @@ export function createAdminCoupon(options: {
       expiresAt: typeof expiresAt === 'string' && expiresAt.trim() ? expiresAt.trim() : null,
     });
     writeAudit(options.actor, 'create', 'coupon', coupon.id, `ایجاد کد تخفیف «${coupon.code}»`);
+    notifyTelegramDangerousChange(db, {
+      actor: options.actor,
+      actionTitle: 'ایجاد کد تخفیف جدید',
+      summary: `ساخت کد تخفیف «${coupon.code}» (${coupon.discountType === 'percent' ? `${coupon.discountValue}%` : `${coupon.discountValue.toLocaleString('fa-IR')} تومان`})`,
+    });
+    if (coupon.isActive) {
+      notifyTelegramChannelCoupon(db, coupon);
+    }
     return { status: 201, body: { coupon } };
   } catch {
     return { status: 409, body: { error: 'این کد تخفیف قبلاً ثبت شده است' } };
@@ -975,8 +1010,14 @@ export function createAdminCampaign(options: {
     return { status: 400, body: { error: 'حداقل یک محصول با قیمت تخفیف‌خورده انتخاب کنید' } };
   }
 
-  const { productRepo, campaignRepo } = getServerContext();
+  const { db, productRepo, campaignRepo } = getServerContext();
   const cleanItems: Array<{ productId: number; flashPrice: number }> = [];
+  const campaignProducts: Array<{
+    title: string;
+    slug: string;
+    price: number;
+    flashPrice: number;
+  }> = [];
   for (const row of items) {
     const pid = Number((row as Record<string, unknown>)?.productId);
     const price = Number((row as Record<string, unknown>)?.flashPrice);
@@ -991,7 +1032,14 @@ export function createAdminCampaign(options: {
         },
       };
     }
-    cleanItems.push({ productId: pid, flashPrice: Math.round(price) });
+    const roundedFlash = Math.round(price);
+    cleanItems.push({ productId: pid, flashPrice: roundedFlash });
+    campaignProducts.push({
+      title: prod.title,
+      slug: prod.slug,
+      price: prod.price,
+      flashPrice: roundedFlash,
+    });
   }
 
   const slugBase = cleanTitle
@@ -1018,6 +1066,9 @@ export function createAdminCampaign(options: {
     campaign.id,
     `ایجاد جشنواره تخفیف «${campaign.title}»`
   );
+  if (campaign.isActive) {
+    notifyTelegramChannelCampaign(db, campaign, campaignProducts);
+  }
   return { status: 201, body: { campaign } };
 }
 
@@ -1185,7 +1236,7 @@ export function updateAdminUser(options: {
     return { status: 400, body: { error: 'شناسه کاربر نامعتبر است' } };
   }
 
-  const { userRepo } = getServerContext();
+  const { db, userRepo } = getServerContext();
   const target = userRepo.findById(options.userId);
   if (!target) {
     return { status: 404, body: { error: 'کاربر یافت نشد' } };
@@ -1218,6 +1269,13 @@ export function updateAdminUser(options: {
     options.userId,
     `ویرایش حساب «${target.username}» (نقش: ${updated?.role}, فعال: ${updated?.isActive ? 'بله' : 'خیر'})`
   );
+  if (updated && (updated.role !== target.role || updated.isActive !== target.isActive)) {
+    notifyTelegramDangerousChange(db, {
+      actor: options.actor,
+      actionTitle: 'تغییر نقش یا وضعیت حساب کاربر',
+      summary: `حساب «${target.username}» — نقش: ${target.role} ← ${updated.role} | وضعیت فعال: ${updated.isActive ? 'فعال' : 'غیرفعال'}`,
+    });
+  }
   return { status: 200, body: { user: updated } };
 }
 
@@ -1230,7 +1288,7 @@ export async function resetAdminUserPassword(options: {
     return { status: 400, body: { error: 'شناسه کاربر نامعتبر است' } };
   }
 
-  const { userRepo } = getServerContext();
+  const { db, userRepo } = getServerContext();
   const target = userRepo.findById(options.userId);
   if (!target) {
     return { status: 404, body: { error: 'کاربر یافت نشد' } };
@@ -1255,6 +1313,11 @@ export async function resetAdminUserPassword(options: {
     options.userId,
     `بازنشانی رمز عبور کاربر «${target.username}»`
   );
+  notifyTelegramDangerousChange(db, {
+    actor: options.actor,
+    actionTitle: 'بازنشانی رمز عبور کاربر توسط مدیر',
+    summary: `بازنشانی رمز عبور حساب «${target.username}» (${target.role})`,
+  });
   return { status: 200, body: { ok: true } };
 }
 
@@ -1361,6 +1424,12 @@ export function updateAdminOrder(options: {
     updated.orderNumber,
     `تغییر وضعیت سفارش ${updated.orderNumber} از ${existing.status} به ${updated.status}`
   );
+  notifyTelegramOrderStatusChanged(db, {
+    order: updated,
+    previousStatus: existing.status,
+    previousTrackingCode: existing.trackingCode,
+    actorName: options.actor.fullName || options.actor.username,
+  });
   return { status: 200, body: { order: updated } };
 }
 

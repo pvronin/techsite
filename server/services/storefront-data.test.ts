@@ -139,6 +139,7 @@ test('Cache utility, shared storefront route loader, and seed URLs work cleanly'
     assert.equal(third, 2);
 
     const bootstrap = getPublicBootstrapData();
+    assert.equal(bootstrap.hasAdmin, false);
     assert.ok(bootstrap.categories.length >= 3);
     assert.ok(bootstrap.banners.length >= 1);
     assert.ok(bootstrap.banners.every((b) => b.imageUrl.startsWith('/assets/images/')));
@@ -221,6 +222,38 @@ test('Cache utility, shared storefront route loader, and seed URLs work cleanly'
 
     const sitemap = getSitemapData();
     assert.ok(sitemap.products.some((p) => p.slug === firstSlug));
+
+    const { bootstrapFirstAdmin, getAuthBootstrapStatus } = await import('./auth-service');
+    assert.equal(getAuthBootstrapStatus().hasAdmin, false);
+
+    const bootCreated = await bootstrapFirstAdmin({
+      body: {
+        username: 'main_admin',
+        email: 'admin@avatech.ir',
+        fullName: 'مدیر اصلی آواتک',
+        password: 'StrongPassword123',
+        confirmPassword: 'StrongPassword123',
+      },
+      clientIp: '192.168.1.25',
+      isLocalRequest: false,
+    });
+    assert.equal(bootCreated.status, 201);
+    assert.equal(bootCreated.body.user?.role, 'admin');
+    assert.equal(getAuthBootstrapStatus().hasAdmin, true);
+    assert.equal(getPublicBootstrapData().hasAdmin, true);
+
+    const bootSecond = await bootstrapFirstAdmin({
+      body: {
+        username: 'second_admin',
+        email: 'second@avatech.ir',
+        fullName: 'مدیر دوم',
+        password: 'StrongPassword123',
+        confirmPassword: 'StrongPassword123',
+      },
+      clientIp: '192.168.1.26',
+      isLocalRequest: true,
+    });
+    assert.equal(bootSecond.status, 403);
   } finally {
     if (prevDbPath === undefined) {
       delete process.env.SQLITE_DB_PATH;

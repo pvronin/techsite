@@ -34,6 +34,7 @@ import {
   Save,
   ScrollText,
   Search,
+  Send,
   Settings,
   ShieldCheck,
   Tag,
@@ -173,6 +174,12 @@ const AdminTaxonomySection = React.lazy(() =>
 const AdminReturnsSection = React.lazy(() =>
   import('./admin/AdminReturnsSection').then((module) => ({
     default: module.AdminReturnsSection,
+  }))
+);
+
+const AdminTelegramSection = React.lazy(() =>
+  import('./admin/AdminTelegramSection').then((module) => ({
+    default: module.AdminTelegramSection,
   }))
 );
 import { useAdminRemoteData, type AdminSection } from './admin/useAdminRemoteData';
@@ -1108,6 +1115,7 @@ export const AdminPanel: React.FC = () => {
       icon: <Inbox className="w-4 h-4" />,
     },
     { id: 'logs', label: 'گزارش گردش انبار', icon: <History className="w-4 h-4" /> },
+    { id: 'telegram', label: 'ربات تلگرام و اعلان‌ها', icon: <Send className="w-4 h-4" /> },
     { id: 'audit', label: 'تاریخچه تغییرات مدیر', icon: <ScrollText className="w-4 h-4" /> },
     { id: 'settings', label: 'تنظیمات و زبان‌ها', icon: <Settings className="w-4 h-4" /> },
   ];
@@ -1494,6 +1502,14 @@ export const AdminPanel: React.FC = () => {
                 setLogSearch={setLogSearch}
                 setLogPage={setLogPage}
               />
+            </React.Suspense>
+          ) : section === 'telegram' ? (
+            <React.Suspense
+              fallback={
+                <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+              }
+            >
+              <AdminTelegramSection locale={locale} showToast={showToast} />
             </React.Suspense>
           ) : section === 'audit' ? (
             <React.Suspense

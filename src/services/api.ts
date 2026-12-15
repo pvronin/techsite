@@ -43,12 +43,19 @@ import type {
   SupplierSourceType,
   SupplierSyncRun,
   SupportTicket,
+  TelegramAdminConfig,
+  TelegramDeliveryLog,
+  TelegramLinkInfo,
+  TelegramPollerStatus,
+  TelegramProfileStatus,
+  TelegramSubscriber,
   UserAddress,
   UserProfile,
   UserRole,
   WarrantyCoverageStatus,
   WarehouseOverviewStats,
 } from '../shared/types';
+import type { TelegramEventDefinition } from '../shared/telegram';
 
 function toQueryString(params: Record<string, string | number | undefined>): string {
   const qs = new URLSearchParams();
@@ -889,4 +896,56 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(payload),
     }),
+
+  // Telegram Bot Pairing & Admin Management
+  getTelegramProfileStatus: () => request<TelegramProfileStatus>('/api/telegram/link'),
+  createTelegramLinkCode: () =>
+    request<{ link: TelegramLinkInfo }>('/api/telegram/link', { method: 'POST' }),
+  unlinkTelegramAccount: () =>
+    request<{ ok: boolean; removed: boolean }>('/api/telegram/link', { method: 'DELETE' }),
+  getAdminTelegramOverview: () =>
+    request<{
+      config: TelegramAdminConfig;
+      pollerStatus: TelegramPollerStatus;
+      subscribers: TelegramSubscriber[];
+      logs: TelegramDeliveryLog[];
+      workerTemplate: string;
+      eventDefinitions: TelegramEventDefinition[];
+    }>('/api/admin/telegram'),
+  updateAdminTelegramConfig: (payload: Record<string, unknown>) =>
+    request<{ config: TelegramAdminConfig; pollerStatus: TelegramPollerStatus }>(
+      '/api/admin/telegram',
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }
+    ),
+  runAdminTelegramAction: (payload: Record<string, unknown>) =>
+    request<{
+      ok?: boolean;
+      error?: string;
+      botUsername?: string;
+      botName?: string;
+      testMessageSent?: boolean;
+      webhookUrl?: string;
+      processed?: number;
+      sent?: number;
+      skippedReason?: string;
+      subscriber?: TelegramSubscriber;
+      config?: TelegramAdminConfig;
+      pollerStatus?: TelegramPollerStatus;
+    }>('/api/admin/telegram/actions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  updateAdminTelegramSubscriber: (
+    id: number,
+    payload: { isActive?: boolean; displayLabel?: string; preferences?: Record<string, boolean> }
+  ) =>
+    request<{ subscriber: TelegramSubscriber }>(`/api/admin/telegram/subscribers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+  deleteAdminTelegramSubscriber: (id: number) =>
+    request<{ ok: boolean }>(`/api/admin/telegram/subscribers/${id}`, { method: 'DELETE' }),
 };
