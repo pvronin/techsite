@@ -30,8 +30,18 @@ import {
   type InternalSubscriberRecord,
 } from './telegram-subscribers';
 import {
+  formatFaNumber,
+  formatToman,
+  getStockBadgeInfo,
+  ORDER_STATUS_EMOJI,
+  ORDER_STATUS_FA,
+  ROLE_FA,
+  TG_DIVIDER,
+} from './telegram-formatters';
+import {
   buildDailySummaryText,
   buildOrderActionKeyboard,
+  buildReviewMessageText,
   notifyTelegramOrderStatusChanged,
 } from './telegram-notifications';
 import { moderateAdminReview, replyAdminSupportTicket, updateAdminOrder } from './admin-service';
@@ -63,25 +73,6 @@ export interface TelegramUpdate {
   update_id: number;
   message?: TelegramMessage;
   callback_query?: TelegramCallbackQuery;
-}
-
-const ORDER_STATUS_FA: Record<OrderStatus, string> = {
-  pending: 'در انتظار تایید',
-  processing: 'در حال آماده‌سازی',
-  packed: 'بسته‌بندی شده',
-  shipped: 'ارسال شده',
-  delivered: 'تحویل شده',
-  cancelled: 'لغو شده',
-};
-
-const ROLE_FA: Record<UserRole, string> = {
-  admin: 'مدیر سیستم',
-  warehouse_keeper: 'انباردار',
-  customer: 'مشتری',
-};
-
-function formatToman(amount: number): string {
-  return `${Math.round(amount).toLocaleString('fa-IR')} تومان`;
 }
 
 function buildMainReplyKeyboard(role: UserRole): TelegramReplyKeyboardMarkup {
@@ -130,29 +121,40 @@ function formatSubscriberSettingsHeader(sub: InternalSubscriberRecord): string {
   const activeCount = allowed.filter((d) => sub.preferences[d.key] === true).length;
   return [
     '⚙️ <b>تنظیمات شخصی اعلان‌های تلگرام</b>',
-    `حساب متصل: <b>${escapeTelegramHtml(sub.fullName)}</b> (${ROLE_FA[sub.userRole] || sub.userRole})`,
-    `تعداد اعلان‌های فعال برای شما: <b>${activeCount}</b> از ${allowed.length}`,
-    '',
-    'روی هر دکمه کلیک کنید تا همان اعلان فقط برای اکانت تلگرام خودتان فعال یا غیرفعال شود:',
+    TG_DIVIDER,
+    `👤 <b>حساب متصل:</b> ${escapeTelegramHtml(sub.fullName)} (${ROLE_FA[sub.userRole] || sub.userRole})`,
+    `🔔 <b>اعلان‌های فعال شما:</b> <b>${formatFaNumber(activeCount)}</b> از ${formatFaNumber(allowed.length)} مورد`,
+    TG_DIVIDER,
+    'روی هر دکمه کلیک کنید تا همان اعلان فقط برای اکانت تلگرام خودتان روشن یا خاموش شود:',
   ].join('\n');
 }
 
 function toOrderText(order: Order): string {
+  const statusEmoji = ORDER_STATUS_EMOJI[order.status] || '📦';
   const itemsText = order.items
     .slice(0, 6)
-    .map((item) => `• ${escapeTelegramHtml(item.productTitle)} × ${item.quantity}`)
+    .map(
+      (item) =>
+        `• ${escapeTelegramHtml(item.productTitle)} × <b>${formatFaNumber(item.quantity)}</b>`
+    )
     .join('\n');
+  const moreText =
+    order.items.length > 6
+      ? `\n• <i>و ${formatFaNumber(order.items.length - 6)} کالای دیگر...</i>`
+      : '';
 
   return [
-    `📦 <b>وضعیت سفارش <code>${escapeTelegramHtml(order.orderNumber)}</code></b>`,
-    `وضعیت فعلی: <b>${escapeTelegramHtml(ORDER_STATUS_FA[order.status] || order.status)}</b>`,
-    `مشتری: ${escapeTelegramHtml(order.customerName)}`,
-    `مبلغ کل: <b>${formatToman(order.totalAmount)}</b>`,
+    `${statusEmoji} <b>جزئیات سفارش <code>${escapeTelegramHtml(order.orderNumber)}</code></b>`,
+    TG_DIVIDER,
+    `📌 <b>وضعیت فعلی:</b> <b>${escapeTelegramHtml(ORDER_STATUS_FA[order.status] || order.status)}</b>`,
+    `👤 <b>مشتری:</b> ${escapeTelegramHtml(order.customerName)} · ${escapeTelegramHtml(order.shippingCity)}`,
+    `💰 <b>مبلغ کل:</b> <b>${formatToman(order.totalAmount)}</b>`,
     order.trackingCode
-      ? `کد رهگیری مرسوله: <code>${escapeTelegramHtml(order.trackingCode)}</code>`
-      : 'کد رهگیری هنوز ثبت نشده است.',
-    '',
-    itemsText,
+      ? `🚚 <b>کد رهگیری مرسوله:</b> <code>${escapeTelegramHtml(order.trackingCode)}</code>`
+      : '🚚 <b>کد رهگیری:</b> <i>هنوز ثبت نشده است</i>',
+    TG_DIVIDER,
+    `📦 <b>اقلام سفارش:</b>`,
+    `${itemsText}${moreText}`,
   ].join('\n');
 }
 
@@ -163,9 +165,10 @@ async function sendUnlinkedPrompt(db: DatabaseSync, chatId: string): Promise<voi
     bypassEnabledCheck: true,
     text: [
       '👋 <b>به ربات رسمی فروشگاه آواتک خوش آمدید</b>',
+      TG_DIVIDER,
       'این اکانت تلگرام هنوز به حساب کاربری شما در سایت متصل نشده است.',
       '',
-      `برای اتصال، وارد حساب کاربری خود در سایت (${origin}/profile) یا پنل مدیریت شوید و دکمه «ساخت لینک اتصال به ربات تلگرام» را بزنید، سپس لینک یا کد <code>/start link_...</code> را همین‌جا ارسال کنید.`,
+      `برای اتصال، وارد حساب کاربری خود در سایت (${origin}/profile) یا پنل مدیریت شوید و دکمه «ساخت لینک اتصال به ربات تلگرام» را بزنید، سپس کد <code>/start link_...</code> را همین‌جا ارسال کنید.`,
     ].join('\n'),
   });
 }
@@ -176,16 +179,16 @@ async function sendMainMenu(
   greetingPrefix?: string
 ): Promise<void> {
   const lines = [
-    greetingPrefix || `سلام <b>${escapeTelegramHtml(sub.fullName)}</b>!`,
-    `حساب شما با نقش <b>${ROLE_FA[sub.userRole] || sub.userRole}</b> به ربات متصل است.`,
-    '',
-    'از منوی پایین یا دستورهای زیر استفاده کنید:',
-    '• /settings — روشن/خاموش کردن هر اعلان برای حساب خودتان',
+    greetingPrefix || `👋 سلام <b>${escapeTelegramHtml(sub.fullName)}</b>!`,
+    `🛡 <b>نقش متصل:</b> ${ROLE_FA[sub.userRole] || sub.userRole}`,
+    TG_DIVIDER,
+    '📌 <b>امکانات و دستورهای سریع:</b>',
+    '• /settings — روشن و خاموش کردن اعلان‌های شخصی',
     '• /track — پیگیری وضعیت و کد رهگیری سفارش',
-    '• /stock نام کالا — استعلام سریع قیمت و موجودی',
+    '• /stock نام کالا — استعلام قیمت و وضعیت موجودی',
   ];
   if (sub.userRole === 'admin' || sub.userRole === 'warehouse_keeper') {
-    lines.push('• /report — دریافت فوری گزارش خلاصه فروش و انبار');
+    lines.push('• /report — گزارش فوری فروش و کالاهای کم‌موجود');
   }
 
   await sendTelegramMessage(db, {
@@ -220,10 +223,10 @@ async function handleTrackLookup(
     setSubscriberPendingAction(db, sub.chatId, 'awaiting_order_number');
     const quickHint =
       recentRows.length > 0
-        ? `\n\n<b>سفارش‌های اخیر:</b>\n${recentRows
+        ? `\n${TG_DIVIDER}\n<b>سفارش‌های اخیر:</b>\n${recentRows
             .map(
               (r) =>
-                `• <code>${escapeTelegramHtml(r.order_number)}</code> — ${ORDER_STATUS_FA[r.status] || r.status} (${formatToman(r.total_amount)})`
+                `${ORDER_STATUS_EMOJI[r.status] || '•'} <code>${escapeTelegramHtml(r.order_number)}</code> — ${ORDER_STATUS_FA[r.status] || r.status} (<b>${formatToman(r.total_amount)}</b>)`
             )
             .join('\n')}`
         : '';
@@ -261,18 +264,132 @@ async function handleTrackLookup(
   });
 }
 
+interface StockQueryProductRow {
+  title: string;
+  slug: string;
+  sku: string;
+  price: number;
+  discount_price: number | null;
+  stock: number;
+  low_stock_threshold: number;
+  warehouse_location: string;
+}
+
+function formatStockProductRows(
+  rows: StockQueryProductRow[],
+  options: { isStaff: boolean }
+): string {
+  const origin = getPublicOrigin();
+  return rows
+    .map((p) => {
+      const badge = getStockBadgeInfo(p.stock, p.low_stock_threshold);
+      const hasDiscount = p.discount_price !== null && p.discount_price < p.price;
+      const priceText = hasDiscount
+        ? `<s>${formatToman(p.price)}</s> ⬅️ <b>${formatToman(p.discount_price!)}</b>`
+        : `<b>${formatToman(p.price)}</b>`;
+      const staffLocation = options.isStaff
+        ? ` · 📍 انبار: <code>${escapeTelegramHtml(p.warehouse_location || 'A-01')}</code>`
+        : '';
+
+      return [
+        `${badge.emoji} <b>${escapeTelegramHtml(p.title)}</b>`,
+        `   🏷 کد: <code>${escapeTelegramHtml(p.sku)}</code>${staffLocation}`,
+        `   📊 وضعیت: ${badge.badgeHtml}`,
+        `   💰 قیمت: ${priceText}`,
+        `   🔗 ${origin}/product/${encodeURIComponent(p.slug)}`,
+      ].join('\n');
+    })
+    .join(`\n${TG_DIVIDER}\n`);
+}
+
+async function handleStockAlertsReport(
+  db: DatabaseSync,
+  sub: InternalSubscriberRecord,
+  mode: 'alerts' | 'out'
+): Promise<void> {
+  const isStaff = sub.userRole === 'admin' || sub.userRole === 'warehouse_keeper';
+  if (!isStaff) {
+    await sendTelegramMessage(db, {
+      chatId: sub.chatId,
+      bypassEnabledCheck: true,
+      text: '⛔ فهرست هشدار موجودی انبار فقط برای مدیر و انباردار قابل مشاهده است.',
+    });
+    return;
+  }
+
+  const whereClause =
+    mode === 'out'
+      ? 'is_active = 1 AND stock <= 0'
+      : 'is_active = 1 AND stock <= low_stock_threshold';
+
+  const rows = db
+    .prepare(
+      `SELECT title, slug, sku, price, discount_price, stock, low_stock_threshold, warehouse_location
+       FROM products
+       WHERE ${whereClause}
+       ORDER BY stock ASC, id ASC
+       LIMIT 12`
+    )
+    .all() as unknown as StockQueryProductRow[];
+
+  if (rows.length === 0) {
+    await sendTelegramMessage(db, {
+      chatId: sub.chatId,
+      bypassEnabledCheck: true,
+      text:
+        mode === 'out'
+          ? '🟢 در حال حاضر هیچ کالای فعالی با موجودی صفر (ناموجود) وجود ندارد.'
+          : '🟢 همه کالاهای فعال فروشگاه دارای موجودی بالاتر از آستانه هشدار هستند.',
+    });
+    return;
+  }
+
+  const header =
+    mode === 'out'
+      ? `🔴 <b>کالاهای ناموجود فروشگاه (${formatFaNumber(rows.length)} مورد)</b>`
+      : `🚨 <b>کالاهای ناموجود و با موجودی کم (${formatFaNumber(rows.length)} مورد)</b>`;
+
+  await sendTelegramMessage(db, {
+    chatId: sub.chatId,
+    bypassEnabledCheck: true,
+    text: `${header}\n${TG_DIVIDER}\n${formatStockProductRows(rows, { isStaff: true })}`,
+  });
+}
+
 async function handleStockSearch(
   db: DatabaseSync,
   sub: InternalSubscriberRecord,
   rawQuery?: string
 ): Promise<void> {
   const query = (rawQuery || '').trim();
+  const isStaff = sub.userRole === 'admin' || sub.userRole === 'warehouse_keeper';
+
   if (!query) {
     setSubscriberPendingAction(db, sub.chatId, 'awaiting_stock_query');
+    const staffMarkup: TelegramInlineKeyboardMarkup | undefined = isStaff
+      ? {
+          inline_keyboard: [
+            [
+              { text: '🚨 لیست ناموجود و موجودی کم', callback_data: 'stock:alerts' },
+              { text: '🔴 فقط کالاهای ناموجود', callback_data: 'stock:out' },
+            ],
+          ],
+        }
+      : undefined;
+
     await sendTelegramMessage(db, {
       chatId: sub.chatId,
       bypassEnabledCheck: true,
-      text: '🔎 نام مدل، برند یا کد SKU کالای مورد نظر را بفرستید:',
+      text: [
+        '🔎 <b>استعلام سریع قیمت و موجودی کالا</b>',
+        TG_DIVIDER,
+        'نام مدل، برند یا کد SKU کالای مورد نظر را بنویسید و بفرستید:',
+        '<i>(مثال: آیفون، سامسونگ، شارژر یا کد SKU)</i>',
+        isStaff ? '\nیا از دکمه‌های زیر وضعیت کالاهای نیازمند تامین را ببینید:' : '',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+      replyMarkup: staffMarkup,
     });
     return;
   }
@@ -280,45 +397,27 @@ async function handleStockSearch(
   const like = `%${query.replace(/[%_]/g, '')}%`;
   const rows = db
     .prepare(
-      `SELECT title, slug, sku, price, discount_price, stock
+      `SELECT title, slug, sku, price, discount_price, stock, low_stock_threshold, warehouse_location
        FROM products
        WHERE is_active = 1 AND (title LIKE ? OR sku LIKE ? OR brand LIKE ?)
-       ORDER BY stock DESC, id DESC
+       ORDER BY stock ASC, id DESC
        LIMIT 6`
     )
-    .all(like, like, like) as Array<{
-    title: string;
-    slug: string;
-    sku: string;
-    price: number;
-    discount_price: number | null;
-    stock: number;
-  }>;
+    .all(like, like, like) as unknown as StockQueryProductRow[];
 
   if (rows.length === 0) {
     await sendTelegramMessage(db, {
       chatId: sub.chatId,
       bypassEnabledCheck: true,
-      text: `کالایی مطابق با «${escapeTelegramHtml(query)}» یافت نشد.`,
+      text: `🔍 کالایی مطابق با «<b>${escapeTelegramHtml(query)}</b>» یافت نشد.`,
     });
     return;
   }
 
-  const origin = getPublicOrigin();
-  const lines = rows.map((p) => {
-    const finalPrice = p.discount_price ?? p.price;
-    const stockBadge = p.stock > 0 ? `✅ موجود (${p.stock} عدد)` : '❌ ناموجود';
-    return [
-      `• <b>${escapeTelegramHtml(p.title)}</b>`,
-      `  قیمت: <b>${formatToman(finalPrice)}</b> · ${stockBadge}`,
-      `  ${origin}/product/${encodeURIComponent(p.slug)}`,
-    ].join('\n');
-  });
-
   await sendTelegramMessage(db, {
     chatId: sub.chatId,
     bypassEnabledCheck: true,
-    text: `🛍 <b>نتیجه جستجو برای «${escapeTelegramHtml(query)}»:</b>\n\n${lines.join('\n\n')}`,
+    text: `🛍 <b>نتیجه استعلام برای «${escapeTelegramHtml(query)}»</b>\n${TG_DIVIDER}\n${formatStockProductRows(rows, { isStaff })}`,
   });
 }
 
@@ -558,15 +657,21 @@ async function handleCallbackQuery(db: DatabaseSync, query: TelegramCallbackQuer
     invalidateStoreCache();
     revalidateStorefrontCache();
 
-    const statusBadge = isApprove
-      ? `\n\n✅ <b>تایید و در سایت منتشر شد</b> (توسط ${escapeTelegramHtml(actor.fullName)})`
-      : `\n\n❌ <b>رد شد</b> (توسط ${escapeTelegramHtml(actor.fullName)})`;
+    const statusStamp = isApprove
+      ? `✅ <b>تایید و در سایت منتشر شد</b> · توسط ${escapeTelegramHtml(actor.fullName)}`
+      : `❌ <b>رد شد</b> · توسط ${escapeTelegramHtml(actor.fullName)}`;
 
-    if (messageId && query.message?.text) {
+    if (messageId && result.body.review) {
+      const product = getServerContext().productRepo.findById(result.body.review.productId);
+      const updatedText = buildReviewMessageText({
+        review: result.body.review,
+        productTitle: product?.title || `محصول #${result.body.review.productId}`,
+        moderationStamp: statusStamp,
+      });
       await editTelegramMessageText(db, {
         chatId,
         messageId,
-        text: `${escapeTelegramHtml(query.message.text)}${statusBadge}`,
+        text: updatedText,
       });
     } else if (messageId) {
       await editTelegramMessageReplyMarkup(db, { chatId, messageId });
@@ -577,6 +682,14 @@ async function handleCallbackQuery(db: DatabaseSync, query: TelegramCallbackQuer
       query.id,
       isApprove ? '✅ دیدگاه تایید و منتشر شد' : '❌ دیدگاه رد شد'
     );
+    return;
+  }
+
+  // Staff stock alert quick lists
+  if (data === 'stock:alerts' || data === 'stock:out') {
+    setSubscriberPendingAction(db, chatId, null);
+    await answerTelegramCallbackQuery(db, query.id);
+    await handleStockAlertsReport(db, sub, data === 'stock:out' ? 'out' : 'alerts');
     return;
   }
 
@@ -816,8 +929,9 @@ export async function testTelegramBotConnection(
       summary: 'تست اتصال ربات تلگرام',
       text: [
         '✅ <b>تست اتصال ربات فروشگاه آواتک موفق بود!</b>',
-        `ربات: @${escapeTelegramHtml(me.result.username || me.result.first_name || 'bot')}`,
-        'از این لحظه اعلان‌ها و دکمه‌های مدیریتی برای شما آماده هستند.',
+        TG_DIVIDER,
+        `🤖 <b>ربات:</b> @${escapeTelegramHtml(me.result.username || me.result.first_name || 'bot')}`,
+        'از این لحظه همه اعلان‌ها، گزارش‌های انبار و دکمه‌های مدیریتی برای شما آماده هستند.',
       ].join('\n'),
     });
     testMessageSent = sendRes.ok;

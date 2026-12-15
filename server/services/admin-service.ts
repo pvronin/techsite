@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { ENV } from '../config/env';
+import { ENV, getPublicOrigin } from '../config/env';
 import { getServerContext } from '../db/bootstrap';
 import { asyncSqliteBatch } from '../db/async-sqlite';
 import { withTransaction } from '../db/sqlite';
@@ -13,6 +13,7 @@ import {
   validatePasswordStrength,
   validateUsername,
 } from '../../src/shared/validators';
+import { escapeTelegramHtml } from '../../src/shared/telegram';
 import type {
   AdminOverviewStats,
   AdminProductSortField,
@@ -44,6 +45,13 @@ import type {
   UserRole,
 } from '../../src/shared/types';
 import type { ServiceJsonResult } from './auth-service';
+import {
+  describeAdminProductChange,
+  formatFaNumber,
+  formatFaSignedNumber,
+  formatToman,
+  ROLE_FA,
+} from './telegram-formatters';
 import {
   notifyTelegramChannelCampaign,
   notifyTelegramChannelCoupon,
@@ -590,18 +598,19 @@ export function updateAdminProduct(options: {
   }
 
   if (updated) {
-    writeAudit(
-      options.actor,
-      'update',
-      'product',
-      updated.id,
-      `ویرایش محصول «${updated.title}» (موجودی: ${updated.stock})`
-    );
-    notifyTelegramDangerousChange(db, {
-      actor: options.actor,
-      actionTitle: 'ویرایش اطلاعات یا قیمت محصول',
-      summary: `ویرایش محصول «${updated.title}» (${updated.sku}) — قیمت: ${updated.price.toLocaleString('fa-IR')} تومان | موجودی: ${updated.stock}`,
-    });
+    const changeInfo = describeAdminProductChange(existing, updated);
+    writeAudit(options.actor, 'update', 'product', updated.id, changeInfo.auditSummary);
+    if (changeInfo.changed) {
+      notifyTelegramDangerousChange(db, {
+        actor: options.actor,
+        actionTitle: changeInfo.actionTitle,
+        subject: updated.title,
+        sku: updated.sku,
+        details: changeInfo.details,
+        summary: changeInfo.telegramSummary,
+        linkUrl: `${getPublicOrigin()}/product/${encodeURIComponent(updated.slug)}`,
+      });
+    }
   }
 
   return { status: 200, body: { product: updated } };
@@ -725,10 +734,25 @@ export function bulkAdjustAdminProductPrices(options: {
     null,
     `تعدیل گروهی قیمت ${updates.length} محصول به میزان ${percent > 0 ? '+' : ''}${percent}%`
   );
+  const sampleLines = updates
+    .slice(0, 4)
+    .map(
+      (item) =>
+        `${escapeTelegramHtml(item.title)}: <s>${formatToman(item.price)}</s> ⬅️ <b>${formatToman(item.nextPrice)}</b>`
+    );
+  if (updates.length > 4) {
+    sampleLines.push(`<i>و ${formatFaNumber(updates.length - 4)} محصول دیگر...</i>`);
+  }
   notifyTelegramDangerousChange(db, {
     actor: options.actor,
-    actionTitle: 'تغییر قیمت گروهی محصولات',
-    summary: `تعدیل قیمت ${updates.length} محصول به میزان ${percent > 0 ? '+' : ''}${percent}%`,
+    actionTitle: percent > 0 ? '📈 افزایش قیمت گروهی محصولات' : '📉 کاهش قیمت گروهی محصولات',
+    details: [
+      `محدوده تغییر: <b>${selectedIds ? 'کالاهای انتخاب‌شده' : 'همه محصولات فروشگاه'}</b>`,
+      `تعداد کالاها: <b>${formatFaNumber(updates.length)} محصول</b>`,
+      `درصد تعدیل: <b>${formatFaSignedNumber(percent)}٪</b>`,
+      ...sampleLines,
+    ],
+    summary: `تعدیل قیمت ${updates.length} محصول (${percent > 0 ? '+' : ''}${percent}%)`,
   });
 
   return {
@@ -766,7 +790,10 @@ export function deleteAdminProduct(options: {
     );
     notifyTelegramDangerousChange(db, {
       actor: options.actor,
-      actionTitle: 'حذف محصول از کاتالوگ',
+      actionTitle: '🗑 حذف محصول از کاتالوگ فروشگاه',
+      subject: existing?.title || `محصول #${options.productId}`,
+      sku: existing?.sku,
+      details: ['این محصول به‌طور کامل از فهرست محصولات حذف شد.'],
       summary: `حذف محصول «${existing?.title || options.productId}» (${existing?.sku || ''})`,
     });
     return { status: 200, body: { ok: true } };
@@ -957,8 +984,15 @@ export function createAdminCoupon(options: {
     writeAudit(options.actor, 'create', 'coupon', coupon.id, `ایجاد کد تخفیف «${coupon.code}»`);
     notifyTelegramDangerousChange(db, {
       actor: options.actor,
-      actionTitle: 'ایجاد کد تخفیف جدید',
-      summary: `ساخت کد تخفیف «${coupon.code}» (${coupon.discountType === 'percent' ? `${coupon.discountValue}%` : `${coupon.discountValue.toLocaleString('fa-IR')} تومان`})`,
+      actionTitle: '🎁 ایجاد کد تخفیف جدید',
+      details: [
+        `کد تخفیف: <code>${escapeTelegramHtml(coupon.code)}</code>`,
+        `میزان تخفیف: <b>${coupon.discountType === 'percent' ? `${formatFaNumber(coupon.discountValue)}٪` : formatToman(coupon.discountValue)}</b>`,
+        coupon.minOrderAmount > 0
+          ? `حداقل سبد خرید: ${formatToman(coupon.minOrderAmount)}`
+          : 'حداقل سبد خرید: بدون محدودیت',
+      ],
+      summary: `ساخت کد تخفیف «${coupon.code}»`,
     });
     if (coupon.isActive) {
       notifyTelegramChannelCoupon(db, coupon);
@@ -1270,10 +1304,24 @@ export function updateAdminUser(options: {
     `ویرایش حساب «${target.username}» (نقش: ${updated?.role}, فعال: ${updated?.isActive ? 'بله' : 'خیر'})`
   );
   if (updated && (updated.role !== target.role || updated.isActive !== target.isActive)) {
+    const userChangeDetails: string[] = [
+      `کاربر: <b>${escapeTelegramHtml(updated.fullName)}</b> (<code>${escapeTelegramHtml(target.username)}</code>)`,
+    ];
+    if (updated.role !== target.role) {
+      userChangeDetails.push(
+        `تغییر نقش: ${ROLE_FA[target.role] || target.role} ⬅️ <b>${ROLE_FA[updated.role] || updated.role}</b>`
+      );
+    }
+    if (updated.isActive !== target.isActive) {
+      userChangeDetails.push(
+        `وضعیت حساب: ${target.isActive ? 'فعال' : 'غیرفعال'} ⬅️ <b>${updated.isActive ? '🟢 فعال' : '🔴 غیرفعال (مسدود)'}</b>`
+      );
+    }
     notifyTelegramDangerousChange(db, {
       actor: options.actor,
-      actionTitle: 'تغییر نقش یا وضعیت حساب کاربر',
-      summary: `حساب «${target.username}» — نقش: ${target.role} ← ${updated.role} | وضعیت فعال: ${updated.isActive ? 'فعال' : 'غیرفعال'}`,
+      actionTitle: '👤 تغییر نقش یا وضعیت حساب کاربر',
+      details: userChangeDetails,
+      summary: `تغییر حساب ${target.username}: نقش ${ROLE_FA[updated.role] || updated.role}، وضعیت ${updated.isActive ? 'فعال' : 'غیرفعال'}`,
     });
   }
   return { status: 200, body: { user: updated } };
@@ -1315,8 +1363,12 @@ export async function resetAdminUserPassword(options: {
   );
   notifyTelegramDangerousChange(db, {
     actor: options.actor,
-    actionTitle: 'بازنشانی رمز عبور کاربر توسط مدیر',
-    summary: `بازنشانی رمز عبور حساب «${target.username}» (${target.role})`,
+    actionTitle: '🔑 بازنشانی رمز عبور کاربر',
+    details: [
+      `کاربر هدف: <b>${escapeTelegramHtml(target.fullName)}</b> (<code>${escapeTelegramHtml(target.username)}</code>)`,
+      `نقش حساب: ${ROLE_FA[target.role] || target.role}`,
+    ],
+    summary: `بازنشانی رمز عبور حساب «${target.username}»`,
   });
   return { status: 200, body: { ok: true } };
 }

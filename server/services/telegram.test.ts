@@ -27,6 +27,7 @@ import {
   pollTelegramUpdatesOnce,
 } from './telegram-bot-service';
 import { runNightlyTelegramReport } from './telegram-notifications';
+import { updateAdminProduct } from './admin-service';
 
 function setupIsolatedDb() {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-telegram-test-'));
@@ -274,6 +275,67 @@ test('Telegram config encryption, one-time linking, per-person independent prefe
     const secondNightly = await runNightlyTelegramReport(ctx.db);
     assert.equal(secondNightly.sent, 0);
     assert.ok(secondNightly.skippedReason);
+
+    // Review approval re-renders formatted HTML (keeps blockquote instead of stripping tags)
+    const revEditCall = sentCalls.find(
+      (c) =>
+        c.url.endsWith('/editMessageText') &&
+        String(c.body.text || '').includes('تایید و در سایت منتشر شد')
+    );
+    assert.ok(revEditCall);
+    assert.ok(String(revEditCall.body.text).includes('<blockquote>'));
+
+    // Staff /stock query and stock:alerts callback show traffic-light badges
+    ctx.productRepo.update(product.id, { stock: 0 });
+    await handleTelegramUpdate(ctx.db, {
+      update_id: 11,
+      callback_query: {
+        id: 'cb-stock-alerts',
+        from: { id: 100000002 },
+        message: { message_id: 105, chat: { id: 100000002, type: 'private' }, text: 'stock' },
+        data: 'stock:alerts',
+      },
+    });
+    const alertMsg = sentCalls.find(
+      (c) =>
+        c.url.endsWith('/sendMessage') &&
+        String(c.body.text || '').includes('کالاهای ناموجود و با موجودی کم')
+    );
+    assert.ok(alertMsg);
+    assert.ok(String(alertMsg.body.text).includes('🔴'));
+
+    // Incrementing stock via updateAdminProduct sends explicit before -> after stock diff
+    const adminProfile = {
+      id: admin2.id,
+      username: admin2.username,
+      email: admin2.email,
+      fullName: admin2.fullName,
+      phone: '',
+      nationalCode: '',
+      city: '',
+      address: '',
+      postalCode: '',
+      role: admin2.role,
+      isActive: true,
+      createdAt: admin2.createdAt,
+    };
+    const prevSentCount = sentCalls.length;
+    updateAdminProduct({
+      actor: adminProfile,
+      productId: product.id,
+      body: { stock: 1 },
+    });
+    // Allow fire-and-forget async notify task to flush
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const stockDiffCalls = sentCalls
+      .slice(prevSentCount)
+      .filter(
+        (c) =>
+          c.url.endsWith('/sendMessage') &&
+          String(c.body.text || '').includes('شارژ مجدد موجودی محصول')
+      );
+    assert.ok(stockDiffCalls.length >= 1);
+    assert.ok(String(stockDiffCalls[0].body.text).includes('⬅️'));
 
     // Ensure calls went through Cloudflare Worker URL
     assert.ok(sentCalls.some((c) => c.url.startsWith('https://worker.example.workers.dev/bot')));

@@ -15,49 +15,26 @@ import type {
 } from '../../src/shared/types';
 import { escapeTelegramHtml, type TelegramEventKey } from '../../src/shared/telegram';
 import {
+  formatFaNumber,
+  formatTehranDateOnly,
+  formatTehranDateTime,
+  formatToman,
+  formatUserAgentSummary,
+  getStockBadgeInfo,
+  ORDER_STATUS_EMOJI,
+  ORDER_STATUS_FA,
+  PAYMENT_METHOD_FA,
+  renderRatingStars,
+  ROLE_FA,
+  TG_DIVIDER,
+} from './telegram-formatters';
+import {
   getEffectiveTelegramConfig,
   recordTelegramDeliveryLog,
   sendTelegramMessage,
   type TelegramInlineKeyboardMarkup,
 } from './telegram-transport';
 import { findSubscribersForTelegramEvent } from './telegram-subscribers';
-
-const ORDER_STATUS_FA: Record<OrderStatus, string> = {
-  pending: 'در انتظار تایید',
-  processing: 'در حال آماده‌سازی',
-  packed: 'بسته‌بندی شده',
-  shipped: 'ارسال شده',
-  delivered: 'تحویل شده',
-  cancelled: 'لغو شده',
-};
-
-const PAYMENT_METHOD_FA: Record<string, string> = {
-  online: 'پرداخت آنلاین',
-  cod: 'پرداخت در محل',
-  in_person: 'پرداخت حضوری',
-};
-
-const ROLE_FA: Record<UserRole, string> = {
-  admin: 'مدیر سیستم',
-  warehouse_keeper: 'انباردار',
-  customer: 'مشتری',
-};
-
-function formatToman(amount: number): string {
-  return `${Math.round(amount).toLocaleString('fa-IR')} تومان`;
-}
-
-function formatTehranDateTime(iso = new Date().toISOString()): string {
-  try {
-    return new Intl.DateTimeFormat('fa-IR', {
-      timeZone: 'Asia/Tehran',
-      dateStyle: 'short',
-      timeStyle: 'medium',
-    }).format(new Date(iso));
-  } catch {
-    return iso;
-  }
-}
 
 export function getTehranDateAndTime(now = new Date()): {
   dateKey: string;
@@ -152,28 +129,38 @@ export function notifyTelegramOrderCreated(db: DatabaseSync, order: Order): void
       .slice(0, 6)
       .map(
         (item) =>
-          `• ${escapeTelegramHtml(item.productTitle)} × ${item.quantity} (${formatToman(item.unitPrice)})`
+          `• <b>${escapeTelegramHtml(item.productTitle)}</b>\n   تعداد: <b>${formatFaNumber(item.quantity)} عدد</b> · فی ${formatToman(item.unitPrice)} · جمع <b>${formatToman(item.unitPrice * item.quantity)}</b>`
       )
       .join('\n');
-    const moreCount = order.items.length > 6 ? `\n... و ${order.items.length - 6} کالای دیگر` : '';
+    const moreCount =
+      order.items.length > 6
+        ? `\n• <i>و ${formatFaNumber(order.items.length - 6)} قلم کالای دیگر...</i>`
+        : '';
 
-    const text = [
+    const lines = [
       '🛒 <b>سفارش جدید ثبت شد</b>',
-      `شماره سفارش: <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
-      `مشتری: ${escapeTelegramHtml(order.customerName)} (${escapeTelegramHtml(order.customerPhone)})`,
-      `شهر و تحویل: ${escapeTelegramHtml(order.shippingCity)} · ${order.deliveryMethod === 'in_person' ? 'تحویل حضوری' : 'ارسال پستی/پیک'}`,
-      `پرداخت: ${PAYMENT_METHOD_FA[order.paymentMethod] || order.paymentMethod}`,
-      `مبلغ کل: <b>${formatToman(order.totalAmount)}</b>`,
+      TG_DIVIDER,
+      `🧾 <b>شماره سفارش:</b> <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
+      `👤 <b>مشتری:</b> ${escapeTelegramHtml(order.customerName)} (<code>${escapeTelegramHtml(order.customerPhone)}</code>)`,
+      `📍 <b>مقصد و ارسال:</b> ${escapeTelegramHtml(order.shippingCity)} · ${order.deliveryMethod === 'in_person' ? 'تحویل حضوری' : 'ارسال پستی / پیک'}`,
+      `💳 <b>روش پرداخت:</b> ${PAYMENT_METHOD_FA[order.paymentMethod] || order.paymentMethod}`,
+      `💰 <b>مبلغ کل سفارش:</b> <b>${formatToman(order.totalAmount)}</b>`,
       '',
-      '<b>اقلام سفارش:</b>',
+      `📦 <b>اقلام سفارش (${formatFaNumber(order.items.length)} ردیف):</b>`,
       `${itemLines}${moreCount}`,
-      order.notes ? `\nیادداشت مشتری: ${escapeTelegramHtml(order.notes)}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    ];
+
+    if (order.notes) {
+      lines.push(
+        '',
+        `📝 <b>یادداشت مشتری:</b>\n<blockquote>${escapeTelegramHtml(order.notes)}</blockquote>`
+      );
+    }
+
+    lines.push(TG_DIVIDER, `🕒 <b>زمان ثبت:</b> ${formatTehranDateTime(order.createdAt)}`);
 
     await broadcastToEventSubscribers(db, 'order_created', {
-      text,
+      text: lines.join('\n'),
       summary: `سفارش جدید ${order.orderNumber} (${formatToman(order.totalAmount)})`,
       replyMarkup: buildOrderActionKeyboard(order),
     });
@@ -196,41 +183,49 @@ export function notifyTelegramOrderStatusChanged(
 
   runFireAndForget(async () => {
     const statusLabel = ORDER_STATUS_FA[order.status] || order.status;
+    const statusEmoji = ORDER_STATUS_EMOJI[order.status] || '📦';
     const prevLabel = ORDER_STATUS_FA[previousStatus] || previousStatus;
 
-    const staffText = [
-      '📦 <b>به‌روزرسانی وضعیت سفارش</b>',
-      `شماره سفارش: <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
+    const staffLines = [
+      `${statusEmoji} <b>به‌روزرسانی وضعیت سفارش</b>`,
+      TG_DIVIDER,
+      `🧾 <b>شماره سفارش:</b> <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
+      `👤 <b>مشتری:</b> ${escapeTelegramHtml(order.customerName)} · ${escapeTelegramHtml(order.shippingCity)}`,
       statusChanged
-        ? `تغییر وضعیت: ${escapeTelegramHtml(prevLabel)} ← <b>${escapeTelegramHtml(statusLabel)}</b>`
-        : `وضعیت فعلی: <b>${escapeTelegramHtml(statusLabel)}</b>`,
-      order.trackingCode ? `کد رهگیری: <code>${escapeTelegramHtml(order.trackingCode)}</code>` : '',
-      actorName ? `توسط: ${escapeTelegramHtml(actorName)}` : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+        ? `🔄 <b>تغییر وضعیت:</b> ${escapeTelegramHtml(prevLabel)} ⬅️ <b>${statusEmoji} ${escapeTelegramHtml(statusLabel)}</b>`
+        : `📌 <b>وضعیت فعلی:</b> <b>${statusEmoji} ${escapeTelegramHtml(statusLabel)}</b>`,
+      order.trackingCode
+        ? `🚚 <b>کد رهگیری مرسوله:</b> <code>${escapeTelegramHtml(order.trackingCode)}</code>`
+        : '',
+      `💰 <b>مبلغ سفارش:</b> ${formatToman(order.totalAmount)}`,
+      TG_DIVIDER,
+      actorName ? `👨‍💼 <b>توسط:</b> ${escapeTelegramHtml(actorName)}` : '',
+      `🕒 <b>زمان:</b> ${formatTehranDateTime()}`,
+    ].filter(Boolean);
 
     await broadcastToEventSubscribers(db, 'order_status_changed', {
-      text: staffText,
+      text: staffLines.join('\n'),
       summary: `تغییر وضعیت سفارش ${order.orderNumber} به ${statusLabel}`,
       replyMarkup: buildOrderActionKeyboard(order),
     });
 
-    const customerText = [
-      '📬 <b>به‌روزرسانی سفارش شما در فروشگاه آواتک</b>',
-      `شماره سفارش: <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
-      `وضعیت جدید: <b>${escapeTelegramHtml(statusLabel)}</b>`,
+    const origin = getPublicOrigin();
+    const customerLines = [
+      `📬 <b>به‌روزرسانی سفارش شما در فروشگاه آواتک</b>`,
+      TG_DIVIDER,
+      `🧾 <b>شماره سفارش:</b> <code>${escapeTelegramHtml(order.orderNumber)}</code>`,
+      `${statusEmoji} <b>وضعیت جدید:</b> <b>${escapeTelegramHtml(statusLabel)}</b>`,
       order.trackingCode
-        ? `کد رهگیری مرسوله: <code>${escapeTelegramHtml(order.trackingCode)}</code>`
+        ? `🚚 <b>کد رهگیری مرسوله:</b> <code>${escapeTelegramHtml(order.trackingCode)}</code>`
         : '',
-      `مبلغ کل: ${formatToman(order.totalAmount)}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+      `💰 <b>مبلغ کل:</b> ${formatToman(order.totalAmount)}`,
+      TG_DIVIDER,
+      `🔗 مشاهده جزئیات: ${origin}/profile`,
+    ].filter(Boolean);
 
     await broadcastToEventSubscribers(db, 'my_order_updates', {
       userId: order.userId,
-      text: customerText,
+      text: customerLines.join('\n'),
       summary: `اعلان وضعیت سفارش ${order.orderNumber} برای مشتری`,
     });
   });
@@ -247,22 +242,21 @@ export function notifyTelegramSensitiveLogin(
   if (options.user.role === 'customer') return;
 
   runFireAndForget(async () => {
+    const deviceSummary = formatUserAgentSummary(options.userAgent);
     const text = [
       '🔐 <b>ورود به حساب مدیریتی / انبار</b>',
-      `کاربر: <b>${escapeTelegramHtml(options.user.fullName)}</b> (<code>${escapeTelegramHtml(options.user.username)}</code>)`,
-      `نقش: ${ROLE_FA[options.user.role] || options.user.role}`,
-      `زمان (تهران): ${formatTehranDateTime()}`,
-      `IP: <code>${escapeTelegramHtml(options.clientIp || 'نامشخص')}</code>`,
-      options.userAgent
-        ? `دستگاه/مرورگر: <code>${escapeTelegramHtml(options.userAgent.slice(0, 140))}</code>`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+      TG_DIVIDER,
+      `👤 <b>کاربر:</b> <b>${escapeTelegramHtml(options.user.fullName)}</b> (<code>${escapeTelegramHtml(options.user.username)}</code>)`,
+      `🛡 <b>نقش:</b> ${ROLE_FA[options.user.role] || options.user.role}`,
+      `📱 <b>دستگاه / مرورگر:</b> ${escapeTelegramHtml(deviceSummary)}`,
+      `🌐 <b>آی‌پی (IP):</b> <code>${escapeTelegramHtml(options.clientIp || 'نامشخص')}</code>`,
+      TG_DIVIDER,
+      `🕒 <b>زمان (تهران):</b> ${formatTehranDateTime()}`,
+    ].join('\n');
 
     await broadcastToEventSubscribers(db, 'sensitive_login', {
       text,
-      summary: `ورود ${options.user.username} (${options.user.role})`,
+      summary: `ورود ${options.user.username} (${ROLE_FA[options.user.role] || options.user.role})`,
     });
   });
 }
@@ -278,18 +272,19 @@ export function notifyTelegramSuspiciousLogin(
   }
 ): void {
   runFireAndForget(async () => {
+    const deviceSummary = formatUserAgentSummary(options.userAgent);
     const text = [
-      '🚨 <b>هشدار تلاش ناموفق مشکوک برای ورود</b>',
-      `شناسه واردشده: <code>${escapeTelegramHtml(options.identifier.slice(0, 80))}</code>`,
+      '🚨 <b>هشدار امنیتی: تلاش ناموفق ورود</b>',
+      TG_DIVIDER,
+      `🔑 <b>شناسه واردشده:</b> <code>${escapeTelegramHtml(options.identifier.slice(0, 80))}</code>`,
       options.targetRole
-        ? `نقش حساب هدف: ${ROLE_FA[options.targetRole] || options.targetRole}`
+        ? `🛡 <b>حساب هدف:</b> ${ROLE_FA[options.targetRole] || options.targetRole}`
         : '',
-      `دلیل: ${escapeTelegramHtml(options.reason)}`,
-      `زمان (تهران): ${formatTehranDateTime()}`,
-      `IP: <code>${escapeTelegramHtml(options.clientIp || 'نامشخص')}</code>`,
-      options.userAgent
-        ? `دستگاه/مرورگر: <code>${escapeTelegramHtml(options.userAgent.slice(0, 140))}</code>`
-        : '',
+      `⚠️ <b>دلیل هشدار:</b> ${escapeTelegramHtml(options.reason)}`,
+      `📱 <b>دستگاه / مرورگر:</b> ${escapeTelegramHtml(deviceSummary)}`,
+      `🌐 <b>آی‌پی (IP):</b> <code>${escapeTelegramHtml(options.clientIp || 'نامشخص')}</code>`,
+      TG_DIVIDER,
+      `🕒 <b>زمان (تهران):</b> ${formatTehranDateTime()}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -301,24 +296,57 @@ export function notifyTelegramSuspiciousLogin(
   });
 }
 
+function hasLeadingEmoji(text: string): boolean {
+  return /^[\u2600-\u27BF\uD83C-\uDBFF\uDC00-\uDFFF]/.test(text.trim());
+}
+
 export function notifyTelegramDangerousChange(
   db: DatabaseSync,
   options: {
     actor: UserProfile;
     actionTitle: string;
     summary: string;
+    subject?: string;
+    sku?: string;
+    details?: string[];
+    linkUrl?: string;
   }
 ): void {
   runFireAndForget(async () => {
-    const text = [
-      `⚠️ <b>${escapeTelegramHtml(options.actionTitle)}</b>`,
-      `شرح تغییر: ${escapeTelegramHtml(options.summary)}`,
-      `انجام‌دهنده: ${escapeTelegramHtml(options.actor.fullName)} (<code>${escapeTelegramHtml(options.actor.username)}</code>)`,
-      `زمان (تهران): ${formatTehranDateTime()}`,
-    ].join('\n');
+    const titleHeader = hasLeadingEmoji(options.actionTitle)
+      ? `<b>${escapeTelegramHtml(options.actionTitle)}</b>`
+      : `⚠️ <b>${escapeTelegramHtml(options.actionTitle)}</b>`;
+
+    const lines = [titleHeader, TG_DIVIDER];
+
+    if (options.subject) {
+      lines.push(`📦 <b>محصول / مورد:</b> <b>${escapeTelegramHtml(options.subject)}</b>`);
+    }
+    if (options.sku) {
+      lines.push(`🏷 <b>کد کالا (SKU):</b> <code>${escapeTelegramHtml(options.sku)}</code>`);
+    }
+
+    if (options.details && options.details.length > 0) {
+      lines.push('', '📝 <b>جزئیات تغییرات:</b>');
+      for (const detailLine of options.details) {
+        lines.push(`• ${detailLine}`);
+      }
+    } else {
+      lines.push(`📝 <b>شرح تغییر:</b> ${escapeTelegramHtml(options.summary)}`);
+    }
+
+    lines.push(
+      TG_DIVIDER,
+      `👤 <b>انجام‌دهنده:</b> ${escapeTelegramHtml(options.actor.fullName)} (<code>${escapeTelegramHtml(options.actor.username)}</code>)`,
+      `🕒 <b>زمان (تهران):</b> ${formatTehranDateTime()}`
+    );
+
+    if (options.linkUrl) {
+      lines.push(`🔗 ${options.linkUrl}`);
+    }
 
     await broadcastToEventSubscribers(db, 'dangerous_changes', {
-      text,
+      text: lines.join('\n'),
       summary: options.summary,
     });
   });
@@ -340,15 +368,23 @@ export function notifyTelegramLowStock(
 
   runFireAndForget(async () => {
     const origin = getPublicOrigin();
+    const stockChangeLine =
+      previousStock !== undefined
+        ? `📊 <b>تغییر موجودی:</b> <b>${formatFaNumber(previousStock)}</b> ⬅️ <b>${formatFaNumber(product.stock)} عدد</b>`
+        : `📊 <b>موجودی فعلی:</b> <b>${formatFaNumber(product.stock)} عدد</b>`;
+
     const text = [
       crossedOutOfStock
-        ? '❗ <b>اتمام موجودی کالا در انبار</b>'
-        : '📉 <b>هشدار کاهش موجودی کالا</b>',
-      `محصول: <b>${escapeTelegramHtml(product.title)}</b>`,
-      `کد کالا (SKU): <code>${escapeTelegramHtml(product.sku)}</code>`,
-      `موجودی فعلی: <b>${product.stock}</b> عدد (آستانه هشدار: ${product.lowStockThreshold})`,
-      `محل در انبار: <code>${escapeTelegramHtml(product.warehouseLocation)}</code>`,
-      `لینک: ${origin}/product/${encodeURIComponent(product.slug)}`,
+        ? '🔴 <b>هشدار فوری: اتمام موجودی کالا در انبار</b>'
+        : '🟠 <b>هشدار کاهش موجودی کالا</b>',
+      TG_DIVIDER,
+      `📦 <b>محصول:</b> <b>${escapeTelegramHtml(product.title)}</b>`,
+      `🏷 <b>کد کالا (SKU):</b> <code>${escapeTelegramHtml(product.sku)}</code>`,
+      stockChangeLine,
+      `⚠️ <b>آستانه هشدار:</b> ${formatFaNumber(product.lowStockThreshold)} عدد`,
+      `📍 <b>محل در انبار:</b> <code>${escapeTelegramHtml(product.warehouseLocation)}</code>`,
+      TG_DIVIDER,
+      `🔗 ${origin}/product/${encodeURIComponent(product.slug)}`,
     ].join('\n');
 
     await broadcastToEventSubscribers(db, 'low_stock', {
@@ -362,12 +398,16 @@ export function notifyTelegramReturnRequestCreated(db: DatabaseSync, req: Return
   runFireAndForget(async () => {
     const text = [
       '↩️ <b>ثبت درخواست مرجوعی / گارانتی جدید</b>',
-      `شماره پرونده: <code>${escapeTelegramHtml(req.requestNumber)}</code>`,
-      `نوع درخواست: ${req.requestType === 'warranty' ? 'خدمات گارانتی' : 'مرجوعی کالا'}`,
-      `شماره سفارش: <code>${escapeTelegramHtml(req.orderNumber)}</code>`,
-      `کالا: ${escapeTelegramHtml(req.productTitle)} × ${req.quantity}`,
-      req.customerName ? `مشتری: ${escapeTelegramHtml(req.customerName)}` : '',
-      `شرح مشکل: ${escapeTelegramHtml(req.issueDescription.slice(0, 350))}`,
+      TG_DIVIDER,
+      `🗂 <b>شماره پرونده:</b> <code>${escapeTelegramHtml(req.requestNumber)}</code>`,
+      `🛡 <b>نوع درخواست:</b> ${req.requestType === 'warranty' ? 'خدمات گارانتی' : 'مرجوعی کالا'}`,
+      `🧾 <b>شماره سفارش:</b> <code>${escapeTelegramHtml(req.orderNumber)}</code>`,
+      `📦 <b>کالا:</b> ${escapeTelegramHtml(req.productTitle)} × ${formatFaNumber(req.quantity)}`,
+      req.customerName ? `👤 <b>مشتری:</b> ${escapeTelegramHtml(req.customerName)}` : '',
+      '',
+      `📝 <b>شرح مشکل مشتری:</b>\n<blockquote>${escapeTelegramHtml(req.issueDescription.slice(0, 350))}</blockquote>`,
+      TG_DIVIDER,
+      `🕒 <b>زمان ثبت:</b> ${formatTehranDateTime(req.createdAt)}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -394,30 +434,60 @@ export function notifyTelegramSupplierSync(
   runFireAndForget(async () => {
     const badge =
       options.status === 'failed'
-        ? '❌ <b>خطا در همگام‌سازی تأمین‌کننده</b>'
+        ? '🔴 <b>خطا در همگام‌سازی تأمین‌کننده</b>'
         : options.status === 'partial'
-          ? '⚠️ <b>همگام‌سازی تأمین‌کننده با خطای جزئی</b>'
-          : '🔄 <b>گزارش همگام‌سازی تأمین‌کننده</b>';
+          ? '🟠 <b>همگام‌سازی تأمین‌کننده با خطای جزئی</b>'
+          : '🟢 <b>همگام‌سازی تأمین‌کننده با موفقیت انجام شد</b>';
 
-    const text = [
+    const lines = [
       badge,
-      `منبع: <b>${escapeTelegramHtml(options.supplierName)}</b>`,
-      `کالاهای شناسایی‌شده: ${options.discoveredCount}`,
-      `به‌روزرسانی قیمت/موجودی یا انتشار خودکار: ${options.updatedCount}`,
-      `در انتظار بررسی مدیر: ${options.pendingCount}`,
-      options.errorCount > 0 ? `تعداد خطا: ${options.errorCount}` : '',
-      options.errorMessage
-        ? `متن خطا: <code>${escapeTelegramHtml(options.errorMessage.slice(0, 350))}</code>`
+      TG_DIVIDER,
+      `🏭 <b>منبع تأمین:</b> <b>${escapeTelegramHtml(options.supplierName)}</b>`,
+      `🔎 <b>کالاهای شناسایی‌شده:</b> ${formatFaNumber(options.discoveredCount)} مورد`,
+      `🔄 <b>به‌روزرسانی یا انتشار خودکار:</b> ${formatFaNumber(options.updatedCount)} مورد`,
+      `⏳ <b>در انتظار تایید مدیر:</b> ${formatFaNumber(options.pendingCount)} مورد`,
+      options.errorCount > 0
+        ? `❌ <b>تعداد خطا:</b> ${formatFaNumber(options.errorCount)} مورد`
         : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+    ].filter(Boolean);
+
+    if (options.errorMessage) {
+      lines.push(
+        '',
+        `⚠️ <b>جزئیات خطا:</b>\n<blockquote>${escapeTelegramHtml(options.errorMessage.slice(0, 350))}</blockquote>`
+      );
+    }
+
+    lines.push(TG_DIVIDER, `🕒 <b>زمان اجرا:</b> ${formatTehranDateTime()}`);
 
     await broadcastToEventSubscribers(db, 'supplier_sync', {
-      text,
+      text: lines.join('\n'),
       summary: `همگام‌سازی ${options.supplierName} (${options.status})`,
     });
   });
+}
+
+export function buildReviewMessageText(options: {
+  review: Review;
+  productTitle: string;
+  moderationStamp?: string;
+}): string {
+  const { review, productTitle, moderationStamp } = options;
+  const lines = [
+    '💬 <b>دیدگاه جدید در انتظار تایید</b>',
+    TG_DIVIDER,
+    `📦 <b>محصول:</b> <b>${escapeTelegramHtml(productTitle)}</b>`,
+    `👤 <b>نویسنده:</b> ${escapeTelegramHtml(review.authorName)}`,
+    `⭐ <b>امتیاز:</b> ${renderRatingStars(review.rating)}`,
+    review.title ? `🏷 <b>عنوان دیدگاه:</b> ${escapeTelegramHtml(review.title)}` : '',
+    '',
+    `💭 <b>متن دیدگاه:</b>\n<blockquote>${escapeTelegramHtml(review.comment.slice(0, 800))}</blockquote>`,
+  ].filter(Boolean);
+
+  if (moderationStamp) {
+    lines.push(TG_DIVIDER, moderationStamp);
+  }
+  return lines.join('\n');
 }
 
 export function notifyTelegramReviewPending(
@@ -429,16 +499,7 @@ export function notifyTelegramReviewPending(
 ): void {
   const { review, productTitle } = options;
   runFireAndForget(async () => {
-    const text = [
-      '💬 <b>دیدگاه جدید در انتظار تایید</b>',
-      `محصول: <b>${escapeTelegramHtml(productTitle)}</b>`,
-      `نویسنده: ${escapeTelegramHtml(review.authorName)}`,
-      `امتیاز: ${review.rating} از ۵`,
-      review.title ? `عنوان: ${escapeTelegramHtml(review.title)}` : '',
-      `متن دیدگاه:\n${escapeTelegramHtml(review.comment.slice(0, 800))}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const text = buildReviewMessageText({ review, productTitle });
 
     await broadcastToEventSubscribers(db, 'review_submitted', {
       text,
@@ -463,10 +524,14 @@ export function notifyTelegramSupportTicket(
   runFireAndForget(async () => {
     const text = [
       '🎫 <b>تیکت پشتیبانی جدید ثبت شد</b>',
-      `شناسه تیکت: <code>#${ticket.id}</code>`,
-      `کاربر: ${escapeTelegramHtml(user?.fullName || ticket.userFullName)} (<code>${escapeTelegramHtml(user?.username || ticket.username)}</code>)`,
-      `موضوع: <b>${escapeTelegramHtml(ticket.subject)}</b>`,
-      `پیام:\n${escapeTelegramHtml(ticket.message.slice(0, 1000))}`,
+      TG_DIVIDER,
+      `🔖 <b>شناسه تیکت:</b> <code>#${ticket.id}</code>`,
+      `👤 <b>کاربر:</b> ${escapeTelegramHtml(user?.fullName || ticket.userFullName)} (<code>${escapeTelegramHtml(user?.username || ticket.username)}</code>)`,
+      `📌 <b>موضوع:</b> <b>${escapeTelegramHtml(ticket.subject)}</b>`,
+      '',
+      `💬 <b>متن پیام:</b>\n<blockquote>${escapeTelegramHtml(ticket.message.slice(0, 1000))}</blockquote>`,
+      TG_DIVIDER,
+      `🕒 <b>زمان ثبت:</b> ${formatTehranDateTime(ticket.createdAt)}`,
     ].join('\n');
 
     await broadcastToEventSubscribers(db, 'support_ticket', {
@@ -485,11 +550,15 @@ export function notifyTelegramContactMessage(db: DatabaseSync, msg: ContactMessa
   runFireAndForget(async () => {
     const text = [
       '📩 <b>پیام جدید از فرم تماس با ما</b>',
-      `فرستنده: ${escapeTelegramHtml(msg.name)}`,
-      `ایمیل: <code>${escapeTelegramHtml(msg.email)}</code>`,
-      msg.phone ? `تلفن: <code>${escapeTelegramHtml(msg.phone)}</code>` : '',
-      `موضوع: <b>${escapeTelegramHtml(msg.subject)}</b>`,
-      `متن پیام:\n${escapeTelegramHtml(msg.message.slice(0, 1000))}`,
+      TG_DIVIDER,
+      `👤 <b>فرستنده:</b> ${escapeTelegramHtml(msg.name)}`,
+      `📧 <b>ایمیل:</b> <code>${escapeTelegramHtml(msg.email)}</code>`,
+      msg.phone ? `📞 <b>تلفن:</b> <code>${escapeTelegramHtml(msg.phone)}</code>` : '',
+      `📌 <b>موضوع:</b> <b>${escapeTelegramHtml(msg.subject)}</b>`,
+      '',
+      `💬 <b>متن پیام:</b>\n<blockquote>${escapeTelegramHtml(msg.message.slice(0, 1000))}</blockquote>`,
+      TG_DIVIDER,
+      `🕒 <b>زمان ثبت:</b> ${formatTehranDateTime(msg.createdAt)}`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -510,12 +579,20 @@ export function notifyTelegramRestockedToUsers(
   runFireAndForget(async () => {
     const origin = getPublicOrigin();
     const effectivePrice = product.discountPrice ?? product.price;
+    const stockBadge = getStockBadgeInfo(product.stock, product.lowStockThreshold);
+    const priceLine =
+      product.discountPrice !== null && product.discountPrice < product.price
+        ? `💰 <b>قیمت ویژه:</b> <s>${formatToman(product.price)}</s> ⬅️ <b>${formatToman(product.discountPrice)}</b>`
+        : `💰 <b>قیمت:</b> <b>${formatToman(effectivePrice)}</b>`;
+
     const text = [
-      '🔔 <b>کالای مورد انتظار شما موجود شد!</b>',
-      `محصول: <b>${escapeTelegramHtml(product.title)}</b>`,
-      `موجودی فعلی: ${product.stock} عدد`,
-      `قیمت: <b>${formatToman(effectivePrice)}</b>`,
-      `خرید سریع: ${origin}/product/${encodeURIComponent(product.slug)}`,
+      '🟢 🔔 <b>مژده! کالای مورد انتظار شما موجود شد</b>',
+      TG_DIVIDER,
+      `📦 <b>محصول:</b> <b>${escapeTelegramHtml(product.title)}</b>`,
+      `📊 <b>وضعیت انبار:</b> ${stockBadge.badgeHtml}`,
+      priceLine,
+      TG_DIVIDER,
+      `🛍 <b>مشاهده و خرید سریع:</b>\n${origin}/product/${encodeURIComponent(product.slug)}`,
     ].join('\n');
 
     for (const userId of userIds) {
@@ -548,18 +625,18 @@ export function notifyTelegramChannelCampaign(
       return [
         `🔸 <b>${escapeTelegramHtml(item.title)}</b>`,
         `   قیمت قبلی: <s>${formatToman(item.price)}</s>`,
-        `   🔥 قیمت ویژه: <b>${formatToman(item.flashPrice)}</b> (${pct}٪ تخفیف)`,
+        `   🔥 قیمت جشنواره: <b>${formatToman(item.flashPrice)}</b> (${formatFaNumber(pct)}٪ تخفیف)`,
         `   🔗 ${origin}/product/${encodeURIComponent(item.slug)}`,
       ].join('\n');
     });
 
     const text = [
       `🔥 <b>جشنواره تخفیف ویژه: ${escapeTelegramHtml(campaign.title)}</b>`,
-      campaign.description ? escapeTelegramHtml(campaign.description) : '',
-      `⏳ مهلت استفاده تا: ${formatTehranDateTime(campaign.endsAt)}`,
-      '',
-      ...lines,
-      '',
+      campaign.description ? `<i>${escapeTelegramHtml(campaign.description)}</i>` : '',
+      `⏳ <b>مهلت استفاده تا:</b> ${formatTehranDateTime(campaign.endsAt)}`,
+      TG_DIVIDER,
+      lines.join('\n\n'),
+      TG_DIVIDER,
       `🛍 مشاهده همه پیشنهادهای شگفت‌انگیز:\n${origin}/deals`,
     ]
       .filter(Boolean)
@@ -584,18 +661,23 @@ export function notifyTelegramChannelCoupon(db: DatabaseSync, coupon: Coupon): v
     const origin = getPublicOrigin();
     const discountLabel =
       coupon.discountType === 'percent'
-        ? `${coupon.discountValue}٪ تخفیف`
+        ? `${formatFaNumber(coupon.discountValue)}٪ تخفیف`
         : `${formatToman(coupon.discountValue)} تخفیف`;
 
     const text = [
       '🎁 <b>کد تخفیف جدید فروشگاه آواتک منتشر شد!</b>',
-      `کد تخفیف: <code>${escapeTelegramHtml(coupon.code)}</code>`,
-      `مقدار تخفیف: <b>${discountLabel}</b>`,
-      coupon.minOrderAmount > 0 ? `حداقل مبلغ سبد خرید: ${formatToman(coupon.minOrderAmount)}` : '',
-      coupon.maxDiscountAmount ? `سقف تخفیف: ${formatToman(coupon.maxDiscountAmount)}` : '',
-      coupon.expiresAt ? `⏳ اعتبار تا: ${formatTehranDateTime(coupon.expiresAt)}` : '',
-      '',
-      `🛒 خرید از فروشگاه:\n${origin}/shop`,
+      TG_DIVIDER,
+      `🏷 <b>کد تخفیف (برای کپی لمس کنید):</b> <code>${escapeTelegramHtml(coupon.code)}</code>`,
+      `💰 <b>مقدار تخفیف:</b> <b>${discountLabel}</b>`,
+      coupon.minOrderAmount > 0
+        ? `🛒 <b>حداقل مبلغ سبد خرید:</b> ${formatToman(coupon.minOrderAmount)}`
+        : '',
+      coupon.maxDiscountAmount
+        ? `🔝 <b>سقف تخفیف:</b> ${formatToman(coupon.maxDiscountAmount)}`
+        : '',
+      coupon.expiresAt ? `⏳ <b>اعتبار تا:</b> ${formatTehranDateTime(coupon.expiresAt)}` : '',
+      TG_DIVIDER,
+      `🛍 ورود به فروشگاه:\n${origin}/shop`,
     ]
       .filter(Boolean)
       .join('\n');
@@ -610,8 +692,6 @@ export function notifyTelegramChannelCoupon(db: DatabaseSync, coupon: Coupon): v
 }
 
 export function buildDailySummaryText(db: DatabaseSync): string {
-  const { dateKey } = getTehranDateAndTime();
-  // Window covering recent 24h & current Tehran day prefix match
   const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   const salesRow = db
@@ -624,11 +704,18 @@ export function buildDailySummaryText(db: DatabaseSync): string {
     )
     .get(sinceIso) as { ordersCount: number; revenue: number };
 
-  const openOrdersRow = db
+  const orderBreakdown = db
     .prepare(
-      "SELECT COUNT(*) AS cnt FROM orders WHERE status IN ('pending', 'processing', 'packed')"
+      `SELECT
+         COALESCE(SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END), 0) AS pendingCount,
+         COALESCE(SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END), 0) AS processingCount,
+         COALESCE(SUM(CASE WHEN status = 'packed' THEN 1 ELSE 0 END), 0) AS packedCount
+       FROM orders`
     )
-    .get() as { cnt: number };
+    .get() as { pendingCount: number; processingCount: number; packedCount: number };
+
+  const openOrdersTotal =
+    orderBreakdown.pendingCount + orderBreakdown.processingCount + orderBreakdown.packedCount;
 
   const openReturnsRow = db
     .prepare(
@@ -636,36 +723,76 @@ export function buildDailySummaryText(db: DatabaseSync): string {
     )
     .get() as { cnt: number };
 
-  const lowStockItems = db
+  const openTicketsRow = db
+    .prepare("SELECT COUNT(*) AS cnt FROM support_messages WHERE status = 'open'")
+    .get() as { cnt: number };
+
+  const stockCounts = db
     .prepare(
-      `SELECT title, sku, stock, low_stock_threshold
+      `SELECT
+         COALESCE(SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END), 0) AS outCount,
+         COALESCE(SUM(CASE WHEN stock > 0 AND stock <= low_stock_threshold THEN 1 ELSE 0 END), 0) AS lowCount,
+         COALESCE(SUM(CASE WHEN stock > low_stock_threshold THEN 1 ELSE 0 END), 0) AS okCount
+       FROM products
+       WHERE is_active = 1`
+    )
+    .get() as { outCount: number; lowCount: number; okCount: number };
+
+  const criticalItems = db
+    .prepare(
+      `SELECT title, sku, stock, low_stock_threshold, warehouse_location
        FROM products
        WHERE is_active = 1 AND stock <= low_stock_threshold
        ORDER BY stock ASC, id ASC
-       LIMIT 8`
+       LIMIT 10`
     )
-    .all() as Array<{ title: string; sku: string; stock: number; low_stock_threshold: number }>;
+    .all() as Array<{
+    title: string;
+    sku: string;
+    stock: number;
+    low_stock_threshold: number;
+    warehouse_location: string;
+  }>;
 
-  const lowLines =
-    lowStockItems.length > 0
-      ? lowStockItems
-          .map(
-            (item) =>
-              `• ${escapeTelegramHtml(item.title)} (<code>${escapeTelegramHtml(item.sku)}</code>): ${item.stock} عدد`
-          )
+  const criticalLines =
+    criticalItems.length > 0
+      ? criticalItems
+          .map((item) => {
+            const badge = getStockBadgeInfo(item.stock, item.low_stock_threshold);
+            const qtyDetail =
+              item.stock <= 0
+                ? '<b>۰ عدد (ناموجود)</b>'
+                : `<b>${formatFaNumber(item.stock)}</b> از ${formatFaNumber(item.low_stock_threshold)} عدد`;
+            return `${badge.emoji} <b>${escapeTelegramHtml(item.title)}</b>\n   کد: <code>${escapeTelegramHtml(item.sku)}</code> · موجودی: ${qtyDetail} · انبار: <code>${escapeTelegramHtml(item.warehouse_location || 'A-01')}</code>`;
+          })
           .join('\n')
-      : 'همه کالاهای فعال در وضعیت موجودی مطلوب هستند.';
+      : '🟢 همه کالاهای فعال فروشگاه در وضعیت موجودی مطلوب هستند.';
+
+  const avgOrder =
+    salesRow.ordersCount > 0 ? Math.round(salesRow.revenue / salesRow.ordersCount) : 0;
 
   return [
-    `📊 <b>گزارش خلاصه فروشگاه (${dateKey})</b>`,
-    `سفارش‌های ۲۴ ساعت اخیر: <b>${salesRow.ordersCount}</b> سفارش`,
-    `فروش ۲۴ ساعت اخیر: <b>${formatToman(salesRow.revenue)}</b>`,
-    `سفارش‌های باز (در انتظار ارسال): <b>${openOrdersRow.cnt}</b>`,
-    `پرونده‌های باز مرجوعی/گارانتی: <b>${openReturnsRow.cnt}</b>`,
+    `📊 <b>گزارش وضعیت فروشگاه آواتک</b>`,
+    `🗓 <b>تاریخ:</b> ${formatTehranDateOnly()} · 🕒 ${formatTehranDateTime()}`,
+    TG_DIVIDER,
+    `💰 <b>فروش ۲۴ ساعت اخیر:</b>`,
+    `• تعداد سفارش: <b>${formatFaNumber(salesRow.ordersCount)} سفارش</b>`,
+    `• مبلغ کل فروش: <b>${formatToman(salesRow.revenue)}</b>`,
+    avgOrder > 0 ? `• میانگین هر سفارش: ${formatToman(avgOrder)}` : '',
     '',
-    '<b>کالاهای رو به اتمام یا ناموجود:</b>',
-    lowLines,
-  ].join('\n');
+    `📦 <b>سفارش‌ها و پشتیبانی باز:</b>`,
+    `• سفارش‌های در صف پردازش: <b>${formatFaNumber(openOrdersTotal)} مورد</b> (⏳ ${formatFaNumber(orderBreakdown.pendingCount)} تایید · ⚙️ ${formatFaNumber(orderBreakdown.processingCount)} آماده‌سازی · 📦 ${formatFaNumber(orderBreakdown.packedCount)} آماده ارسال)`,
+    `• پرونده‌های باز مرجوعی/گارانتی: <b>${formatFaNumber(openReturnsRow.cnt)} مورد</b>`,
+    `• تیکت‌های در انتظار پاسخ: <b>${formatFaNumber(openTicketsRow.cnt)} تیکت</b>`,
+    '',
+    `🏭 <b>وضعیت انبار (کالاهای فعال):</b>`,
+    `🟢 موجود نرمال: <b>${formatFaNumber(stockCounts.okCount)}</b>  |  🟠 موجودی کم: <b>${formatFaNumber(stockCounts.lowCount)}</b>  |  🔴 ناموجود: <b>${formatFaNumber(stockCounts.outCount)}</b>`,
+    TG_DIVIDER,
+    `🚨 <b>کالاهای ناموجود یا رو به اتمام:</b>`,
+    criticalLines,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export async function runNightlyTelegramReport(
