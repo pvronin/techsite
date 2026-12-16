@@ -65,7 +65,10 @@ export const ProductDetailView: React.FC<{
   if (detail.loading || !detail.product) {
     return (
       <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white border border-slate-200 rounded-2xl p-10 h-96 animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <div className="lg:col-span-7 aspect-[4/3] avatech-shimmer rounded-2xl border border-slate-200" />
+          <div className="lg:col-span-5 h-96 avatech-shimmer rounded-2xl border border-slate-200" />
+        </div>
       </main>
     );
   }

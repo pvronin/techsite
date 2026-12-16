@@ -1,8 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowLeftRight, Bell, BellRing, Bookmark, Cpu, Flame, ShoppingBag } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  Bell,
+  BellRing,
+  Bookmark,
+  Check,
+  Cpu,
+  Flame,
+  ShoppingBag,
+} from 'lucide-react';
 import {
   useAuthActions,
   useAuthPreferencesStore,
@@ -38,6 +47,16 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
   const { locale, t } = useUiCoreStore();
   const { navigate } = useUiActions();
   const [imgError, setImgError] = useState(false);
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
 
   const isEn = locale === 'en';
   const isBookmarked = bookmarkIds.includes(product.id);
@@ -55,10 +74,22 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
   const primaryImg = product.images[0] || product.imageUrl;
   const productHref = routeToPath({ view: 'product', slugOrId: product.slug });
 
+  const handleAddToCart = () => {
+    addToCart(product, 1);
+    setJustAdded(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+      addedTimerRef.current = null;
+    }, 1150);
+  };
+
   return (
-    <article className="group h-full w-full bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <article className="group h-full w-full bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[var(--avatech-shadow-card-hover)]">
       {/* Studio Image Surface */}
-      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden shrink-0">
+      <div className="relative aspect-[4/3] bg-slate-100/80 overflow-hidden shrink-0">
         <a
           href={productHref}
           draggable={false}
@@ -81,7 +112,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
               draggable={false}
               onDragStart={(e) => e.preventDefault()}
               onError={() => setImgError(true)}
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4">
@@ -89,15 +120,16 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
               <span className="text-xs font-medium text-center line-clamp-1">{product.title}</span>
             </div>
           )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
         </a>
 
         <button
           type="button"
           onClick={() => void toggleBookmark(product.id)}
-          className={`absolute top-3 left-3 w-9 h-9 rounded-lg flex items-center justify-center border transition-colors ${
+          className={`absolute top-3 left-3 w-9 h-9 rounded-xl flex items-center justify-center border backdrop-blur-md shadow-xs transition-all active:scale-95 ${
             isBookmarked
               ? 'bg-slate-900 text-white border-slate-900'
-              : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-white'
+              : 'bg-white/85 text-slate-700 border-white/70 hover:bg-white hover:scale-105'
           }`}
           aria-label={
             isBookmarked ? `${t.bookmarked}: ${product.title}` : `${t.bookmark}: ${product.title}`
@@ -110,10 +142,10 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
         <button
           type="button"
           onClick={() => toggleCompare(product.id)}
-          className={`absolute top-3 right-3 px-2.5 h-9 rounded-lg inline-flex items-center gap-1.5 border text-xs font-medium transition-colors ${
+          className={`absolute top-3 right-3 px-2.5 h-9 rounded-xl inline-flex items-center gap-1.5 border backdrop-blur-md shadow-xs text-xs font-medium transition-all active:scale-95 ${
             isCompared
               ? 'bg-blue-700 text-white border-blue-700'
-              : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-white'
+              : 'bg-white/85 text-slate-700 border-white/70 hover:bg-white hover:scale-[1.02]'
           }`}
           aria-label={
             isCompared ? `${t.compared}: ${product.title}` : `${t.compareAction}: ${product.title}`
@@ -125,7 +157,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
         </button>
 
         {hasActiveFlash && (
-          <div className="absolute bottom-2.5 end-2.5 px-2 py-1 rounded-md bg-red-600 text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs pointer-events-none">
+          <div className="absolute bottom-2.5 end-2.5 px-2.5 py-1 rounded-lg bg-red-600/95 backdrop-blur-xs text-white text-[11px] font-bold inline-flex items-center gap-1 shadow-xs pointer-events-none">
             <Flame className="w-3 h-3" />
             <span>{isEn ? 'Flash Deal' : 'فروش ویژه'}</span>
           </div>
@@ -135,7 +167,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
       {/* Equal-Height Decluttered Product Body */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
         <div className="space-y-2">
-          {/* Clean metadata row: Category only + Visual Stars only (no brand, no review count) */}
+          {/* Clean metadata row: Category only + Visual Stars only */}
           <div className="flex items-center justify-between gap-2 text-xs text-slate-500 min-h-[1.25rem]">
             <span className="truncate font-medium text-slate-600">
               {getCategoryLabel(product.category, categories, locale)}
@@ -170,7 +202,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
                   <span className="line-through text-slate-400 tabular-nums truncate">
                     {formatPrice(product.price, locale)}
                   </span>
-                  <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-red-600 text-white font-bold tabular-nums leading-none shrink-0">
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-red-600 text-white font-bold tabular-nums leading-none shrink-0">
                     {formatNumber(discountPct, locale)}
                     {isEn ? '%' : '٪'}
                   </span>
@@ -182,7 +214,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             </div>
 
             <span
-              className={`text-xs font-medium whitespace-nowrap shrink-0 ${
+              className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
                 stockState === 'out_of_stock'
                   ? 'text-red-600'
                   : stockState === 'low_stock'
@@ -202,7 +234,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             <button
               type="button"
               onClick={() => void toggleStockAlert(product.id)}
-              className={`w-full h-10 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap border ${
+              className={`w-full h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap border ${
                 isAlertSubscribed
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                   : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900'
@@ -221,11 +253,24 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
           ) : (
             <button
               type="button"
-              onClick={() => addToCart(product, 1)}
-              className="w-full h-10 px-4 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap bg-slate-900 text-white hover:bg-blue-700"
+              onClick={handleAddToCart}
+              className={`w-full h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shadow-xs ${
+                justAdded
+                  ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+                  : 'bg-slate-900 text-white hover:bg-blue-700'
+              }`}
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>{t.addToCart}</span>
+              {justAdded ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Added to Cart' : 'به سبد اضافه شد'}</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <span>{t.addToCart}</span>
+                </>
+              )}
             </button>
           )}
         </div>

@@ -281,11 +281,13 @@ export const HomeView: React.FC<{
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-14">
         {/* Live Timed Group Flash Campaign Carousel */}
         {liveCampaign && liveCampaignProducts.length > 0 && (
-          <section className="bg-red-50/50 border border-red-200 rounded-2xl p-5 sm:p-7 space-y-4">
+          <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-200/70">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-lg sm:text-2xl">
-                  <Flame className="w-5 h-5 shrink-0" />
+                  <span className="w-8 h-8 rounded-xl bg-red-600 text-white inline-flex items-center justify-center shrink-0 shadow-xs">
+                    <Flame className="w-4 h-4" />
+                  </span>
                   <h2>{liveCampaign.title}</h2>
                 </div>
                 {liveCampaign.description && (
@@ -301,7 +303,7 @@ export const HomeView: React.FC<{
                     e.preventDefault();
                     navigate({ view: 'deals' });
                   }}
-                  className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-red-700 transition-colors whitespace-nowrap"
+                  className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-red-700 active:scale-[0.98] transition-all whitespace-nowrap shadow-xs"
                 >
                   <span>{t.viewAllDeals}</span>
                   <ForwardIcon className="w-3.5 h-3.5" />
@@ -333,10 +335,14 @@ export const HomeView: React.FC<{
                 e.preventDefault();
                 navigate({ view: 'store' });
               }}
-              className="text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="group/all text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>{t.viewAllProducts}</span>
-              <ForwardIcon className="w-4 h-4" />
+              <ForwardIcon
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isEn ? 'group-hover/all:translate-x-0.5' : 'group-hover/all:-translate-x-0.5'
+                }`}
+              />
             </a>
           </div>
 
@@ -392,7 +398,7 @@ export const HomeView: React.FC<{
                     e.preventDefault();
                     navigate({ view: 'category', categorySlug: cat.slug });
                   }}
-                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:shadow-md transition-all"
+                  className="group bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_14px_30px_-14px_rgba(15,23,42,0.16)] transition-all duration-200"
                 >
                   <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
                     <Image
@@ -402,17 +408,20 @@ export const HomeView: React.FC<{
                       sizes="(max-width: 768px) 100vw, 33vw"
                       unoptimized={!isOptimizableLocalImage(previewImg)}
                       draggable={false}
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
                     />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors flex items-center gap-2">
-                          <Icon className="w-4 h-4 text-blue-700" />
+                          <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center shrink-0 group-hover:bg-blue-700 group-hover:text-white transition-colors">
+                            <Icon className="w-4 h-4" />
+                          </span>
                           <span>{catLabel}</span>
                         </h3>
-                        <span className="text-xs text-slate-500 tabular-nums">
+                        <span className="text-xs font-medium text-slate-500 tabular-nums">
                           {formatNumber(count, locale)} {isEn ? 'items' : 'کالا'}
                         </span>
                       </div>
@@ -420,9 +429,13 @@ export const HomeView: React.FC<{
                         {cat.description}
                       </p>
                     </div>
-                    <span className="text-xs font-semibold text-blue-700 inline-flex items-center gap-1 pt-2 border-t border-slate-100">
+                    <span className="text-xs font-semibold text-blue-700 inline-flex items-center gap-1.5 pt-2.5 border-t border-slate-100">
                       <span>{isEn ? `Explore ${catLabel}` : `مشاهده دسته ${catLabel}`}</span>
-                      <ForwardIcon className="w-3.5 h-3.5" />
+                      <ForwardIcon
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          isEn ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'
+                        }`}
+                      />
                     </span>
                   </div>
                 </a>
@@ -432,65 +445,73 @@ export const HomeView: React.FC<{
         </section>
 
         {/* Dynamic Auto-Playing & Draggable Product Carousels */}
-        <ProductCarousel
-          id="carousel-featured"
-          title={t.discountedTitle}
-          subtitle={
-            isEn
-              ? 'Curated discounted hardware and popular picks with live inventory'
-              : 'محصولات تخفیف‌دار و پرفروش با امکان افزودن سریع به مقایسه'
-          }
-          products={featuredOrDiscounted}
-          actionLabel={t.viewAllProducts}
-          actionHref="/shop"
-          onActionClick={() => navigate({ view: 'store' })}
-          autoPlayIntervalMs={5800}
-        />
+        <div className="pt-2 border-t border-slate-200/70">
+          <ProductCarousel
+            id="carousel-featured"
+            title={t.discountedTitle}
+            subtitle={
+              isEn
+                ? 'Curated discounted hardware and popular picks with live inventory'
+                : 'محصولات تخفیف‌دار و پرفروش با امکان افزودن سریع به مقایسه'
+            }
+            products={featuredOrDiscounted}
+            actionLabel={t.viewAllProducts}
+            actionHref="/shop"
+            onActionClick={() => navigate({ view: 'store' })}
+            autoPlayIntervalMs={5800}
+          />
+        </div>
 
-        <ProductCarousel
-          id="carousel-laptops"
-          title={isEn ? 'Engineering & Gaming Laptops' : 'لپ‌تاپ‌های مهندسی و گیمینگ'}
-          subtitle={
-            isEn
-              ? 'Apple, ASUS ROG, Lenovo ThinkPad, Dell XPS & HP'
-              : 'تنوع کامل پردازنده‌های M3 Max، Core Ultra و Ryzen همراه با مقایسه فنی'
-          }
-          products={laptopProducts}
-          actionLabel={isEn ? 'All Laptops' : 'همه لپ‌تاپ‌ها'}
-          actionHref="/category/laptop"
-          onActionClick={() => navigate({ view: 'category', categorySlug: 'laptop' })}
-          autoPlayIntervalMs={6600}
-        />
+        <div className="pt-2 border-t border-slate-200/70">
+          <ProductCarousel
+            id="carousel-laptops"
+            title={isEn ? 'Engineering & Gaming Laptops' : 'لپ‌تاپ‌های مهندسی و گیمینگ'}
+            subtitle={
+              isEn
+                ? 'Apple, ASUS ROG, Lenovo ThinkPad, Dell XPS & HP'
+                : 'تنوع کامل پردازنده‌های M3 Max، Core Ultra و Ryzen همراه با مقایسه فنی'
+            }
+            products={laptopProducts}
+            actionLabel={isEn ? 'All Laptops' : 'همه لپ‌تاپ‌ها'}
+            actionHref="/category/laptop"
+            onActionClick={() => navigate({ view: 'category', categorySlug: 'laptop' })}
+            autoPlayIntervalMs={6600}
+          />
+        </div>
 
-        <ProductCarousel
-          id="carousel-mobiles"
-          title={isEn ? 'Flagship Smartphones' : 'گوشی‌های پرچمدار و هوشمند'}
-          subtitle={
-            isEn
-              ? 'Apple, Samsung & Xiaomi flagships with official warranty'
-              : 'جدیدترین پرچمداران اپل، سامسونگ و شیائومی با رجیستری و گارانتی معتبر'
-          }
-          products={mobileProducts}
-          actionLabel={isEn ? 'All Mobiles' : 'همه موبایل‌ها'}
-          actionHref="/category/mobile"
-          onActionClick={() => navigate({ view: 'category', categorySlug: 'mobile' })}
-          autoPlayIntervalMs={7400}
-        />
+        <div className="pt-2 border-t border-slate-200/70">
+          <ProductCarousel
+            id="carousel-mobiles"
+            title={isEn ? 'Flagship Smartphones' : 'گوشی‌های پرچمدار و هوشمند'}
+            subtitle={
+              isEn
+                ? 'Apple, Samsung & Xiaomi flagships with official warranty'
+                : 'جدیدترین پرچمداران اپل، سامسونگ و شیائومی با رجیستری و گارانتی معتبر'
+            }
+            products={mobileProducts}
+            actionLabel={isEn ? 'All Mobiles' : 'همه موبایل‌ها'}
+            actionHref="/category/mobile"
+            onActionClick={() => navigate({ view: 'category', categorySlug: 'mobile' })}
+            autoPlayIntervalMs={7400}
+          />
+        </div>
 
-        <ProductCarousel
-          id="carousel-accessories"
-          title={isEn ? 'Studio Audio & Accessories' : 'لوازم جانبی و تجهیزات استودیویی'}
-          subtitle={
-            isEn
-              ? 'ANC headphones, mechanical keyboards, displays & precision peripherals'
-              : 'هدفون‌های حذف نویز، کیبوردهای مکانیکال، ماوس و پاوربانک‌های سریع'
-          }
-          products={accessoryProducts}
-          actionLabel={isEn ? 'All Accessories' : 'همه لوازم جانبی'}
-          actionHref="/category/accessory"
-          onActionClick={() => navigate({ view: 'category', categorySlug: 'accessory' })}
-          autoPlayIntervalMs={8200}
-        />
+        <div className="pt-2 border-t border-slate-200/70">
+          <ProductCarousel
+            id="carousel-accessories"
+            title={isEn ? 'Studio Audio & Accessories' : 'لوازم جانبی و تجهیزات استودیویی'}
+            subtitle={
+              isEn
+                ? 'ANC headphones, mechanical keyboards, displays & precision peripherals'
+                : 'هدفون‌های حذف نویز، کیبوردهای مکانیکال، ماوس و پاوربانک‌های سریع'
+            }
+            products={accessoryProducts}
+            actionLabel={isEn ? 'All Accessories' : 'همه لوازم جانبی'}
+            actionHref="/category/accessory"
+            onActionClick={() => navigate({ view: 'category', categorySlug: 'accessory' })}
+            autoPlayIntervalMs={8200}
+          />
+        </div>
 
         {/* Hardware Authenticity & Logistics Section (Server-rendered when provided) */}
         {logisticsSlot}

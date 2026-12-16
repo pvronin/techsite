@@ -23,7 +23,7 @@ export const Footer: React.FC = () => {
   const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
+    <footer className="mt-16 border-t border-slate-200/90 bg-white">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
         {/* Brand Column */}
         <div className="md:col-span-5 space-y-4">
@@ -38,7 +38,7 @@ export const Footer: React.FC = () => {
             <BrandLogo label={brandLabel} tagline={t.brandTagline} />
           </a>
           <p className="text-sm text-slate-600 leading-relaxed max-w-md">{t.footerDesc}</p>
-          <div className="flex items-center gap-2 text-xs text-emerald-700 font-semibold">
+          <div className="inline-flex items-center gap-2 text-xs text-emerald-700 font-semibold bg-emerald-50/70 border border-emerald-200/70 px-3 py-1.5 rounded-lg">
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>{t.footerWarranty}</span>
           </div>
@@ -47,7 +47,7 @@ export const Footer: React.FC = () => {
         {/* Categories Links */}
         <div className="md:col-span-2 space-y-3">
           <h3 className="text-sm font-bold text-slate-900">{t.footerCategories}</h3>
-          <ul className="space-y-2 text-xs text-slate-600">
+          <ul className="space-y-2.5 text-xs text-slate-600">
             <li>
               <a
                 href={routeToPath({ view: 'store' })}
@@ -80,7 +80,7 @@ export const Footer: React.FC = () => {
         {/* Pages & Account Links */}
         <div className="md:col-span-2 space-y-3">
           <h3 className="text-sm font-bold text-slate-900">{t.footerQuickLinks}</h3>
-          <ul className="space-y-2 text-xs text-slate-600">
+          <ul className="space-y-2.5 text-xs text-slate-600">
             <li>
               <a
                 href={routeToPath({ view: 'deals' })}
@@ -88,7 +88,7 @@ export const Footer: React.FC = () => {
                   e.preventDefault();
                   navigate({ view: 'deals' });
                 }}
-                className="hover:text-blue-700 transition-colors font-semibold text-red-600"
+                className="hover:text-red-700 transition-colors font-semibold text-red-600"
               >
                 {t.navDeals}
               </a>
@@ -206,7 +206,7 @@ export const Footer: React.FC = () => {
             </li>
           </ul>
 
-          <div className="pt-2 border-t border-slate-100 space-y-2">
+          <div className="pt-2.5 border-t border-slate-100 space-y-2">
             <div className="text-[11px] font-bold text-slate-700">
               {isEn ? 'Social Channels & Direct Support' : 'شبکه‌های اجتماعی و پشتیبانی مستقیم'}
             </div>
@@ -218,7 +218,7 @@ export const Footer: React.FC = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   title={isEn ? ch.titleEn : ch.titleFa}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-[11px] font-medium text-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 active:scale-[0.98] text-[11px] font-medium text-slate-700 transition-all"
                 >
                   <SocialPlatformIcon platform={ch.platform} className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -248,7 +248,7 @@ export const Footer: React.FC = () => {
                     rel="noopener noreferrer"
                     title={isEn ? sp.titleEn : sp.titleFa}
                     aria-label={isEn ? sp.titleEn : sp.titleFa}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold active:scale-[0.98] transition-all ${
                       isTg
                         ? 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-600 hover:text-white hover:border-sky-600'
                         : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white hover:border-emerald-600'

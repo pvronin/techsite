@@ -462,7 +462,10 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
           ) : (
             <>
               {reviews.map((rev) => (
-                <article key={rev.id} className="border border-slate-200 rounded-xl p-5 space-y-3">
+                <article
+                  key={rev.id}
+                  className="border border-slate-200/90 rounded-2xl p-5 space-y-3 hover:border-slate-300 transition-colors bg-white"
+                >
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <h4 className="text-sm font-bold text-slate-900">
@@ -478,10 +481,10 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                   <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
 
                   {(rev.pros.length > 0 || rev.cons.length > 0) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-100 text-xs">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
                       {rev.pros.length > 0 && (
-                        <div className="space-y-1.5">
-                          <div className="font-bold text-emerald-700">{t.pros}</div>
+                        <div className="space-y-1.5 bg-emerald-50/55 border border-emerald-200/60 rounded-xl p-3">
+                          <div className="font-bold text-emerald-800">{t.pros}</div>
                           <ul className="space-y-1 text-slate-700">
                             {rev.pros.map((p) => (
                               <li key={p} className="flex items-center gap-1.5">
@@ -494,8 +497,8 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                       )}
 
                       {rev.cons.length > 0 && (
-                        <div className="space-y-1.5">
-                          <div className="font-bold text-red-700">{t.cons}</div>
+                        <div className="space-y-1.5 bg-red-50/55 border border-red-200/60 rounded-xl p-3">
+                          <div className="font-bold text-red-800">{t.cons}</div>
                           <ul className="space-y-1 text-slate-700">
                             {rev.cons.map((c) => (
                               <li key={c} className="flex items-center gap-1.5">
@@ -517,7 +520,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                     type="button"
                     disabled={loadingReviews}
                     onClick={onLoadMoreReviews}
-                    className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 transition-all"
                   >
                     {loadingReviews
                       ? isEn

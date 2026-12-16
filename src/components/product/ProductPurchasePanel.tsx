@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Bell,
   BellRing,
   Bookmark,
   Calculator,
+  Check,
   Clock,
   Flame,
   Minus,
@@ -63,6 +64,8 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   onToggleStockAlert,
 }) => {
   const [selectedTerm, setSelectedTerm] = useState<InstallmentTermMonths>(3);
+  const [justAdded, setJustAdded] = useState(false);
+  const timerRef = useRef<number | null>(null);
   const isEn = locale === 'en';
   const effectivePrice = getEffectivePrice(product);
   const discountPct = getProductDiscountPercent(product);
@@ -71,12 +74,28 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
     product.flashSale && !formatCountdownParts(product.flashSale.endsAt).expired
   );
 
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleBuyClick = () => {
+    onAddToCart();
+    setJustAdded(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+      timerRef.current = null;
+    }, 1150);
+  };
+
   const baseCash = effectivePrice * Math.max(1, product.stock > 0 ? qty : 1);
   const plans = calculateAllInstallmentPlans(baseCash);
   const activePlan = plans.find((p) => p.months === selectedTerm) || plans[0];
 
   return (
-    <aside className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">
+    <aside className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24 shadow-[var(--avatech-shadow-card)]">
       {hasActiveFlash && product.flashSale && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-red-700">
@@ -184,7 +203,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 type="button"
                 onClick={onToggleStockAlert}
                 aria-pressed={isAlertSubscribed}
-                className={`w-full py-3.5 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors border ${
+                className={`w-full py-3.5 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] border ${
                   isAlertSubscribed
                     ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                     : 'bg-slate-900 border-slate-900 text-white hover:bg-blue-700 hover:border-blue-700'
@@ -206,11 +225,22 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           ) : (
             <button
               type="button"
-              onClick={onAddToCart}
-              className="w-full py-3.5 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors bg-blue-700 text-white hover:bg-blue-800"
+              onClick={handleBuyClick}
+              className={`w-full py-3.5 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] text-white shadow-xs ${
+                justAdded ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
+              }`}
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>{t.addToCart}</span>
+              {justAdded ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>{isEn ? 'Added to Cart' : 'به سبد اضافه شد'}</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-4 h-4 shrink-0" />
+                  <span>{t.addToCart}</span>
+                </>
+              )}
             </button>
           )}
 
@@ -218,9 +248,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <button
               type="button"
               onClick={onToggleCompare}
-              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
                 isCompared
-                  ? 'bg-blue-700 text-white border-blue-700'
+                  ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
               aria-pressed={isCompared}
@@ -233,9 +263,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <button
               type="button"
               onClick={onToggleBookmark}
-              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
                 isBookmarked
-                  ? 'bg-slate-900 text-white border-slate-900'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
               }`}
               aria-pressed={isBookmarked}
@@ -396,9 +426,27 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
   onAddToCart,
   onToggleStockAlert,
 }) => {
+  const [justAdded, setJustAdded] = useState(false);
+  const timerRef = useRef<number | null>(null);
   const isEn = locale === 'en';
   const effectivePrice = getEffectivePrice(product);
   const discountPct = getProductDiscountPercent(product);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const handleBuyClick = () => {
+    onAddToCart();
+    setJustAdded(true);
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    timerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+      timerRef.current = null;
+    }, 1150);
+  };
 
   return (
     <div
@@ -428,7 +476,7 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
             type="button"
             onClick={onToggleStockAlert}
             aria-pressed={isAlertSubscribed}
-            className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border shrink-0 whitespace-nowrap transition-colors ${
+            className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
               isAlertSubscribed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                 : 'bg-slate-900 border-slate-900 text-white'
@@ -444,11 +492,22 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
         ) : (
           <button
             type="button"
-            onClick={onAddToCart}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-700 text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap hover:bg-blue-800 transition-colors"
+            onClick={handleBuyClick}
+            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
+              justAdded ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
+            }`}
           >
-            <ShoppingBag className="w-4 h-4 shrink-0" />
-            <span>{t.addToCart}</span>
+            {justAdded ? (
+              <>
+                <Check className="w-4 h-4 shrink-0" />
+                <span>{isEn ? 'Added' : 'اضافه شد'}</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span>{t.addToCart}</span>
+              </>
+            )}
           </button>
         )}
       </div>

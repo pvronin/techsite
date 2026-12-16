@@ -8,6 +8,7 @@ import {
   Bookmark,
   Check,
   ChevronDown,
+  Flame,
   LogOut,
   Menu,
   MessageSquare,
@@ -155,9 +156,9 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
         {bannerVisible && settings.announcementText && (
-          <div className="bg-slate-900 text-slate-100 text-xs py-1.5 px-4">
+          <div className="bg-gradient-to-l from-slate-950 via-slate-900 to-blue-950 text-slate-100 text-xs py-1.5 px-4">
             <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
               <p className="truncate font-medium">
                 {isEn
@@ -167,7 +168,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setBannerVisible(false)}
-                className="text-slate-400 hover:text-white p-0.5 shrink-0 transition-colors"
+                className="text-slate-400 hover:text-white p-0.5 shrink-0 transition-colors rounded"
                 aria-label={isEn ? 'Close announcement' : 'بستن اعلان'}
               >
                 <X className="w-3.5 h-3.5" />
@@ -203,10 +204,10 @@ export const Navbar: React.FC = () => {
               </a>
             </div>
 
-            {/* Minimal Desktop Nav: Hover/Focus Store Categories Box */}
+            {/* Minimal Desktop Nav: Hover/Focus Store Categories Box + Quick Deals Link */}
             <nav
               aria-label={isEn ? 'Main Navigation' : 'ناوبری اصلی'}
-              className="hidden lg:flex items-center gap-5"
+              className="hidden lg:flex items-center gap-1.5"
             >
               <div
                 className="relative"
@@ -222,9 +223,9 @@ export const Navbar: React.FC = () => {
                   }}
                   onFocus={() => setStoreMenuOpen(true)}
                   aria-expanded={storeMenuOpen}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap active:scale-[0.98] ${
                     isStoreActive
-                      ? 'bg-slate-900 text-white'
+                      ? 'bg-slate-900 text-white shadow-xs'
                       : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
                   }`}
                 >
@@ -239,13 +240,13 @@ export const Navbar: React.FC = () => {
 
                 {/* Category Hover Box */}
                 <div
-                  className={`absolute start-0 top-full pt-2 w-64 z-50 transition-all duration-200 ease-out ${
+                  className={`absolute start-0 top-full pt-2 w-64 z-50 transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
                     storeMenuOpen
                       ? 'opacity-100 translate-y-0 visible pointer-events-auto'
                       : 'opacity-0 -translate-y-1.5 invisible pointer-events-none'
                   }`}
                 >
-                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl py-2 overflow-hidden">
+                  <div className="bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.18)] py-2 overflow-hidden">
                     <a
                       href={routeToPath({ view: 'store' })}
                       onClick={(e) => {
@@ -290,6 +291,22 @@ export const Navbar: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              <a
+                href={routeToPath({ view: 'deals' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate({ view: 'deals' });
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold transition-all whitespace-nowrap active:scale-[0.98] ${
+                  route.view === 'deals'
+                    ? 'bg-red-600 text-white shadow-xs'
+                    : 'text-red-600 hover:bg-red-50'
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <span>{t.navDeals}</span>
+              </a>
             </nav>
           </div>
 
@@ -313,7 +330,7 @@ export const Navbar: React.FC = () => {
                   setSearchFocused(true);
                 }}
                 placeholder={t.liveSearchPlaceholder}
-                className="w-full ps-9 pe-8 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600 transition-colors"
+                className="w-full ps-9 pe-8 py-2 text-xs sm:text-sm bg-slate-100/80 border border-slate-200/80 rounded-xl focus:bg-white focus:border-blue-500 focus:outline-2 focus:outline-blue-600/20 transition-all"
               />
               {searchTerm && (
                 <button
@@ -323,7 +340,7 @@ export const Navbar: React.FC = () => {
                     setSuggestions([]);
                   }}
                   aria-label={t.close}
-                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5"
+                  className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-0.5 rounded"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -334,7 +351,7 @@ export const Navbar: React.FC = () => {
               <div
                 id="desktop-live-search-results"
                 role="listbox"
-                className="absolute start-0 end-0 mt-2 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden"
+                className="absolute start-0 end-0 mt-2 bg-white border border-slate-200/90 rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.18)] z-50 overflow-hidden"
               >
                 {searchTerm.trim().length < 2 ? (
                   <p className="px-4 py-3 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
@@ -345,7 +362,7 @@ export const Navbar: React.FC = () => {
                     {t.liveSearchEmpty}
                   </p>
                 ) : (
-                  <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                  <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto thin-scrollbar">
                     {suggestions.map((item) => {
                       const effective = getEffectivePrice(item);
                       return (
@@ -540,12 +557,12 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shrink-0"
               aria-label={t.cart}
             >
               <ShoppingBag className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-blue-700 text-white text-[11px] font-semibold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1.5 -start-1.5 min-w-5 h-5 px-1 rounded-full bg-blue-700 text-white text-[11px] font-bold flex items-center justify-center tabular-nums ring-2 ring-white shadow-xs">
                   {formatNumber(cartCount, locale)}
                 </span>
               )}
@@ -555,7 +572,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuthModal(!hasAdmin ? 'bootstrap' : 'login')}
-                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-blue-700 active:scale-[0.98] rounded-xl transition-all whitespace-nowrap shrink-0 shadow-xs"
               >
                 {!hasAdmin ? t.setupLogin : t.loginRegister}
               </button>

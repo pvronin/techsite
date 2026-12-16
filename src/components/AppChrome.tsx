@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
 import { useAuthUserStore, useToastState, useUiCoreStore } from '../context/StoreContext';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
@@ -22,27 +23,39 @@ const CenterTopToast: React.FC = () => {
       return () => cancelAnimationFrame(raf);
     }
     setVisible(false);
-    const t = setTimeout(() => setRendered(null), 280);
+    const t = setTimeout(() => setRendered(null), 260);
     return () => clearTimeout(t);
   }, [toast]);
 
   if (!rendered) return null;
 
+  const Icon =
+    rendered.type === 'error' ? AlertCircle : rendered.type === 'success' ? CheckCircle2 : Info;
+
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`no-print fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold max-w-[90vw] sm:max-w-md text-center transition-all duration-300 ease-out pointer-events-none ${
-        visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-4 scale-95'
+      className={`no-print fixed top-5 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl shadow-[0_14px_34px_-8px_rgba(15,23,42,0.28)] border backdrop-blur-md text-xs sm:text-sm font-semibold max-w-[92vw] sm:max-w-md inline-flex items-center gap-2.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] pointer-events-none ${
+        visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 -translate-y-3 scale-95'
       } ${
         rendered.type === 'error'
-          ? 'bg-red-50 border-red-200 text-red-800'
+          ? 'bg-red-50/95 border-red-200/90 text-red-900'
           : rendered.type === 'success'
-            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-            : 'bg-slate-900 border-slate-800 text-white'
+            ? 'bg-emerald-50/95 border-emerald-200/90 text-emerald-950'
+            : 'bg-slate-900/95 border-slate-700/80 text-white'
       }`}
     >
-      {rendered.text}
+      <Icon
+        className={`w-4 h-4 shrink-0 ${
+          rendered.type === 'error'
+            ? 'text-red-600'
+            : rendered.type === 'success'
+              ? 'text-emerald-600'
+              : 'text-blue-400'
+        }`}
+      />
+      <span className="leading-snug">{rendered.text}</span>
     </div>
   );
 };

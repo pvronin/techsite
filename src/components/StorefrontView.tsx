@@ -14,7 +14,7 @@ import {
 import { useTaxonomyStore, useUiActions, useUiCoreStore } from '../context/StoreContext';
 import { STOREFRONT_PAGE_SIZE, buildPaginationPages } from '../shared/catalog';
 import { api } from '../services/api';
-import { formatNumber, getCategoryLabel } from '../shared/i18n';
+import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import {
   DEFAULT_STOREFRONT_FILTERS,
@@ -339,6 +339,83 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
     [activeCatSlug, categoryFacets]
   );
 
+  const activeFilterChips = useMemo(() => {
+    const chips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+    if (filters.search.trim()) {
+      chips.push({
+        key: 'search',
+        label: `${isEn ? 'Search' : 'جستجو'}: ${filters.search.trim()}`,
+        onRemove: () => updateFilters((prev) => ({ ...prev, search: '' })),
+      });
+    }
+    if (filters.inStockOnly) {
+      chips.push({
+        key: 'inStock',
+        label: t.inStockFilter,
+        onRemove: () => updateFilters((prev) => ({ ...prev, inStockOnly: false })),
+      });
+    }
+    if (filters.discountedOnly) {
+      chips.push({
+        key: 'discounted',
+        label: t.discountFilter,
+        onRemove: () => updateFilters((prev) => ({ ...prev, discountedOnly: false })),
+      });
+    }
+    if (filters.minRating > 0) {
+      chips.push({
+        key: 'minRating',
+        label: isEn
+          ? `${filters.minRating}+ Stars`
+          : `امتیاز ${formatNumber(filters.minRating, locale)}+`,
+        onRemove: () => updateFilters((prev) => ({ ...prev, minRating: 0 })),
+      });
+    }
+    for (const brand of filters.brands) {
+      chips.push({
+        key: `brand-${brand}`,
+        label: `${isEn ? 'Brand' : 'برند'}: ${brand}`,
+        onRemove: () => toggleBrand(brand),
+      });
+    }
+    for (const os of filters.oses) {
+      chips.push({
+        key: `os-${os}`,
+        label: `${isEn ? 'OS' : 'سیستم‌عامل'}: ${os}`,
+        onRemove: () => toggleOs(os),
+      });
+    }
+    for (const ram of filters.rams) {
+      chips.push({
+        key: `ram-${ram}`,
+        label: `RAM: ${ram}`,
+        onRemove: () => toggleRam(ram),
+      });
+    }
+    for (const st of filters.storages) {
+      chips.push({
+        key: `st-${st}`,
+        label: `${isEn ? 'Storage' : 'حافظه'}: ${st}`,
+        onRemove: () => toggleStorage(st),
+      });
+    }
+    if (filters.minPrice !== null) {
+      chips.push({
+        key: 'minPrice',
+        label: `${isEn ? 'From' : 'از'} ${formatPrice(filters.minPrice, locale)}`,
+        onRemove: () => updateFilters((prev) => ({ ...prev, minPrice: null })),
+      });
+    }
+    if (filters.maxPrice !== null) {
+      chips.push({
+        key: 'maxPrice',
+        label: `${isEn ? 'Up to' : 'تا'} ${formatPrice(filters.maxPrice, locale)}`,
+        onRemove: () => updateFilters((prev) => ({ ...prev, maxPrice: null })),
+      });
+    }
+    return chips;
+  }, [filters, isEn, locale, t.discountFilter, t.inStockFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const categoryOptions =
     categories.length > 0
       ? categories
@@ -493,23 +570,30 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   </button>
                 )}
               </div>
-              <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                {categoryFacets.osOptions.map((os) => (
-                  <label
-                    key={os}
-                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={filters.oses.includes(os)}
-                      onChange={() => toggleOs(os)}
-                      className="w-3.5 h-3.5 rounded accent-blue-700"
-                    />
-                    <span dir="ltr" className="font-mono">
-                      {os}
-                    </span>
-                  </label>
-                ))}
+              <div className="space-y-1.5 max-h-40 overflow-y-auto thin-scrollbar">
+                {categoryFacets.osOptions.map((os) => {
+                  const checked = filters.oses.includes(os);
+                  return (
+                    <label
+                      key={os}
+                      className={`flex items-center gap-2 text-xs cursor-pointer py-1.5 px-2.5 rounded-lg border transition-colors ${
+                        checked
+                          ? 'bg-blue-50/80 border-blue-300 text-blue-950 font-semibold'
+                          : 'border-slate-100 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleOs(os)}
+                        className="w-3.5 h-3.5 rounded accent-blue-700"
+                      />
+                      <span dir="ltr" className="font-mono">
+                        {os}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -531,22 +615,29 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 )}
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {categoryFacets.ramOptions.map((ram) => (
-                  <label
-                    key={ram}
-                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={filters.rams.includes(ram)}
-                      onChange={() => toggleRam(ram)}
-                      className="w-3.5 h-3.5 rounded accent-blue-700"
-                    />
-                    <span dir="ltr" className="font-mono">
-                      {ram}
-                    </span>
-                  </label>
-                ))}
+                {categoryFacets.ramOptions.map((ram) => {
+                  const checked = filters.rams.includes(ram);
+                  return (
+                    <label
+                      key={ram}
+                      className={`flex items-center gap-2 text-xs cursor-pointer py-1.5 px-2 rounded-lg border transition-colors ${
+                        checked
+                          ? 'bg-blue-50/80 border-blue-300 text-blue-950 font-semibold'
+                          : 'border-slate-100 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleRam(ram)}
+                        className="w-3.5 h-3.5 rounded accent-blue-700"
+                      />
+                      <span dir="ltr" className="font-mono">
+                        {ram}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -567,23 +658,30 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   </button>
                 )}
               </div>
-              <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                {categoryFacets.storageOptions.map((st) => (
-                  <label
-                    key={st}
-                    className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer py-1 px-2 rounded-md border border-slate-100 hover:bg-slate-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={filters.storages.includes(st)}
-                      onChange={() => toggleStorage(st)}
-                      className="w-3.5 h-3.5 rounded accent-blue-700"
-                    />
-                    <span dir="ltr" className="font-mono">
-                      {st}
-                    </span>
-                  </label>
-                ))}
+              <div className="space-y-1.5 max-h-40 overflow-y-auto thin-scrollbar">
+                {categoryFacets.storageOptions.map((st) => {
+                  const checked = filters.storages.includes(st);
+                  return (
+                    <label
+                      key={st}
+                      className={`flex items-center gap-2 text-xs cursor-pointer py-1.5 px-2.5 rounded-lg border transition-colors ${
+                        checked
+                          ? 'bg-blue-50/80 border-blue-300 text-blue-950 font-semibold'
+                          : 'border-slate-100 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleStorage(st)}
+                        className="w-3.5 h-3.5 rounded accent-blue-700"
+                      />
+                      <span dir="ltr" className="font-mono">
+                        {st}
+                      </span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -722,62 +820,96 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {/* Catalog Section with Sidebar Filters */}
       <section ref={catalogSectionRef} id="catalog-section" className="space-y-6 scroll-mt-24">
         {/* Top Search & Sort Toolbar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
-          <div className="relative flex-1 max-w-xl">
-            <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <label htmlFor="catalog-search" className="sr-only">
-              {isEn ? 'Search products' : 'جستجوی محصولات'}
-            </label>
-            <input
-              id="catalog-search"
-              type="search"
-              value={filters.search}
-              onChange={(e) => updateFilters((prev) => ({ ...prev, search: e.target.value }))}
-              placeholder={t.searchPlaceholder}
-              className="w-full ps-10 pe-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-2 focus:outline-blue-600"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>{isEn ? 'Filters' : 'فیلترهای تخصصی'}</span>
-            </button>
-
-            <div className="flex items-center gap-2">
-              <ArrowUpDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
-              <label htmlFor="sort-select" className="sr-only">
-                {isEn ? 'Sort by' : 'مرتب‌سازی'}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-[var(--avatech-shadow-card)] space-y-3">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="relative flex-1 max-w-xl">
+              <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <label htmlFor="catalog-search" className="sr-only">
+                {isEn ? 'Search products' : 'جستجوی محصولات'}
               </label>
-              <select
-                id="sort-select"
-                value={filters.sort}
-                onChange={(e) =>
-                  updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))
-                }
-                className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              <input
+                id="catalog-search"
+                type="search"
+                value={filters.search}
+                onChange={(e) => updateFilters((prev) => ({ ...prev, search: e.target.value }))}
+                placeholder={t.searchPlaceholder}
+                className="w-full ps-10 pe-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-blue-500 focus:outline-2 focus:outline-blue-600/20 transition-all"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-sm font-medium text-slate-700 transition-all"
               >
-                <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
-                <option value="newest">{isEn ? 'Newest Arrivals' : 'جدیدترین‌ها'}</option>
-                <option value="price_asc">{isEn ? 'Price: Low to High' : 'ارزان‌ترین'}</option>
-                <option value="price_desc">{isEn ? 'Price: High to Low' : 'گران‌ترین'}</option>
-                <option value="rating_desc">
-                  {isEn ? 'Highest Rated' : 'بیشترین امتیاز کاربران'}
-                </option>
-              </select>
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>{isEn ? 'Filters' : 'فیلترهای تخصصی'}</span>
+                {activeFilterChips.length > 0 && (
+                  <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-700 text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
+                    {formatNumber(activeFilterChips.length, locale)}
+                  </span>
+                )}
+              </button>
+
+              <div className="flex items-center gap-2">
+                <ArrowUpDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
+                <label htmlFor="sort-select" className="sr-only">
+                  {isEn ? 'Sort by' : 'مرتب‌سازی'}
+                </label>
+                <select
+                  id="sort-select"
+                  value={filters.sort}
+                  onChange={(e) =>
+                    updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))
+                  }
+                  className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-800 hover:border-slate-300 transition-colors"
+                >
+                  <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
+                  <option value="newest">{isEn ? 'Newest Arrivals' : 'جدیدترین‌ها'}</option>
+                  <option value="price_asc">{isEn ? 'Price: Low to High' : 'ارزان‌ترین'}</option>
+                  <option value="price_desc">{isEn ? 'Price: High to Low' : 'گران‌ترین'}</option>
+                  <option value="rating_desc">
+                    {isEn ? 'Highest Rated' : 'بیشترین امتیاز کاربران'}
+                  </option>
+                </select>
+              </div>
             </div>
           </div>
+
+          {activeFilterChips.length > 0 && (
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-500">
+                {isEn ? 'Active Filters:' : 'فیلترهای فعال:'}
+              </span>
+              {activeFilterChips.map((chip) => (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.onRemove}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200/80 text-blue-900 text-xs font-medium hover:bg-blue-100 active:scale-[0.98] transition-all"
+                  aria-label={`${isEn ? 'Remove filter' : 'حذف فیلتر'}: ${chip.label}`}
+                >
+                  <span>{chip.label}</span>
+                  <X className="w-3 h-3 text-blue-700 shrink-0" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="text-xs font-semibold text-slate-500 hover:text-red-600 px-2 py-1 transition-colors"
+              >
+                {isEn ? 'Clear all' : 'پاک کردن همه'}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Desktop Filter Sidebar */}
           <aside
             aria-label={isEn ? 'Hardware Filters' : 'فیلترهای تخصصی سخت‌افزار'}
-            className="hidden lg:block lg:col-span-3 bg-white border border-slate-200 rounded-xl p-5 sticky top-24"
+            className="hidden lg:block lg:col-span-3 bg-white border border-slate-200/90 rounded-2xl p-5 sticky top-24 shadow-[var(--avatech-shadow-card)]"
           >
             {renderFilterContent()}
           </aside>
@@ -789,16 +921,22 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
-                    className="bg-white border border-slate-200 rounded-xl h-96 animate-pulse p-5 space-y-4"
+                    className="bg-white border border-slate-200 rounded-2xl h-96 p-5 flex flex-col justify-between"
                   >
-                    <div className="h-44 bg-slate-100 rounded-lg" />
-                    <div className="h-4 bg-slate-100 rounded w-3/4" />
-                    <div className="h-4 bg-slate-100 rounded w-1/2" />
+                    <div className="space-y-4">
+                      <div className="h-44 avatech-shimmer rounded-xl" />
+                      <div className="h-4 avatech-shimmer rounded w-3/4" />
+                      <div className="h-3.5 avatech-shimmer rounded w-1/2" />
+                    </div>
+                    <div className="space-y-3 pt-3 border-t border-slate-100">
+                      <div className="h-5 avatech-shimmer rounded w-2/5" />
+                      <div className="h-10 avatech-shimmer rounded-xl w-full" />
+                    </div>
                   </div>
                 ))}
               </div>
             ) : pagedProducts.total === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
+              <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center space-y-4 shadow-[var(--avatech-shadow-card)]">
                 <p className="text-base font-bold text-slate-900">
                   {isEn ? 'No products match your filters' : 'محصولی با این فیلترها پیدا نشد'}
                 </p>
@@ -810,7 +948,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="px-5 py-2.5 rounded-lg bg-slate-900 text-white text-sm font-medium hover:bg-blue-700"
+                  className="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-blue-700 active:scale-[0.98] transition-all"
                 >
                   {isEn ? 'Clear Filters' : 'پاک کردن فیلترها'}
                 </button>
@@ -913,10 +1051,10 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {mobileFiltersOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-900/50"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto p-5 z-10 space-y-4">
+          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto thin-scrollbar p-5 z-10 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h2 className="text-base font-bold text-slate-900">
                 {isEn ? 'Hardware Filters' : 'فیلترهای تخصصی'}
@@ -924,7 +1062,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="p-1.5 text-slate-500 hover:text-slate-900"
+                className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg"
                 aria-label={isEn ? 'Close filters' : 'بستن فیلترها'}
               >
                 <X className="w-5 h-5" />

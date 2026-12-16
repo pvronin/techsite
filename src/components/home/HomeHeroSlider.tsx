@@ -126,21 +126,22 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                     isActive ? 'scale-100' : 'scale-105'
                   }`}
                 />
-                {/* Measured Contrast Scrim for WCAG AA Legibility over Photography */}
+                {/* Measured Contrast Scrim for WCAG AA Legibility over Photography (stronger on mobile) */}
+                <div className="absolute inset-0 bg-slate-950/55 sm:bg-slate-950/15" />
                 <div
                   className={`absolute inset-0 ${
                     isEn
-                      ? 'bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-slate-950/25'
-                      : 'bg-gradient-to-l from-slate-950/95 via-slate-950/75 to-slate-950/25'
+                      ? 'bg-gradient-to-r from-slate-950/95 via-slate-950/78 to-slate-950/20'
+                      : 'bg-gradient-to-l from-slate-950/95 via-slate-950/78 to-slate-950/20'
                   }`}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/25" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30" />
               </div>
             );
           })}
 
           {/* Centered Inner Grid Aligned With Storefront Width */}
-          <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-12">
+          <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-11">
             <div className="grid relative flex-1 items-center">
               {slides.map((slide, idx) => {
                 const isActive = idx === safeSlideIdx;
@@ -150,17 +151,17 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                     aria-hidden={!isActive}
                     className={`col-start-1 row-start-1 max-w-2xl space-y-4 ${
                       isActive
-                        ? 'opacity-100 visible translate-x-0 z-10 pointer-events-auto transition-[opacity,transform] duration-500 ease-out'
+                        ? 'opacity-100 visible translate-x-0 z-10 pointer-events-auto transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]'
                         : idx < safeSlideIdx
                           ? 'opacity-0 invisible -translate-x-4 z-0 pointer-events-none transition-none'
                           : 'opacity-0 invisible translate-x-4 z-0 pointer-events-none transition-none'
                     }`}
                   >
-                    <p className="text-xs sm:text-sm font-semibold text-blue-300 tracking-wide">
+                    <p className="text-xs sm:text-sm font-bold text-blue-300 tracking-wide">
                       {slide.kicker}
                     </p>
 
-                    <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.22] [text-wrap:balance] line-clamp-2">
+                    <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.22] [text-wrap:balance] line-clamp-2 drop-shadow-xs">
                       {slide.title}
                     </h1>
 
@@ -170,12 +171,12 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
 
                     {slide.flashEndsAt && (
                       <div className="pt-1 flex flex-wrap items-center gap-3">
-                        <CountdownTimer endsAt={slide.flashEndsAt} locale={locale} />
+                        <CountdownTimer endsAt={slide.flashEndsAt} locale={locale} variant="dark" />
                       </div>
                     )}
 
                     {slide.highlightNote && (
-                      <p className="text-xs text-slate-300 font-medium">{slide.highlightNote}</p>
+                      <p className="text-xs text-slate-300/95 font-medium">{slide.highlightNote}</p>
                     )}
 
                     <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -186,7 +187,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.target);
                         }}
-                        className="px-6 py-3 rounded-xl bg-white text-slate-950 text-sm font-bold hover:bg-blue-50 transition-colors whitespace-nowrap inline-flex items-center gap-2 min-h-[44px]"
+                        className="px-6 py-3 rounded-xl bg-white text-slate-950 text-sm font-bold hover:bg-blue-50 hover:-translate-y-0.5 active:scale-[0.98] transition-all whitespace-nowrap inline-flex items-center gap-2 min-h-[44px] shadow-[0_10px_25px_-8px_rgba(255,255,255,0.35)]"
                       >
                         <span>{slide.ctaLabel}</span>
                         <ForwardIcon className="w-4 h-4" />
@@ -198,7 +199,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.secondaryTarget);
                         }}
-                        className="px-5 py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-xs text-white text-sm font-semibold hover:bg-white/20 transition-colors whitespace-nowrap inline-flex items-center min-h-[44px]"
+                        className="px-5 py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md text-white text-sm font-semibold hover:bg-white/20 active:scale-[0.98] transition-all whitespace-nowrap inline-flex items-center min-h-[44px]"
                       >
                         {slide.secondaryLabel}
                       </a>
@@ -209,7 +210,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
             </div>
 
             {/* Bottom Controls Bar inside Full-Width Hero */}
-            <div className="pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
+            <div className="mt-6 px-4 py-2.5 rounded-2xl border border-white/15 bg-slate-950/45 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2">
                 {slides.map((s, idx) => (
                   <button
@@ -232,7 +233,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                   type="button"
                   onClick={goPrevSlide}
                   aria-label={isEn ? 'Previous slide' : 'اسلاید قبلی'}
-                  className="w-10 h-10 rounded-xl border border-white/25 bg-slate-900/55 text-white hover:bg-white hover:text-slate-950 inline-flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
                 >
                   {isEn ? (
                     <ChevronLeft className="w-4 h-4" />
@@ -244,7 +245,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                   type="button"
                   onClick={goNextSlide}
                   aria-label={isEn ? 'Next slide' : 'اسلاید بعدی'}
-                  className="w-10 h-10 rounded-xl border border-white/25 bg-slate-900/55 text-white hover:bg-white hover:text-slate-950 inline-flex items-center justify-center transition-colors"
+                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
                 >
                   {isEn ? (
                     <ChevronRight className="w-4 h-4" />

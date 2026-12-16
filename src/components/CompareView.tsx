@@ -160,11 +160,11 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
             </div>
           )}
 
-          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
-            <div className="overflow-x-auto">
+          <section className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-[var(--avatech-shadow-card)]">
+            <div className="overflow-x-auto thin-scrollbar">
               <table className="w-full text-sm border-collapse min-w-[680px]">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70">
+                  <tr className="border-b border-slate-200 bg-slate-50/75">
                     <th className="w-48 p-5 text-start font-bold text-slate-700 align-top">
                       {locale === 'en' ? 'Specification' : 'مشخصات محصول'}
                     </th>
@@ -183,7 +183,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                                 e.target.value ? Number(e.target.value) : null
                               )
                             }
-                            className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-lg bg-white text-slate-800"
+                            className="w-full px-3 py-2 text-xs font-semibold border border-slate-200 rounded-xl bg-white text-slate-800 hover:border-slate-300 transition-colors"
                           >
                             {activeProducts.map((opt) => (
                               <option key={opt.id} value={opt.id}>
@@ -203,7 +203,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                                       e.preventDefault();
                                       navigate({ view: 'product', slugOrId: prod.slug });
                                     }}
-                                    className="relative block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
+                                    className="group/thumb relative block aspect-[16/10] bg-slate-100 rounded-xl overflow-hidden border border-slate-200"
                                   >
                                     <Image
                                       src={thumb}
@@ -212,7 +212,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                                       sizes="(max-width: 768px) 100vw, 40vw"
                                       priority={idx < 2}
                                       unoptimized={!isOptimizableLocalImage(thumb)}
-                                      className="object-cover"
+                                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/thumb:scale-[1.03]"
                                     />
                                   </a>
                                 );
@@ -228,7 +228,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                                     e.preventDefault();
                                     navigate({ view: 'product', slugOrId: prod.slug });
                                   }}
-                                  className="text-base font-extrabold text-slate-900 hover:text-blue-700 block mt-0.5"
+                                  className="text-base font-extrabold text-slate-900 hover:text-blue-700 block mt-0.5 transition-colors"
                                 >
                                   {prod.title}
                                 </a>
@@ -242,7 +242,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                 </thead>
 
                 <tbody className="divide-y divide-slate-100">
-                  <tr>
+                  <tr className="hover:bg-slate-50/40 transition-colors">
                     <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
                       {t.salePrice}
                     </td>
@@ -275,7 +275,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                     })}
                   </tr>
 
-                  <tr>
+                  <tr className="hover:bg-slate-50/40 transition-colors">
                     <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
                       {locale === 'en' ? 'User Rating' : 'امتیاز کاربران'}
                     </td>
@@ -304,7 +304,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                     })}
                   </tr>
 
-                  <tr>
+                  <tr className="hover:bg-slate-50/40 transition-colors">
                     <td className="p-4 font-semibold text-slate-600 bg-slate-50/40">
                       {t.availabilityLabel}
                     </td>
@@ -344,7 +344,7 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                   </tr>
 
                   {visibleSpecRows.map((row) => (
-                    <tr key={String(row.key)}>
+                    <tr key={String(row.key)} className="hover:bg-slate-50/40 transition-colors">
                       <td className="p-4 font-medium text-slate-600 bg-slate-50/40">
                         {getLabel(row.fa, row.en, locale)}
                       </td>
@@ -381,10 +381,10 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
                             type="button"
                             disabled={prod.stock <= 0}
                             onClick={() => addToCart(prod, 1)}
-                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 ${
+                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
                               prod.stock <= 0
                                 ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                                : 'bg-slate-900 text-white hover:bg-blue-700'
+                                : 'bg-slate-900 text-white hover:bg-blue-700 shadow-xs'
                             }`}
                           >
                             <ShoppingBag className="w-4 h-4" />

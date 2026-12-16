@@ -211,7 +211,7 @@ export const AuthModal: React.FC = () => {
       />
       <div
         ref={cardRef}
-        className={`relative z-10 bg-white border border-slate-200 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-xl transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-10 bg-white border border-slate-200/90 rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto thin-scrollbar shadow-[0_24px_60px_-15px_rgba(15,23,42,0.3)] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible ? 'opacity-100 scale-100 translate-y-0' : 'opacity-0 scale-95 translate-y-3'
         }`}
       >
@@ -358,7 +358,7 @@ export const AuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-sm font-semibold transition-colors disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold transition-all disabled:opacity-50 shadow-xs"
               >
                 {submitting ? 'در حال بررسی...' : 'ورود به حساب'}
               </button>
@@ -557,7 +557,7 @@ export const AuthModal: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-blue-700 text-white text-sm font-semibold transition-colors disabled:opacity-50"
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-semibold transition-all disabled:opacity-50 shadow-xs"
               >
                 {submitting
                   ? 'در حال ثبت...'

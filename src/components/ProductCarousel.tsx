@@ -224,10 +224,14 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
                 e.preventDefault();
                 onActionClick();
               }}
-              className="text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="group/more text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <span>{actionLabel}</span>
-              <MoreIcon className="w-4 h-4" />
+              <MoreIcon
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isEn ? 'group-hover/more:translate-x-0.5' : 'group-hover/more:-translate-x-0.5'
+                }`}
+              />
             </a>
           )}
 
@@ -236,7 +240,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
               type="button"
               onClick={() => scrollTrack('prev')}
               aria-label={isEn ? 'Previous products' : 'محصولات قبلی'}
-              className="w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 active:scale-95 inline-flex items-center justify-center transition-all shadow-xs"
             >
               {isEn ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
             </button>
@@ -244,7 +248,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
               type="button"
               onClick={() => scrollTrack('next')}
               aria-label={isEn ? 'Next products' : 'محصولات بعدی'}
-              className="w-9 h-9 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 inline-flex items-center justify-center transition-colors"
+              className="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 active:scale-95 inline-flex items-center justify-center transition-all shadow-xs"
             >
               {isEn ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
