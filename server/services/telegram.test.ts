@@ -681,6 +681,12 @@ test('Manual poll rejects webhook mode, respects active leader lease, and webhoo
     );
     assert.equal(disabledRes.status, 403);
 
+    const prevCount = calledMethods.length;
+    updateTelegramAdminConfig(ctx.db, { enabled: false, receiveMode: 'polling' });
+    const manualWhenDisabled = await runManualTelegramPollOnce({ db: ctx.db });
+    assert.equal(manualWhenDisabled.ok, false);
+    assert.equal(calledMethods.length, prevCount);
+
     updateTelegramAdminConfig(ctx.db, { enabled: true, receiveMode: 'polling' });
     const pollingModeWebhookRes = await webhookPost(
       new Request('http://localhost:3000/api/telegram/webhook', {
@@ -697,9 +703,8 @@ test('Manual poll rejects webhook mode, respects active leader lease, and webhoo
     );
     assert.equal(pollingModeWebhookRes.status, 403);
 
-    // Competing worker lease prevents manual polling race
+    // Competing worker lease prevents manual polling race cleanly
     assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'other-instance-id', 60_000), true);
-    const prevCount = calledMethods.length;
     const leaseBlocked = await runManualTelegramPollOnce({ db: ctx.db });
     assert.equal(leaseBlocked.ok, false);
     assert.equal(calledMethods.length, prevCount);

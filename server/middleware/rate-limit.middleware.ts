@@ -29,10 +29,18 @@ type StorageMode = boolean | DatabaseSync;
 
 function runAtomic<T>(db: DatabaseSync, fn: () => T): T {
   const maybeTx = db as DatabaseSync & { isTransaction?: boolean };
-  if (maybeTx.isTransaction) {
-    return fn();
+  if (typeof maybeTx.isTransaction === 'boolean') {
+    return maybeTx.isTransaction ? fn() : withTransaction(db, fn);
   }
-  return withTransaction(db, fn);
+  try {
+    return withTransaction(db, fn);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('cannot start a transaction within a transaction')) {
+      return fn();
+    }
+    throw err;
+  }
 }
 
 export class SlidingWindowRateLimiter {
@@ -481,8 +489,8 @@ export function isTrustedProxyActive(
   const raw = env.TRUST_PROXY?.trim().toLowerCase() || '';
   if (raw === '0' || raw === 'false' || raw === 'no') return false;
   if (raw === '1' || raw === 'true' || raw === 'yes') return true;
-  // Ignore proxy headers when direct socket/local address is known unless TRUST_PROXY=true
-  return !fallbackRemote;
+  // Fail closed by default unless behind managed Cloud Run frontend proxy on non-local host
+  return Boolean(env.K_SERVICE) && !fallbackRemote;
 }
 
 export function getClientIpFromHeaders(

@@ -259,6 +259,13 @@ export async function runManualTelegramPollOnce(options: { db?: DatabaseSync } =
 }> {
   const db = options.db || getServerContext().db;
   const cfg = getEffectiveTelegramConfig(db);
+  if (!cfg.enabled) {
+    return {
+      ok: false,
+      processed: 0,
+      error: 'ربات تلگرام غیرفعال است. برای دریافت دستی ابتدا ربات را فعال و ذخیره کنید.',
+    };
+  }
   if (!cfg.botToken) {
     return { ok: false, processed: 0, error: 'ابتدا توکن ربات را وارد و ذخیره کنید.' };
   }
@@ -272,18 +279,6 @@ export async function runManualTelegramPollOnce(options: { db?: DatabaseSync } =
   }
 
   const state = getState();
-  const wasPolling = state.running;
-  state.generation += 1;
-  state.running = false;
-  if (state.abortController) {
-    state.abortController.abort();
-    state.abortController = null;
-  }
-
-  if (wasPolling) {
-    await new Promise((resolve) => setTimeout(resolve, 120));
-  }
-
   if (!tryAcquireOrRenewPollerLease(db, state.ownerId, POLLER_LEASE_TTL_MS)) {
     return {
       ok: false,
@@ -294,6 +289,27 @@ export async function runManualTelegramPollOnce(options: { db?: DatabaseSync } =
   }
 
   try {
+    const wasPolling = state.running;
+    state.generation += 1;
+    state.running = false;
+    if (state.abortController) {
+      state.abortController.abort();
+      state.abortController = null;
+    }
+
+    if (wasPolling) {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+    }
+
+    if (!tryAcquireOrRenewPollerLease(db, state.ownerId, POLLER_LEASE_TTL_MS)) {
+      return {
+        ok: false,
+        processed: 0,
+        error:
+          'یک نمونه سرور دیگر هم‌اکنون قفل دریافت خودکار تلگرام را در اختیار دارد؛ برای جلوگیری از تداخل، همگام‌سازی دستی متوقف شد.',
+      };
+    }
+
     const result = await pollTelegramUpdatesOnce(db, {
       timeoutSeconds: 0,
       autoDeleteWebhook: true,

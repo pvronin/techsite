@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -313,6 +314,29 @@ test('SQLite-backed rate limiters persist across instances and getClientIpFromHe
       '198.51.100.77'
     );
 
+    // Default (TRUST_PROXY unset, non-Cloud-Run) fails closed even when fallbackRemote is empty
+    const prevTrustProxy = process.env.TRUST_PROXY;
+    const prevKService = process.env.K_SERVICE;
+    delete process.env.TRUST_PROXY;
+    delete process.env.K_SERVICE;
+    try {
+      assert.equal(
+        getClientIpFromHeaders(
+          {
+            get: (name) =>
+              name === 'x-forwarded-for' || name === 'cf-connecting-ip' ? '1.2.3.4' : null,
+          },
+          ''
+        ),
+        'unknown'
+      );
+    } finally {
+      if (prevTrustProxy === undefined) delete process.env.TRUST_PROXY;
+      else process.env.TRUST_PROXY = prevTrustProxy;
+      if (prevKService === undefined) delete process.env.K_SERVICE;
+      else process.env.K_SERVICE = prevKService;
+    }
+
     // Strict untrusted proxy ignores headers even without fallback IP
     assert.equal(
       getClientIpFromHeaders(
@@ -322,6 +346,58 @@ test('SQLite-backed rate limiters persist across instances and getClientIpFromHe
       ),
       'unknown'
     );
+
+    // Real multi-process test: two separate OS processes share SQLite rate limit & backoff state
+    const workerScript = `
+      import { SlidingWindowRateLimiter, ProgressiveAccountLimiter } from './server/middleware/rate-limit.middleware.ts';
+      const action = process.env.RL_ACTION;
+      const ipLimiter = new SlidingWindowRateLimiter(60_000, 2);
+      const acctLimiter = new ProgressiveAccountLimiter(60_000, 1, [5_000]);
+      if (action === 'step1') {
+        const r1 = ipLimiter.record('mp:ip', 10_000);
+        const r2 = ipLimiter.record('mp:ip', 10_500);
+        const a1 = acctLimiter.recordFailure('mp:acct', 10_000);
+        console.log(JSON.stringify({ r1, r2, a1 }));
+      } else {
+        const ipCheck = ipLimiter.check('mp:ip', 11_000);
+        const acctStep = acctLimiter.recordFailure('mp:acct', 11_000);
+        console.log(JSON.stringify({ ipCheck, acctStep }));
+      }
+    `;
+    const proc1Out = execFileSync(
+      process.execPath,
+      ['--import', 'tsx', '--input-type=module', '-e', workerScript],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, RL_ACTION: 'step1' },
+        encoding: 'utf8',
+      }
+    );
+    const proc1Json = JSON.parse(proc1Out.trim()) as {
+      r1: { allowed: boolean };
+      r2: { remaining: number };
+      a1: { allowed: boolean };
+    };
+    assert.equal(proc1Json.r1.allowed, true);
+    assert.equal(proc1Json.r2.remaining, 0);
+    assert.equal(proc1Json.a1.allowed, true);
+
+    const proc2Out = execFileSync(
+      process.execPath,
+      ['--import', 'tsx', '--input-type=module', '-e', workerScript],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, RL_ACTION: 'step2' },
+        encoding: 'utf8',
+      }
+    );
+    const proc2Json = JSON.parse(proc2Out.trim()) as {
+      ipCheck: { allowed: boolean };
+      acctStep: { allowed: boolean; retryAfterSeconds: number };
+    };
+    assert.equal(proc2Json.ipCheck.allowed, false);
+    assert.equal(proc2Json.acctStep.allowed, false);
+    assert.equal(proc2Json.acctStep.retryAfterSeconds, 5);
   } finally {
     if (prevDbPath === undefined) {
       delete process.env.SQLITE_DB_PATH;

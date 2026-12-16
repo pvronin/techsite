@@ -885,28 +885,40 @@ export const AdminTelegramSection: React.FC<Props> = ({ locale, showToast }) => 
               </button>
             )}
 
-            {receiveMode === 'polling' && config?.receiveMode === 'polling' && (
-              <button
-                type="button"
-                onClick={() => void handleRunAction('poll_updates')}
-                disabled={actionBusy !== null}
-                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 hover:bg-slate-100 inline-flex items-center justify-center gap-1.5"
-              >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>
-                  {actionBusy === 'poll_updates'
-                    ? 'در حال همگام‌سازی...'
-                    : 'همگام‌سازی دستی یک‌باره'}
-                </span>
-              </button>
-            )}
+            {enabled &&
+              config?.enabled &&
+              receiveMode === 'polling' &&
+              config?.receiveMode === 'polling' && (
+                <button
+                  type="button"
+                  onClick={() => void handleRunAction('poll_updates')}
+                  disabled={actionBusy !== null}
+                  className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 hover:bg-slate-100 inline-flex items-center justify-center gap-1.5"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>
+                    {actionBusy === 'poll_updates'
+                      ? 'در حال همگام‌سازی...'
+                      : 'همگام‌سازی دستی یک‌باره'}
+                  </span>
+                </button>
+              )}
           </div>
-          {receiveMode === 'polling' && config && config.receiveMode !== 'polling' && (
+          {receiveMode === 'polling' && (!enabled || !config?.enabled) && (
             <p className="text-[11px] text-amber-700">
-              برای فعال‌سازی دریافت دستی و خودکار Polling، ابتدا روی «ذخیره تنظیمات ربات تلگرام»
-              کلیک کنید.
+              ربات غیرفعال است؛ برای دریافت دستی یا خودکار پیام‌ها، ابتدا تیک «فعال‌سازی ربات
+              تلگرام» را بزنید و تنظیمات را ذخیره کنید.
             </p>
           )}
+          {enabled &&
+            config?.enabled &&
+            receiveMode === 'polling' &&
+            config.receiveMode !== 'polling' && (
+              <p className="text-[11px] text-amber-700">
+                برای فعال‌سازی دریافت دستی و خودکار Polling، ابتدا روی «ذخیره تنظیمات ربات تلگرام»
+                کلیک کنید.
+              </p>
+            )}
         </div>
 
         <div className="flex justify-end">

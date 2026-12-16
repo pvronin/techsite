@@ -1078,6 +1078,13 @@ export async function pollTelegramUpdatesOnce(
   error?: string;
 }> {
   const cfg = getEffectiveTelegramConfig(db);
+  if (!cfg.enabled) {
+    return {
+      ok: false,
+      processed: 0,
+      error: 'ربات تلگرام غیرفعال است. برای دریافت پیام‌ها ابتدا ربات را فعال کنید.',
+    };
+  }
   if (!cfg.botToken) {
     return { ok: false, processed: 0, error: 'ابتدا توکن ربات را وارد و ذخیره کنید.' };
   }

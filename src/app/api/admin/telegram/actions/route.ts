@@ -74,6 +74,17 @@ export async function POST(request: Request) {
 
     case 'poll_updates': {
       const cfg = getEffectiveTelegramConfig(db);
+      if (!cfg.enabled) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: 'ربات تلگرام غیرفعال است. برای همگام‌سازی دستی ابتدا ربات را فعال و ذخیره کنید.',
+            config: getTelegramAdminConfigView(db),
+            pollerStatus: getTelegramPollerStatus(),
+          },
+          { status: 400 }
+        );
+      }
       if (cfg.receiveMode !== 'polling') {
         return NextResponse.json(
           {
