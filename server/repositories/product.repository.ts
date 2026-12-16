@@ -95,6 +95,49 @@ const PRODUCT_SORT_COLUMNS: Record<AdminProductSortField, string> = {
   createdAt: 'created_at',
 };
 
+function appendProductSearchClauses(options: {
+  search: string;
+  tableAlias: string;
+  ftsColumns: string[];
+  likeColumns: string[];
+  where: string[];
+  params: SQLInputValue[];
+}): void {
+  const clean = options.search.trim();
+  if (!clean) return;
+
+  const rawTokens = clean
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+
+  const ftsTokens = rawTokens.filter((t) => t.length >= 3);
+  const shortTokens = rawTokens.filter((t) => t.length < 3);
+
+  const aliasPrefix = options.tableAlias ? `${options.tableAlias}.` : '';
+
+  if (ftsTokens.length > 0) {
+    const colScope = `{${options.ftsColumns.join(' ')}}`;
+    const matchExpr = ftsTokens
+      .map((token) => `${colScope} : "${token.replace(/"/g, '""')}"`)
+      .join(' AND ');
+    options.where.push(
+      `${aliasPrefix}id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ?)`
+    );
+    options.params.push(matchExpr);
+  }
+
+  for (const token of shortTokens) {
+    const pattern = `%${token}%`;
+    const ors = options.likeColumns.map((col) => `${aliasPrefix}${col} LIKE ?`).join(' OR ');
+    options.where.push(`(${ors})`);
+    for (let i = 0; i < options.likeColumns.length; i += 1) {
+      options.params.push(pattern);
+    }
+  }
+}
+
 export class SqliteProductRepository {
   constructor(private readonly db: DatabaseSync) {}
 
@@ -159,11 +202,14 @@ export class SqliteProductRepository {
 
     const search = typeof query.search === 'string' ? query.search.trim().slice(0, 100) : '';
     if (search) {
-      const pattern = `%${search}%`;
-      where.push(
-        '(p.title LIKE ? OR p.subtitle LIKE ? OR p.brand LIKE ? OR p.sku LIKE ? OR p.category LIKE ? OR p.description LIKE ? OR p.specs_json LIKE ?)'
-      );
-      params.push(pattern, pattern, pattern, pattern, pattern, pattern, pattern);
+      appendProductSearchClauses({
+        search,
+        tableAlias: 'p',
+        ftsColumns: ['title', 'subtitle', 'brand', 'sku', 'category', 'description', 'specs_json'],
+        likeColumns: ['title', 'subtitle', 'brand', 'sku', 'category', 'description', 'specs_json'],
+        where,
+        params,
+      });
     }
 
     const category = typeof query.category === 'string' ? query.category.trim() : '';
@@ -315,17 +361,25 @@ export class SqliteProductRepository {
     const clean = (queryText || '').trim();
     if (clean.length < 2) return [];
     const safeLimit = Math.min(10, Math.max(1, Math.round(limit) || 7));
-    const pattern = `%${clean}%`;
+    const where: string[] = ['is_active = 1'];
+    const params: SQLInputValue[] = [];
+    appendProductSearchClauses({
+      search: clean,
+      tableAlias: '',
+      ftsColumns: ['title', 'subtitle', 'brand', 'sku', 'category', 'specs_json'],
+      likeColumns: ['title', 'subtitle', 'brand', 'sku', 'category', 'specs_json'],
+      where,
+      params,
+    });
     const rows = this.db
       .prepare(
         `SELECT id, slug, title, brand, category, price, discount_price, stock, image_url, images_json
          FROM products
-         WHERE is_active = 1
-           AND (title LIKE ? OR subtitle LIKE ? OR brand LIKE ? OR sku LIKE ? OR category LIKE ? OR specs_json LIKE ?)
+         WHERE ${where.join(' AND ')}
          ORDER BY is_featured DESC, CASE WHEN stock > 0 THEN 0 ELSE 1 END ASC, rating_avg DESC, id DESC
          LIMIT ?`
       )
-      .all(pattern, pattern, pattern, pattern, pattern, pattern, safeLimit) as unknown as Array<{
+      .all(...params, safeLimit) as unknown as Array<{
       id: number;
       slug: string;
       title: string;
@@ -392,11 +446,14 @@ export class SqliteProductRepository {
 
     const search = typeof query.search === 'string' ? query.search.trim() : '';
     if (search) {
-      const pattern = `%${search}%`;
-      whereClauses.push(
-        '(title LIKE ? OR sku LIKE ? OR brand LIKE ? OR category LIKE ? OR warehouse_location LIKE ?)'
-      );
-      params.push(pattern, pattern, pattern, pattern, pattern);
+      appendProductSearchClauses({
+        search,
+        tableAlias: '',
+        ftsColumns: ['title', 'sku', 'brand', 'category', 'warehouse_location'],
+        likeColumns: ['title', 'sku', 'brand', 'category', 'warehouse_location'],
+        where: whereClauses,
+        params,
+      });
     }
 
     if (query.stockFilter === 'in_stock') {

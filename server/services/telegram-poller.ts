@@ -1,10 +1,15 @@
+import crypto from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
 import { getServerContext } from '../db/bootstrap';
 import type { TelegramPollerStatus } from '../../src/shared/types';
 import { pollTelegramUpdatesOnce } from './telegram-bot-service';
 import { runNightlyTelegramReport } from './telegram-notifications';
 import { getEffectiveTelegramConfig } from './telegram-transport';
 
+const POLLER_LEASE_TTL_MS = 45_000;
+
 interface PollerRuntimeState {
+  ownerId: string;
   running: boolean;
   generation: number;
   abortController: AbortController | null;
@@ -22,6 +27,7 @@ const globalForPoller = globalThis as typeof globalThis & {
 function getState(): PollerRuntimeState {
   if (!globalForPoller.__avatechTelegramPollerState) {
     globalForPoller.__avatechTelegramPollerState = {
+      ownerId: crypto.randomUUID(),
       running: false,
       generation: 0,
       abortController: null,
@@ -35,10 +41,41 @@ function getState(): PollerRuntimeState {
   return globalForPoller.__avatechTelegramPollerState;
 }
 
+export function tryAcquireOrRenewPollerLease(
+  db: DatabaseSync,
+  ownerId: string,
+  ttlMs = POLLER_LEASE_TTL_MS,
+  nowMs = Date.now()
+): boolean {
+  const leaseUntilMs = nowMs + ttlMs;
+  const nowIso = new Date(nowMs).toISOString();
+  const res = db
+    .prepare(
+      `INSERT INTO telegram_poller_lease (id, owner_id, lease_until_ms, updated_at)
+       VALUES (1, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         owner_id = excluded.owner_id,
+         lease_until_ms = excluded.lease_until_ms,
+         updated_at = excluded.updated_at
+       WHERE telegram_poller_lease.owner_id = excluded.owner_id
+          OR telegram_poller_lease.lease_until_ms <= ?`
+    )
+    .run(ownerId, leaseUntilMs, nowIso, nowMs);
+  return Number(res.changes || 0) > 0;
+}
+
+export function releasePollerLease(db: DatabaseSync, ownerId: string): boolean {
+  const res = db
+    .prepare('DELETE FROM telegram_poller_lease WHERE id = 1 AND owner_id = ?')
+    .run(ownerId);
+  return Number(res.changes || 0) > 0;
+}
+
 function isPollingDisabledByEnv(): boolean {
   return (
     process.env.NODE_ENV === 'test' ||
     process.env.DISABLE_TELEGRAM_POLLER === '1' ||
+    process.env.TELEGRAM_POLLER_MODE === 'external' ||
     process.env.NEXT_PHASE === 'phase-production-build'
   );
 }
@@ -72,6 +109,12 @@ async function runPollLoop(generation: number, controller: AbortController): Pro
           state.running = false;
         }
         break;
+      }
+
+      if (!tryAcquireOrRenewPollerLease(db, state.ownerId, POLLER_LEASE_TTL_MS)) {
+        // Another Node instance holds the active DB leader lease; wait cleanly without calling getUpdates.
+        await sleepAbortable(5000, controller.signal);
+        continue;
       }
 
       const result = await pollTelegramUpdatesOnce(db, {
@@ -122,6 +165,7 @@ function ensureSchedulerTimer(): void {
         const { db } = getServerContext();
         const cfg = getEffectiveTelegramConfig(db);
         if (!cfg.enabled || !cfg.botToken) return;
+        if (!tryAcquireOrRenewPollerLease(db, state.ownerId, POLLER_LEASE_TTL_MS)) return;
         await runNightlyTelegramReport(db, { force: false });
       } catch (err) {
         console.error('[telegram-scheduler] Nightly report check failed:', err);
@@ -144,6 +188,12 @@ export function stopTelegramBackgroundWorker(): void {
   if (state.cronTimer) {
     clearInterval(state.cronTimer);
     state.cronTimer = null;
+  }
+  try {
+    const { db } = getServerContext();
+    releasePollerLease(db, state.ownerId);
+  } catch {
+    // Ignore DB errors during shutdown/test teardown
   }
 }
 

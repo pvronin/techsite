@@ -54,10 +54,26 @@ export function initializeTelegramSchema(db: DatabaseSync): void {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS telegram_processed_updates (
+      update_id INTEGER PRIMARY KEY,
+      source TEXT NOT NULL CHECK (source IN ('webhook', 'polling')),
+      status TEXT NOT NULL CHECK (status IN ('processing', 'completed')),
+      created_at TEXT NOT NULL,
+      processed_at TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS telegram_poller_lease (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      owner_id TEXT NOT NULL,
+      lease_until_ms INTEGER NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_telegram_subscribers_chat ON telegram_subscribers(chat_id, is_active);
     CREATE INDEX IF NOT EXISTS idx_telegram_subscribers_user ON telegram_subscribers(user_id, is_active);
     CREATE INDEX IF NOT EXISTS idx_telegram_link_tokens_exp ON telegram_link_tokens(expires_at);
     CREATE INDEX IF NOT EXISTS idx_telegram_delivery_logs_created ON telegram_delivery_logs(created_at DESC, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_telegram_processed_updates_created ON telegram_processed_updates(created_at);
   `);
 
   const configCols = db.prepare('PRAGMA table_info(telegram_config)').all() as Array<{

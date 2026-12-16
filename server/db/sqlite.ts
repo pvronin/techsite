@@ -439,7 +439,54 @@ export function initializeSchema(db: DatabaseSync): void {
     )
     WHERE category = 'mobile'
       AND (json_extract(specs_json, '$.os') IS NULL OR TRIM(json_extract(specs_json, '$.os')) = '');
+
+    CREATE INDEX IF NOT EXISTS idx_products_spec_ram
+      ON products(is_active, category, json_extract(specs_json, '$.ram'));
+    CREATE INDEX IF NOT EXISTS idx_products_spec_storage
+      ON products(is_active, category, json_extract(specs_json, '$.storage'));
+    CREATE INDEX IF NOT EXISTS idx_products_spec_os
+      ON products(is_active, category, json_extract(specs_json, '$.os'));
+
+    CREATE VIRTUAL TABLE IF NOT EXISTS products_fts USING fts5(
+      title,
+      subtitle,
+      brand,
+      sku,
+      category,
+      description,
+      specs_json,
+      warehouse_location,
+      content='products',
+      content_rowid='id',
+      tokenize='trigram'
+    );
+
+    CREATE TRIGGER IF NOT EXISTS trg_products_fts_insert AFTER INSERT ON products BEGIN
+      INSERT INTO products_fts(rowid, title, subtitle, brand, sku, category, description, specs_json, warehouse_location)
+      VALUES (new.id, new.title, new.subtitle, new.brand, new.sku, new.category, new.description, new.specs_json, new.warehouse_location);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS trg_products_fts_delete AFTER DELETE ON products BEGIN
+      INSERT INTO products_fts(products_fts, rowid, title, subtitle, brand, sku, category, description, specs_json, warehouse_location)
+      VALUES ('delete', old.id, old.title, old.subtitle, old.brand, old.sku, old.category, old.description, old.specs_json, old.warehouse_location);
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS trg_products_fts_update AFTER UPDATE ON products BEGIN
+      INSERT INTO products_fts(products_fts, rowid, title, subtitle, brand, sku, category, description, specs_json, warehouse_location)
+      VALUES ('delete', old.id, old.title, old.subtitle, old.brand, old.sku, old.category, old.description, old.specs_json, old.warehouse_location);
+      INSERT INTO products_fts(rowid, title, subtitle, brand, sku, category, description, specs_json, warehouse_location)
+      VALUES (new.id, new.title, new.subtitle, new.brand, new.sku, new.category, new.description, new.specs_json, new.warehouse_location);
+    END;
   `);
+
+  const ftsCounts = db
+    .prepare(
+      'SELECT (SELECT COUNT(*) FROM products) AS pCnt, (SELECT COUNT(*) FROM products_fts_docsize) AS ftsCnt'
+    )
+    .get() as { pCnt: number; ftsCnt: number };
+  if (ftsCounts.pCnt > 0 && ftsCounts.ftsCnt !== ftsCounts.pCnt) {
+    db.exec("INSERT INTO products_fts(products_fts) VALUES('rebuild');");
+  }
 
   initializeTelegramSchema(db);
 }

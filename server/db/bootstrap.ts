@@ -81,16 +81,22 @@ export function getServerContext(): ServerRepositories {
     !globalForSeed.__avatechTelegramSynced &&
     process.env.NODE_ENV !== 'test' &&
     process.env.DISABLE_TELEGRAM_POLLER !== '1' &&
+    process.env.TELEGRAM_POLLER_MODE !== 'external' &&
     process.env.NEXT_PHASE !== 'phase-production-build'
   ) {
     globalForSeed.__avatechTelegramSynced = true;
-    queueMicrotask(() => {
-      void import('../services/telegram-poller')
-        .then(({ syncTelegramBackgroundWorker }) => {
-          syncTelegramBackgroundWorker();
-        })
-        .catch(() => {});
-    });
+    const tgRow = db
+      .prepare('SELECT enabled, receive_mode FROM telegram_config WHERE id = 1')
+      .get() as { enabled?: number; receive_mode?: string } | undefined;
+    if (tgRow?.enabled === 1 && tgRow.receive_mode !== 'webhook') {
+      queueMicrotask(() => {
+        void import('../services/telegram-poller')
+          .then(({ syncTelegramBackgroundWorker }) => {
+            syncTelegramBackgroundWorker();
+          })
+          .catch(() => {});
+      });
+    }
   }
 
   return globalForSeed.__avatechRepos;

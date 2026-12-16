@@ -895,6 +895,60 @@ export async function handleTelegramUpdate(
   await sendMainMenu(db, sub);
 }
 
+const UPDATE_PROCESSING_STALE_MS = 2 * 60 * 1000;
+const UPDATE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+export async function processTelegramUpdateIdempotent(
+  db: DatabaseSync,
+  update: TelegramUpdate,
+  source: 'webhook' | 'polling'
+): Promise<{ processed: boolean; duplicate: boolean }> {
+  const updateId = Number(update?.update_id);
+  if (!Number.isSafeInteger(updateId) || updateId <= 0) {
+    throw new Error('شناسه پیام تلگرام (update_id) نامعتبر است.');
+  }
+
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+  const staleCutoffIso = new Date(nowMs - UPDATE_PROCESSING_STALE_MS).toISOString();
+  const retentionCutoffIso = new Date(nowMs - UPDATE_RETENTION_MS).toISOString();
+
+  // Release crashed/stale in-flight claims and prune old completed records.
+  db.prepare(
+    `DELETE FROM telegram_processed_updates
+     WHERE (status = 'processing' AND created_at < ?)
+        OR (status = 'completed' AND created_at < ?)`
+  ).run(staleCutoffIso, retentionCutoffIso);
+
+  const claim = db
+    .prepare(
+      `INSERT OR IGNORE INTO telegram_processed_updates (
+        update_id, source, status, created_at
+      ) VALUES (?, ?, 'processing', ?)`
+    )
+    .run(updateId, source, nowIso);
+
+  if (Number(claim.changes || 0) === 0) {
+    return { processed: false, duplicate: true };
+  }
+
+  try {
+    await handleTelegramUpdate(db, update);
+    db.prepare(
+      `UPDATE telegram_processed_updates
+       SET status = 'completed', processed_at = ?
+       WHERE update_id = ?`
+    ).run(new Date().toISOString(), updateId);
+    return { processed: true, duplicate: false };
+  } catch (err) {
+    db.prepare(
+      `DELETE FROM telegram_processed_updates
+       WHERE update_id = ? AND status = 'processing'`
+    ).run(updateId);
+    throw err;
+  }
+}
+
 export async function testTelegramBotConnection(
   db: DatabaseSync,
   options: { chatId?: string } = {}
@@ -1071,12 +1125,14 @@ export async function pollTelegramUpdatesOnce(
 
   for (const upd of updates) {
     try {
-      await handleTelegramUpdate(db, upd);
+      const outcome = await processTelegramUpdateIdempotent(db, upd, 'polling');
+      if (outcome.processed) {
+        processed += 1;
+      }
     } catch (err) {
       console.error('[telegram-poller] Failed handling update:', upd.update_id, err);
     }
-    processed += 1;
-    if (upd.update_id + 1 > maxId) {
+    if (typeof upd.update_id === 'number' && upd.update_id + 1 > maxId) {
       maxId = upd.update_id + 1;
     }
   }

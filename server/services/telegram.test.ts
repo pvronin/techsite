@@ -26,6 +26,8 @@ import {
   handleTelegramUpdate,
   pollTelegramUpdatesOnce,
 } from './telegram-bot-service';
+import { releasePollerLease, tryAcquireOrRenewPollerLease } from './telegram-poller';
+import { POST as webhookPost } from '../../src/app/api/telegram/webhook/route';
 import { runNightlyTelegramReport } from './telegram-notifications';
 import { updateAdminProduct } from './admin-service';
 
@@ -417,6 +419,111 @@ test('Telegram receiveMode defaults to polling, recovers from 409 webhook confli
     assert.equal(getTelegramAdminConfigView(ctx.db).receiveMode, 'webhook');
   } finally {
     globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('Telegram webhook validates update_id, returns HTTP 500 on failure so Telegram can retry, and deduplicates repeat updates', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const originalFetch = globalThis.fetch;
+  let sendCount = 0;
+
+  globalThis.fetch = (async () => {
+    sendCount += 1;
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 300 + sendCount } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const secret = 'webhook_secret_for_idempotency_test_123';
+    updateTelegramAdminConfig(ctx.db, {
+      enabled: true,
+      receiveMode: 'webhook',
+      botToken: '111222333:AAH_webhook_test_token_abcdef123',
+      webhookSecret: secret,
+    });
+
+    const postWebhook = (body: unknown) =>
+      webhookPost(
+        new Request('http://localhost:3000/api/telegram/webhook', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-telegram-bot-api-secret-token': secret,
+          },
+          body: JSON.stringify(body),
+        })
+      );
+
+    // Invalid update_id returns HTTP 400
+    const badRes = await postWebhook({ update_id: 'not-a-number', message: { text: 'hi' } });
+    assert.equal(badRes.status, 400);
+
+    // Force an unhandled runtime error on first attempt to verify HTTP 500 + claim rollback
+    const brokenUpdate = {
+      update_id: 88001,
+      message: {
+        message_id: 1,
+        text: '/start',
+      },
+    };
+    const validUpdate = {
+      update_id: 88001,
+      message: {
+        message_id: 1,
+        chat: { id: 100000077, type: 'private' },
+        text: '/start',
+      },
+    };
+    const errRes = await postWebhook(brokenUpdate);
+    assert.equal(errRes.status, 500);
+    const claimAfterFail = ctx.db
+      .prepare('SELECT * FROM telegram_processed_updates WHERE update_id = 88001')
+      .get();
+    assert.equal(claimAfterFail, undefined);
+
+    // Retry the same update_id with valid payload -> should succeed with HTTP 200
+    const retryRes = await postWebhook(validUpdate);
+    assert.equal(retryRes.status, 200);
+    const retryJson = (await retryRes.json()) as { ok: boolean; duplicate: boolean };
+    assert.equal(retryJson.ok, true);
+    assert.equal(retryJson.duplicate, false);
+    assert.equal(sendCount, 1);
+
+    // Duplicate delivery of same update_id is ignored safely
+    const dupRes = await postWebhook(validUpdate);
+    assert.equal(dupRes.status, 200);
+    const dupJson = (await dupRes.json()) as { ok: boolean; duplicate: boolean };
+    assert.equal(dupJson.ok, true);
+    assert.equal(dupJson.duplicate, true);
+    assert.equal(sendCount, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('SQLite poller leader lease allows only one active owner until expiration or explicit release', () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  try {
+    const t0 = 1_700_000_000_000;
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-a', 30_000, t0), true);
+    // Competing worker is blocked while lease is live
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-b', 30_000, t0 + 10_000), false);
+    // Current owner can renew
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-a', 30_000, t0 + 15_000), true);
+    // Competing worker still blocked until t0 + 45_000
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-b', 30_000, t0 + 40_000), false);
+    // After expiry, competing worker takes over cleanly
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-b', 30_000, t0 + 46_000), true);
+    // Releasing by wrong owner is a no-op
+    assert.equal(releasePollerLease(ctx.db, 'worker-a'), false);
+    // Releasing by current owner frees the lease immediately
+    assert.equal(releasePollerLease(ctx.db, 'worker-b'), true);
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-a', 30_000, t0 + 47_000), true);
+  } finally {
     cleanup();
   }
 });

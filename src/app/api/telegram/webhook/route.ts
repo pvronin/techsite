@@ -3,7 +3,7 @@ import { getServerContext } from '../../../../../server/db/bootstrap';
 import { parseJsonBodyWithLimit } from '../../../../../server/next/route-helpers';
 import { getEffectiveTelegramConfig } from '../../../../../server/services/telegram-transport';
 import {
-  handleTelegramUpdate,
+  processTelegramUpdateIdempotent,
   type TelegramUpdate,
 } from '../../../../../server/services/telegram-bot-service';
 import { timingSafeTokenEqual } from '../../../../../server/utils/telegram-crypto';
@@ -41,11 +41,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'ساختار پیام نامعتبر است.' }, { status: 400 });
   }
 
-  try {
-    await handleTelegramUpdate(db, payload as TelegramUpdate);
-  } catch (error) {
-    console.error('[telegram-webhook] handleTelegramUpdate failed:', error);
+  const updateId = Number((payload as { update_id?: unknown }).update_id);
+  if (!Number.isSafeInteger(updateId) || updateId <= 0) {
+    return NextResponse.json(
+      { error: 'شناسه پیام تلگرام (update_id) نامعتبر است.' },
+      { status: 400 }
+    );
   }
 
-  return NextResponse.json({ ok: true });
+  try {
+    const result = await processTelegramUpdateIdempotent(db, payload as TelegramUpdate, 'webhook');
+    return NextResponse.json({ ok: true, duplicate: result.duplicate });
+  } catch (error) {
+    console.error('[telegram-webhook] handleTelegramUpdate failed:', error);
+    return NextResponse.json({ ok: false, error: 'خطا در پردازش پیام تلگرام.' }, { status: 500 });
+  }
 }
