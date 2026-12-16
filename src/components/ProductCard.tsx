@@ -3,7 +3,15 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { ArrowLeftRight, Bell, BellRing, Bookmark, Cpu, Flame, ShoppingBag } from 'lucide-react';
-import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import {
+  useAuthActions,
+  useAuthPreferencesStore,
+  useCartActions,
+  useCompareStore,
+  useTaxonomyStore,
+  useUiActions,
+  useUiCoreStore,
+} from '../context/StoreContext';
 import {
   formatCountdownParts,
   getEffectivePrice,
@@ -21,11 +29,14 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = false }) => {
-  const { bookmarkIds, stockAlerts, toggleBookmark, toggleStockAlert } = useAuthStore();
-  const { compareIds, toggleCompare, addToCart } = useCartStore();
+const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = false }) => {
+  const { bookmarkIds, stockAlerts } = useAuthPreferencesStore();
+  const { toggleBookmark, toggleStockAlert } = useAuthActions();
+  const compareIds = useCompareStore();
+  const { toggleCompare, addToCart } = useCartActions();
   const { categories } = useTaxonomyStore();
-  const { navigate, locale, t } = useUiStore();
+  const { locale, t } = useUiCoreStore();
+  const { navigate } = useUiActions();
   const [imgError, setImgError] = useState(false);
 
   const isEn = locale === 'en';
@@ -222,3 +233,5 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, priority = fa
     </article>
   );
 };
+
+export const ProductCard = React.memo(ProductCardInner);

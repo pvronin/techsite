@@ -21,7 +21,18 @@ import {
   Warehouse,
   X,
 } from 'lucide-react';
-import { useAuthStore, useCartStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import {
+  useAuthActions,
+  useAuthInboxStore,
+  useAuthPreferencesStore,
+  useAuthUserStore,
+  useCartActions,
+  useCartItems,
+  useCompareStore,
+  useTaxonomyStore,
+  useUiActions,
+  useUiCoreStore,
+} from '../context/StoreContext';
 import { getEffectivePrice } from '../shared/catalog';
 import {
   SUPPORTED_LOCALES,
@@ -36,11 +47,16 @@ import { BrandLogo } from './BrandLogo';
 import { useNavbarSearch } from '../hooks/useNavbarSearch';
 
 export const Navbar: React.FC = () => {
-  const { user, hasAdmin, bookmarkIds, stockAlerts, unreadSupportCount, markAlertsRead, logout } =
-    useAuthStore();
-  const { compareIds, cart, setCartOpen } = useCartStore();
+  const { user, hasAdmin } = useAuthUserStore();
+  const { bookmarkIds, stockAlerts } = useAuthPreferencesStore();
+  const { unreadSupportCount } = useAuthInboxStore();
+  const { markAlertsRead, logout } = useAuthActions();
+  const compareIds = useCompareStore();
+  const { cart } = useCartItems();
+  const { setCartOpen } = useCartActions();
   const { categories } = useTaxonomyStore();
-  const { settings, locale, t, route, setLocale, navigate, openAuthModal } = useUiStore();
+  const { settings, locale, t, route } = useUiCoreStore();
+  const { setLocale, navigate, openAuthModal } = useUiActions();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPhase, setMenuPhase] = useState<'closed' | 'entering' | 'open' | 'closing'>('closed');

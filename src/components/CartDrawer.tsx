@@ -13,7 +13,15 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useAuthStore, useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
+import {
+  useAuthInboxStore,
+  useAuthUserStore,
+  useCartActions,
+  useCartItems,
+  useCatalogStore,
+  useUiActions,
+  useUiCoreStore,
+} from '../context/StoreContext';
 import { useProductsByIds } from '../hooks/useProductsByIds';
 import { api } from '../services/api';
 import {
@@ -30,11 +38,14 @@ import { InvoiceModal } from './InvoiceModal';
 import { CartDrawerOrderSuccess } from './CartDrawerOrderSuccess';
 
 export const CartDrawer: React.FC = () => {
-  const { user, addresses } = useAuthStore();
+  const { user } = useAuthUserStore();
+  const { addresses } = useAuthInboxStore();
   const { products, refreshProducts } = useCatalogStore();
-  const { cart, cartOpen, setCartOpen, updateCartQuantity, removeFromCart, clearCart } =
-    useCartStore();
-  const { settings, locale, t, openAuthModal, navigate, showToast } = useUiStore();
+  const { cart, cartOpen } = useCartItems();
+  const { setCartOpen, updateCartQuantity, removeFromCart, clearCart, syncCartProducts } =
+    useCartActions();
+  const { settings, locale, t } = useUiCoreStore();
+  const { openAuthModal, navigate, showToast } = useUiActions();
 
   const [step, setStep] = useState<'cart' | 'checkout' | 'success'>('cart');
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
@@ -87,6 +98,12 @@ export const CartDrawer: React.FC = () => {
   const liveCartProducts = useProductsByIds(
     cartOpen && cart.length > 0 ? cart.map((item) => item.product.id) : []
   );
+
+  useEffect(() => {
+    if (liveCartProducts.length > 0) {
+      syncCartProducts(liveCartProducts);
+    }
+  }, [liveCartProducts, syncCartProducts]);
 
   const resolvedCart = cart.map((item) => ({
     ...item,
@@ -384,13 +401,14 @@ export const CartDrawer: React.FC = () => {
                             </span>
                             <button
                               type="button"
+                              disabled={item.quantity >= item.product.stock}
                               onClick={() => updateCartQuantity(item.product.id, item.quantity + 1)}
                               aria-label={
                                 isEn
                                   ? `Increase ${item.product.title}`
                                   : `افزایش تعداد ${item.product.title}`
                               }
-                              className="text-slate-600 hover:text-slate-900"
+                              className="text-slate-600 hover:text-slate-900 disabled:opacity-35 disabled:cursor-not-allowed"
                             >
                               <Plus className="w-3.5 h-3.5" />
                             </button>

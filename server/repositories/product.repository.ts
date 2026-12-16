@@ -300,6 +300,97 @@ export class SqliteProductRepository {
     };
   }
 
+  getHomepageSnapshot(
+    categoryLimit = 12,
+    showcaseLimit = 8
+  ): {
+    featuredOrDiscounted: Product[];
+    laptopProducts: Product[];
+    mobileProducts: Product[];
+    accessoryProducts: Product[];
+    categoryTotals: Record<string, number>;
+  } {
+    const now = new Date().toISOString();
+    const regularPrice = `CASE WHEN p.discount_price IS NOT NULL AND p.discount_price > 0 AND p.discount_price < p.price THEN p.discount_price ELSE p.price END`;
+    const flashPrice = `COALESCE((
+      SELECT MIN(fci.flash_price)
+      FROM flash_campaign_items fci
+      JOIN flash_campaigns fc ON fc.id = fci.campaign_id
+      WHERE fci.product_id = p.id
+        AND fc.is_active = 1
+        AND fc.starts_at <= ?
+        AND fc.ends_at > ?
+    ), p.price)`;
+    const effectivePrice = `MIN(${regularPrice}, ${flashPrice})`;
+
+    const flashMap = this.getActiveFlashMap();
+
+    const countRows = this.db
+      .prepare(
+        'SELECT category, COUNT(*) AS cnt FROM products WHERE is_active = 1 GROUP BY category'
+      )
+      .all() as Array<{ category: string; cnt: number }>;
+    const categoryTotals: Record<string, number> = {
+      laptop: 0,
+      mobile: 0,
+      accessory: 0,
+    };
+    for (const row of countRows) {
+      categoryTotals[row.category] = Number(row.cnt || 0);
+    }
+
+    const safeShowcaseLimit = Math.min(24, Math.max(1, Math.round(showcaseLimit)));
+    const showcaseRows = this.db
+      .prepare(
+        `SELECT p.*,
+                CASE WHEN ${effectivePrice} < p.price THEN 1 ELSE 0 END AS is_discounted
+         FROM products p
+         WHERE p.is_active = 1
+         ORDER BY is_discounted DESC, p.is_featured DESC, p.rating_avg DESC, p.created_at DESC, p.id DESC
+         LIMIT ?`
+      )
+      .all(now, now, safeShowcaseLimit) as unknown as RawProductRow[];
+
+    const safeCatLimit = Math.min(24, Math.max(1, Math.round(categoryLimit)));
+    const categoryRows = this.db
+      .prepare(
+        `SELECT *
+         FROM (
+           SELECT p.*,
+                  ROW_NUMBER() OVER (
+                    PARTITION BY p.category
+                    ORDER BY p.is_featured DESC, p.rating_avg DESC, p.created_at DESC, p.id DESC
+                  ) AS rn
+           FROM products p
+           WHERE p.is_active = 1
+             AND p.category IN ('laptop', 'mobile', 'accessory')
+         ) ranked
+         WHERE rn <= ?
+         ORDER BY category ASC, rn ASC`
+      )
+      .all(safeCatLimit) as unknown as RawProductRow[];
+
+    const laptopProducts: Product[] = [];
+    const mobileProducts: Product[] = [];
+    const accessoryProducts: Product[] = [];
+    for (const row of categoryRows) {
+      const mapped = mapProduct(row, flashMap.get(row.id) || null);
+      if (row.category === 'laptop') laptopProducts.push(mapped);
+      else if (row.category === 'mobile') mobileProducts.push(mapped);
+      else if (row.category === 'accessory') accessoryProducts.push(mapped);
+    }
+
+    return {
+      featuredOrDiscounted: showcaseRows.map((row) =>
+        mapProduct(row, flashMap.get(row.id) || null)
+      ),
+      laptopProducts,
+      mobileProducts,
+      accessoryProducts,
+      categoryTotals,
+    };
+  }
+
   getStorefrontFacets(category?: string): StorefrontFacets {
     const cleanCategory = typeof category === 'string' ? category.trim() : '';
     const hasCategory = cleanCategory !== '' && cleanCategory !== 'all';

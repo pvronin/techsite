@@ -2,7 +2,12 @@
 
 import React from 'react';
 import { Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
-import { useAuthStore, useTaxonomyStore, useUiStore } from '../context/StoreContext';
+import {
+  useAuthUserStore,
+  useTaxonomyStore,
+  useUiActions,
+  useUiCoreStore,
+} from '../context/StoreContext';
 import { getCategoryLabel } from '../shared/i18n';
 import { routeToPath } from '../shared/routing';
 import { OFFICIAL_SOCIAL_CHANNELS, PERSONAL_SUPPORT_ACCOUNTS } from '../shared/social';
@@ -11,8 +16,9 @@ import { SocialPlatformIcon } from './SocialPlatformIcon';
 
 export const Footer: React.FC = () => {
   const { categories } = useTaxonomyStore();
-  const { settings, locale, t, navigate, openAuthModal } = useUiStore();
-  const { user } = useAuthStore();
+  const { settings, locale, t } = useUiCoreStore();
+  const { navigate, openAuthModal } = useUiActions();
+  const { user } = useAuthUserStore();
   const isEn = locale === 'en';
   const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 

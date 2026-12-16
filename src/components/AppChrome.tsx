@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useAuthStore, useUiStore } from '../context/StoreContext';
+import { useAuthUserStore, useToastState, useUiCoreStore } from '../context/StoreContext';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CompareDock } from './CompareDock';
@@ -10,9 +10,8 @@ import { CompareDock } from './CompareDock';
 const AuthModal = dynamic(() => import('./AuthModal').then((m) => m.AuthModal), { ssr: false });
 const CartDrawer = dynamic(() => import('./CartDrawer').then((m) => m.CartDrawer), { ssr: false });
 
-const CenterTopToast: React.FC<{
-  toast: { id: number; text: string; type: 'success' | 'error' | 'info' } | null;
-}> = ({ toast }) => {
+const CenterTopToast: React.FC = () => {
+  const toast = useToastState();
   const [rendered, setRendered] = useState(toast);
   const [visible, setVisible] = useState(false);
 
@@ -49,8 +48,8 @@ const CenterTopToast: React.FC<{
 };
 
 export const AppChrome: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuthStore();
-  const { route, toastMessage } = useUiStore();
+  const { user } = useAuthUserStore();
+  const { route } = useUiCoreStore();
 
   const isFullscreenPanel =
     (route.view === 'admin' && user?.role === 'admin') ||
@@ -66,7 +65,7 @@ export const AppChrome: React.FC<{ children: React.ReactNode }> = ({ children })
       </div>
       <AuthModal />
       <CartDrawer />
-      <CenterTopToast toast={toastMessage} />
+      <CenterTopToast />
     </>
   );
 };

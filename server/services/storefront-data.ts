@@ -52,7 +52,7 @@ export interface StorefrontRouteData {
 }
 
 export const getPublicBootstrapData = cache((): StoreBootstrapData => {
-  const cached = getCachedValue('bootstrap', 15_000, () => {
+  const cached = getCachedValue('bootstrap', 60_000, () => {
     const { settingsRepo, taxonomyRepo, productRepo, campaignRepo, bannerRepo } =
       getServerContext();
     const settings = settingsRepo.getSettings();
@@ -96,63 +96,9 @@ export const getPublicBootstrapData = cache((): StoreBootstrapData => {
 });
 
 export const getHomepageData = cache((): HomepageData => {
-  return getCachedValue('homepage', 15_000, () => {
+  return getCachedValue('homepage', 60_000, () => {
     const { productRepo } = getServerContext();
-    const discounted = productRepo.listPaginatedForStorefront({
-      discountedOnly: true,
-      sort: 'featured',
-      page: 1,
-      pageSize: 8,
-    });
-    const featured = productRepo.listPaginatedForStorefront({
-      featuredOnly: true,
-      sort: 'featured',
-      page: 1,
-      pageSize: 8,
-    });
-    const fallback = productRepo.listPaginatedForStorefront({
-      sort: 'featured',
-      page: 1,
-      pageSize: 8,
-    });
-
-    const showcaseById = new Map<number, Product>();
-    for (const product of [...discounted.items, ...featured.items]) {
-      showcaseById.set(product.id, product);
-    }
-    const featuredOrDiscounted = Array.from(showcaseById.values()).slice(0, 8);
-    const showcase = featuredOrDiscounted.length > 0 ? featuredOrDiscounted : fallback.items;
-
-    const laptops = productRepo.listPaginatedForStorefront({
-      category: 'laptop',
-      sort: 'featured',
-      page: 1,
-      pageSize: 12,
-    });
-    const mobiles = productRepo.listPaginatedForStorefront({
-      category: 'mobile',
-      sort: 'featured',
-      page: 1,
-      pageSize: 12,
-    });
-    const accessories = productRepo.listPaginatedForStorefront({
-      category: 'accessory',
-      sort: 'featured',
-      page: 1,
-      pageSize: 12,
-    });
-
-    return {
-      featuredOrDiscounted: showcase,
-      laptopProducts: laptops.items,
-      mobileProducts: mobiles.items,
-      accessoryProducts: accessories.items,
-      categoryTotals: {
-        laptop: laptops.total,
-        mobile: mobiles.total,
-        accessory: accessories.total,
-      },
-    };
+    return productRepo.getHomepageSnapshot(12, 8);
   });
 });
 
@@ -249,7 +195,7 @@ export const getProductDetailData = cache(
 );
 
 export const getDealsPageData = cache((): DealsPageData => {
-  return getCachedValue('deals', 15_000, () => {
+  return getCachedValue('deals', 60_000, () => {
     const { campaignRepo, productRepo } = getServerContext();
     const campaigns = campaignRepo.listActive();
     const ids = Array.from(
@@ -271,7 +217,7 @@ export const getDealsPageData = cache((): DealsPageData => {
 });
 
 export const getComparePageData = cache((): Product[] => {
-  return getCachedValue('compare-selector', 15_000, () => {
+  return getCachedValue('compare-selector', 60_000, () => {
     const { productRepo } = getServerContext();
     return productRepo.listPaginatedForStorefront({
       sort: 'featured',

@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useUiStore } from '../context/StoreContext';
+import { useUiCoreStore } from '../context/StoreContext';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
 
@@ -31,7 +31,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   headerRight,
   autoPlayIntervalMs = 5500,
 }) => {
-  const { locale } = useUiStore();
+  const { locale } = useUiCoreStore();
   const trackRef = useRef<HTMLDivElement>(null);
   const dragState = useRef({
     active: false,

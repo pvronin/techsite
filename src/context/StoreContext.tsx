@@ -86,6 +86,7 @@ interface StoreContextValue {
   updateCartQuantity: (productId: number, qty: number) => void;
   removeFromCart: (productId: number) => void;
   clearCart: () => void;
+  syncCartProducts: (liveProducts: Product[], options?: { silent?: boolean }) => void;
 }
 
 type CatalogStoreValue = Pick<
@@ -96,16 +97,14 @@ type TaxonomyStoreValue = Pick<
   StoreContextValue,
   'categories' | 'brandsList' | 'specOptions' | 'facets'
 >;
-type AuthStoreValue = Pick<
+type AuthUserStoreValue = Pick<StoreContextValue, 'user' | 'authLoading' | 'hasAdmin'>;
+type AuthPreferencesStoreValue = Pick<StoreContextValue, 'bookmarkIds' | 'stockAlerts'>;
+type AuthInboxStoreValue = Pick<
   StoreContextValue,
-  | 'user'
-  | 'authLoading'
-  | 'hasAdmin'
-  | 'bookmarkIds'
-  | 'addresses'
-  | 'stockAlerts'
-  | 'supportTickets'
-  | 'unreadSupportCount'
+  'addresses' | 'supportTickets' | 'unreadSupportCount'
+>;
+type AuthActionsValue = Pick<
+  StoreContextValue,
   | 'refreshAuth'
   | 'refreshAddresses'
   | 'setAddressesLocal'
@@ -119,11 +118,14 @@ type AuthStoreValue = Pick<
   | 'logout'
   | 'toggleBookmark'
 >;
-type CartStoreValue = Pick<
+type AuthStoreValue = AuthUserStoreValue &
+  AuthPreferencesStoreValue &
+  AuthInboxStoreValue &
+  AuthActionsValue;
+
+type CartItemsValue = Pick<StoreContextValue, 'cart' | 'cartOpen'>;
+type CartActionsValue = Pick<
   StoreContextValue,
-  | 'compareIds'
-  | 'cart'
-  | 'cartOpen'
   | 'setCartOpen'
   | 'toggleCompare'
   | 'setCompareSlot'
@@ -132,33 +134,41 @@ type CartStoreValue = Pick<
   | 'updateCartQuantity'
   | 'removeFromCart'
   | 'clearCart'
+  | 'syncCartProducts'
 >;
-type UiStoreValue = Pick<
+type CartStoreValue = { compareIds: number[] } & CartItemsValue & CartActionsValue;
+
+type UiCoreStoreValue = Pick<StoreContextValue, 'settings' | 'locale' | 't' | 'route'>;
+type UiAuthModalStateValue = Pick<StoreContextValue, 'authModalOpen' | 'authModalTab'>;
+type UiActionsValue = Pick<
   StoreContextValue,
-  | 'settings'
-  | 'locale'
-  | 't'
-  | 'route'
-  | 'authModalOpen'
-  | 'authModalTab'
-  | 'toastMessage'
-  | 'setLocale'
-  | 'navigate'
-  | 'refreshSettings'
-  | 'openAuthModal'
-  | 'closeAuthModal'
-  | 'showToast'
+  'setLocale' | 'navigate' | 'refreshSettings' | 'openAuthModal' | 'closeAuthModal' | 'showToast'
 >;
+type UiStoreValue = UiCoreStoreValue &
+  UiAuthModalStateValue & {
+    toastMessage: StoreContextValue['toastMessage'];
+  } & UiActionsValue;
 
 const CatalogContext = createContext<CatalogStoreValue | null>(null);
 const TaxonomyContext = createContext<TaxonomyStoreValue | null>(null);
-const AuthContext = createContext<AuthStoreValue | null>(null);
-const CartContext = createContext<CartStoreValue | null>(null);
-const UiContext = createContext<UiStoreValue | null>(null);
+
+const AuthUserContext = createContext<AuthUserStoreValue | null>(null);
+const AuthPreferencesContext = createContext<AuthPreferencesStoreValue | null>(null);
+const AuthInboxContext = createContext<AuthInboxStoreValue | null>(null);
+const AuthActionsContext = createContext<AuthActionsValue | null>(null);
+
+const CartItemsContext = createContext<CartItemsValue | null>(null);
+const CompareIdsContext = createContext<number[] | null>(null);
+const CartActionsContext = createContext<CartActionsValue | null>(null);
+
+const UiCoreContext = createContext<UiCoreStoreValue | null>(null);
+const UiToastContext = createContext<StoreContextValue['toastMessage'] | undefined>(undefined);
+const UiAuthModalContext = createContext<UiAuthModalStateValue | null>(null);
+const UiActionsContext = createContext<UiActionsValue | null>(null);
 
 function useRequiredContext<T>(context: React.Context<T | null>, hookName: string): T {
   const value = useContext(context);
-  if (!value) throw new Error(`${hookName} must be used inside StoreProvider`);
+  if (value === null) throw new Error(`${hookName} must be used inside StoreProvider`);
   return value;
 }
 
@@ -170,16 +180,82 @@ export function useTaxonomyStore(): TaxonomyStoreValue {
   return useRequiredContext(TaxonomyContext, 'useTaxonomyStore');
 }
 
+export function useAuthUserStore(): AuthUserStoreValue {
+  return useRequiredContext(AuthUserContext, 'useAuthUserStore');
+}
+
+export function useAuthPreferencesStore(): AuthPreferencesStoreValue {
+  return useRequiredContext(AuthPreferencesContext, 'useAuthPreferencesStore');
+}
+
+export function useAuthInboxStore(): AuthInboxStoreValue {
+  return useRequiredContext(AuthInboxContext, 'useAuthInboxStore');
+}
+
+export function useAuthActions(): AuthActionsValue {
+  return useRequiredContext(AuthActionsContext, 'useAuthActions');
+}
+
 export function useAuthStore(): AuthStoreValue {
-  return useRequiredContext(AuthContext, 'useAuthStore');
+  const userState = useAuthUserStore();
+  const prefs = useAuthPreferencesStore();
+  const inbox = useAuthInboxStore();
+  const actions = useAuthActions();
+  return useMemo(
+    () => ({ ...userState, ...prefs, ...inbox, ...actions }),
+    [userState, prefs, inbox, actions]
+  );
+}
+
+export function useCartItems(): CartItemsValue {
+  return useRequiredContext(CartItemsContext, 'useCartItems');
+}
+
+export function useCompareStore(): number[] {
+  return useRequiredContext(CompareIdsContext, 'useCompareStore');
+}
+
+export function useCartActions(): CartActionsValue {
+  return useRequiredContext(CartActionsContext, 'useCartActions');
 }
 
 export function useCartStore(): CartStoreValue {
-  return useRequiredContext(CartContext, 'useCartStore');
+  const compareIds = useCompareStore();
+  const cartItems = useCartItems();
+  const actions = useCartActions();
+  return useMemo(
+    () => ({ compareIds, ...cartItems, ...actions }),
+    [compareIds, cartItems, actions]
+  );
+}
+
+export function useUiCoreStore(): UiCoreStoreValue {
+  return useRequiredContext(UiCoreContext, 'useUiCoreStore');
+}
+
+export function useToastState(): StoreContextValue['toastMessage'] {
+  const value = useContext(UiToastContext);
+  if (value === undefined) throw new Error('useToastState must be used inside StoreProvider');
+  return value;
+}
+
+export function useAuthModalState(): UiAuthModalStateValue {
+  return useRequiredContext(UiAuthModalContext, 'useAuthModalState');
+}
+
+export function useUiActions(): UiActionsValue {
+  return useRequiredContext(UiActionsContext, 'useUiActions');
 }
 
 export function useUiStore(): UiStoreValue {
-  return useRequiredContext(UiContext, 'useUiStore');
+  const core = useUiCoreStore();
+  const modal = useAuthModalState();
+  const toastMessage = useToastState();
+  const actions = useUiActions();
+  return useMemo(
+    () => ({ ...core, ...modal, toastMessage, ...actions }),
+    [core, modal, toastMessage, actions]
+  );
 }
 
 const CART_STORAGE_KEY = 'avatech_cart_v1';
@@ -242,7 +318,89 @@ export const StoreProvider: React.FC<{
     type: 'success' | 'error' | 'info';
   } | null>(null);
 
+  const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'info') => {
+    setToastMessage({ id: Date.now(), text, type });
+  }, []);
+
+  const routerRef = useRef(router);
+  const localeRef = useRef<LocaleCode>(locale);
+  const showToastRef = useRef(showToast);
+  const userRef = useRef<UserProfile | null>(user);
+  const hasAdminRef = useRef<boolean>(hasAdmin);
+  const bookmarkIdsRef = useRef<number[]>(bookmarkIds);
+  const stockAlertsRef = useRef<StockAlert[]>(stockAlerts);
+  const cartRef = useRef<CartItem[]>(cart);
+
   useEffect(() => {
+    routerRef.current = router;
+    localeRef.current = locale;
+    showToastRef.current = showToast;
+    userRef.current = user;
+    hasAdminRef.current = hasAdmin;
+    bookmarkIdsRef.current = bookmarkIds;
+    stockAlertsRef.current = stockAlerts;
+    cartRef.current = cart;
+  }, [router, locale, showToast, user, hasAdmin, bookmarkIds, stockAlerts, cart]);
+
+  const syncCartProducts = useCallback(
+    (liveProducts: Product[], options?: { silent?: boolean }) => {
+      if (!liveProducts.length || cartRef.current.length === 0) return;
+      const byId = new Map(liveProducts.map((p) => [p.id, p]));
+      let changed = false;
+      let adjustedNotice = false;
+      const nextCart: CartItem[] = [];
+
+      for (const item of cartRef.current) {
+        const fresh = byId.get(item.product.id);
+        if (!fresh) {
+          nextCart.push(item);
+          continue;
+        }
+        if (!fresh.isActive || fresh.stock <= 0) {
+          changed = true;
+          adjustedNotice = true;
+          continue;
+        }
+        const clampedQty = Math.min(fresh.stock, Math.max(1, item.quantity));
+        if (clampedQty !== item.quantity) {
+          changed = true;
+          adjustedNotice = true;
+        }
+        const snapChanged =
+          item.product.price !== fresh.price ||
+          item.product.discountPrice !== fresh.discountPrice ||
+          item.product.stock !== fresh.stock ||
+          item.product.title !== fresh.title ||
+          item.product.isActive !== fresh.isActive ||
+          item.product.flashSale?.flashPrice !== fresh.flashSale?.flashPrice ||
+          item.product.flashSale?.endsAt !== fresh.flashSale?.endsAt;
+        if (snapChanged) {
+          changed = true;
+        }
+        nextCart.push({
+          product: snapChanged ? fresh : item.product,
+          quantity: clampedQty,
+        });
+      }
+
+      if (changed) {
+        cartRef.current = nextCart;
+        setCart(nextCart);
+        if (adjustedNotice && !options?.silent) {
+          showToastRef.current(
+            localeRef.current === 'en'
+              ? 'Cart items were adjusted to match live store inventory'
+              : 'موجودی یا تعداد اقلام سبد خرید بر اساس آخرین وضعیت انبار به‌روزرسانی شد',
+            'info'
+          );
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    let initialCartIds: number[] = [];
     try {
       const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
       if (savedLocale === 'fa' || savedLocale === 'en' || savedLocale === 'ar') {
@@ -258,14 +416,42 @@ export const StoreProvider: React.FC<{
       const savedCart = localStorage.getItem(CART_STORAGE_KEY);
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
-        if (Array.isArray(parsed)) setCart(parsed);
+        if (Array.isArray(parsed)) {
+          const validItems = parsed.filter(
+            (item): item is CartItem =>
+              Boolean(item?.product?.id) &&
+              Number.isInteger(item.product.id) &&
+              Number.isFinite(item.quantity) &&
+              item.quantity > 0
+          );
+          cartRef.current = validItems;
+          setCart(validItems);
+          initialCartIds = Array.from(new Set(validItems.map((item) => item.product.id)));
+        }
       }
     } catch {
       // ignore storage errors
     } finally {
       setStorageHydrated(true);
     }
-  }, []);
+
+    if (initialCartIds.length > 0) {
+      let active = true;
+      api
+        .getProductsByIds(initialCartIds)
+        .then((res) => {
+          if (active && res.products.length > 0) {
+            syncCartProducts(res.products, { silent: true });
+          }
+        })
+        .catch(() => {
+          // ignore offline/initial sync failures
+        });
+      return () => {
+        active = false;
+      };
+    }
+  }, [syncCartProducts]);
 
   useEffect(() => {
     if (!storageHydrated) return;
@@ -297,20 +483,6 @@ export const StoreProvider: React.FC<{
     }
   }, [locale, storageHydrated]);
 
-  const showToast = useCallback((text: string, type: 'success' | 'error' | 'info' = 'info') => {
-    setToastMessage({ id: Date.now(), text, type });
-  }, []);
-
-  const localeRef = useRef<LocaleCode>(locale);
-  useEffect(() => {
-    localeRef.current = locale;
-  }, [locale]);
-
-  const showToastRef = useRef(showToast);
-  useEffect(() => {
-    showToastRef.current = showToast;
-  }, [showToast]);
-
   useEffect(() => {
     if (!toastMessage) return;
     const timer = setTimeout(() => setToastMessage(null), 3800);
@@ -327,7 +499,7 @@ export const StoreProvider: React.FC<{
       setBrandsList(data.brandsList || []);
       setSpecOptions(data.specOptions || []);
       setFacets(data.facets);
-      router.refresh();
+      routerRef.current.refresh();
     } catch {
       showToastRef.current(
         TRANSLATIONS[localeRef.current]?.loading || 'خطا در بارگذاری لیست محصولات',
@@ -336,17 +508,17 @@ export const StoreProvider: React.FC<{
     } finally {
       setProductsLoading(false);
     }
-  }, [router]);
+  }, []);
 
   const refreshBanners = useCallback(async () => {
     try {
       const data = await api.getBanners();
       setBanners(data.banners || []);
-      router.refresh();
+      routerRef.current.refresh();
     } catch {
       // keep current banners
     }
-  }, [router]);
+  }, []);
 
   const refreshSettings = useCallback(async () => {
     try {
@@ -356,11 +528,11 @@ export const StoreProvider: React.FC<{
         if (data.settings.enabledLocales.includes(curr)) return curr;
         return data.settings.defaultLocale || 'fa';
       });
-      router.refresh();
+      routerRef.current.refresh();
     } catch {
       // keep defaults
     }
-  }, [router]);
+  }, []);
 
   const loadUserExtras = useCallback(async (u: UserProfile | null) => {
     if (!u) {
@@ -399,7 +571,7 @@ export const StoreProvider: React.FC<{
   }, []);
 
   const refreshAddresses = useCallback(async () => {
-    if (!user) {
+    if (!userRef.current) {
       setAddresses([]);
       return;
     }
@@ -409,14 +581,14 @@ export const StoreProvider: React.FC<{
     } catch {
       // ignore
     }
-  }, [user]);
+  }, []);
 
   const setAddressesLocal = useCallback((next: UserAddress[]) => {
     setAddresses(next);
   }, []);
 
   const refreshAlerts = useCallback(async () => {
-    if (!user) {
+    if (!userRef.current) {
       setStockAlerts([]);
       return;
     }
@@ -426,10 +598,10 @@ export const StoreProvider: React.FC<{
     } catch {
       // ignore
     }
-  }, [user]);
+  }, []);
 
   const refreshSupportTickets = useCallback(async () => {
-    if (!user) {
+    if (!userRef.current) {
       setSupportTickets([]);
       return;
     }
@@ -439,17 +611,17 @@ export const StoreProvider: React.FC<{
     } catch {
       // ignore
     }
-  }, [user]);
+  }, []);
 
   const markSupportRead = useCallback(async () => {
-    if (!user) return;
+    if (!userRef.current) return;
     try {
       await api.markSupportRepliesRead();
       setSupportTickets((prev) => prev.map((tk) => ({ ...tk, userHasUnreadReply: false })));
     } catch {
       // ignore
     }
-  }, [user]);
+  }, []);
 
   const refreshAuth = useCallback(async () => {
     setAuthLoading(true);
@@ -492,17 +664,14 @@ export const StoreProvider: React.FC<{
     setUser(nextUser);
   }, []);
 
-  const navigate = useCallback(
-    (next: AppRoute) => {
-      const nextPath = routeToPath(next);
-      const currentFull = `${window.location.pathname}${window.location.search}`;
-      if (currentFull !== nextPath) {
-        router.push(nextPath);
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [router]
-  );
+  const navigate = useCallback((next: AppRoute) => {
+    const nextPath = routeToPath(next);
+    const currentFull = `${window.location.pathname}${window.location.search}`;
+    if (currentFull !== nextPath) {
+      routerRef.current.push(nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const logout = useCallback(
     async (options?: { redirect?: boolean }) => {
@@ -517,86 +686,83 @@ export const StoreProvider: React.FC<{
         if (options?.redirect !== false) {
           navigate({ view: 'home' });
         }
-        showToast(
-          locale === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید',
+        showToastRef.current(
+          localeRef.current === 'en' ? 'Signed out successfully' : 'از حساب کاربری خود خارج شدید',
           'info'
         );
       }
     },
-    [navigate, showToast, locale]
+    [navigate]
   );
 
-  const toggleBookmark = useCallback(
-    async (productId: number) => {
-      if (!user) {
-        setAuthModalTab('login');
-        setAuthModalOpen(true);
-        showToast(
-          locale === 'en'
-            ? 'Please sign in to save bookmarks'
-            : 'برای افزودن به علاقه‌مندی‌ها ابتدا وارد حساب کاربری شوید',
-          'info'
-        );
-        return;
-      }
-      const exists = bookmarkIds.includes(productId);
-      try {
-        const res = exists ? await api.removeBookmark(productId) : await api.addBookmark(productId);
-        setBookmarkIds(res.productIds);
-        showToast(
-          res.bookmarked
-            ? locale === 'en'
-              ? 'Added to bookmarks'
-              : 'محصول به لیست علاقه‌مندی‌ها اضافه شد'
-            : locale === 'en'
-              ? 'Removed from bookmarks'
-              : 'محصول از علاقه‌مندی‌ها حذف شد',
-          'success'
-        );
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'خطا در ثبت علاقه‌مندی', 'error');
-      }
-    },
-    [user, bookmarkIds, showToast, locale]
-  );
-
-  const toggleStockAlert = useCallback(
-    async (productId: number) => {
-      if (!user) {
-        setAuthModalTab('login');
-        setAuthModalOpen(true);
-        showToast(
-          locale === 'en'
-            ? 'Sign in to enable back-in-stock notifications'
-            : 'برای ثبت اطلاع‌رسانی موجود شدن کالا ابتدا وارد حساب کاربری شوید',
-          'info'
-        );
-        return;
-      }
-      const isPending = stockAlerts.some(
-        (a) => a.productId === productId && a.status === 'pending'
+  const toggleBookmark = useCallback(async (productId: number) => {
+    if (!userRef.current) {
+      setAuthModalTab('login');
+      setAuthModalOpen(true);
+      showToastRef.current(
+        localeRef.current === 'en'
+          ? 'Please sign in to save bookmarks'
+          : 'برای افزودن به علاقه‌مندی‌ها ابتدا وارد حساب کاربری شوید',
+        'info'
       );
-      try {
-        const res = isPending
-          ? await api.unsubscribeStockAlert(productId)
-          : await api.subscribeStockAlert(productId);
-        setStockAlerts(res.alerts);
-        showToast(
-          res.subscribed
-            ? locale === 'en'
-              ? 'Subscribed! We will alert you here as soon as stock arrives.'
-              : 'ثبت شد! به‌محض شارژ موجودی این کالا، در حساب کاربری به شما اطلاع می‌دهیم.'
-            : locale === 'en'
-              ? 'Back-in-stock alert removed'
-              : 'درخواست اطلاع‌رسانی موجودی لغو شد',
-          res.subscribed ? 'success' : 'info'
-        );
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'خطا در ثبت درخواست اطلاع‌رسانی', 'error');
-      }
-    },
-    [user, stockAlerts, locale, showToast]
-  );
+      return;
+    }
+    const exists = bookmarkIdsRef.current.includes(productId);
+    try {
+      const res = exists ? await api.removeBookmark(productId) : await api.addBookmark(productId);
+      setBookmarkIds(res.productIds);
+      showToastRef.current(
+        res.bookmarked
+          ? localeRef.current === 'en'
+            ? 'Added to bookmarks'
+            : 'محصول به لیست علاقه‌مندی‌ها اضافه شد'
+          : localeRef.current === 'en'
+            ? 'Removed from bookmarks'
+            : 'محصول از علاقه‌مندی‌ها حذف شد',
+        'success'
+      );
+    } catch (err) {
+      showToastRef.current(err instanceof Error ? err.message : 'خطا در ثبت علاقه‌مندی', 'error');
+    }
+  }, []);
+
+  const toggleStockAlert = useCallback(async (productId: number) => {
+    if (!userRef.current) {
+      setAuthModalTab('login');
+      setAuthModalOpen(true);
+      showToastRef.current(
+        localeRef.current === 'en'
+          ? 'Sign in to enable back-in-stock notifications'
+          : 'برای ثبت اطلاع‌رسانی موجود شدن کالا ابتدا وارد حساب کاربری شوید',
+        'info'
+      );
+      return;
+    }
+    const isPending = stockAlertsRef.current.some(
+      (a) => a.productId === productId && a.status === 'pending'
+    );
+    try {
+      const res = isPending
+        ? await api.unsubscribeStockAlert(productId)
+        : await api.subscribeStockAlert(productId);
+      setStockAlerts(res.alerts);
+      showToastRef.current(
+        res.subscribed
+          ? localeRef.current === 'en'
+            ? 'Subscribed! We will alert you here as soon as stock arrives.'
+            : 'ثبت شد! به‌محض شارژ موجودی این کالا، در حساب کاربری به شما اطلاع می‌دهیم.'
+          : localeRef.current === 'en'
+            ? 'Back-in-stock alert removed'
+            : 'درخواست اطلاع‌رسانی موجودی لغو شد',
+        res.subscribed ? 'success' : 'info'
+      );
+    } catch (err) {
+      showToastRef.current(
+        err instanceof Error ? err.message : 'خطا در ثبت درخواست اطلاع‌رسانی',
+        'error'
+      );
+    }
+  }, []);
 
   const markAlertsRead = useCallback(async (alertId?: number) => {
     try {
@@ -607,36 +773,33 @@ export const StoreProvider: React.FC<{
     }
   }, []);
 
-  const toggleCompare = useCallback(
-    (productId: number) => {
-      setCompareIds((prev) => {
-        if (prev.includes(productId)) {
-          showToast(
-            locale === 'en' ? 'Removed from comparison' : 'محصول از لیست مقایسه حذف شد',
-            'info'
-          );
-          return prev.filter((id) => id !== productId);
-        }
-        if (prev.length >= 2) {
-          showToast(
-            locale === 'en'
-              ? 'Replaced second item in comparison (2 items ready)'
-              : 'محصول دوم مقایسه جایگزین شد (۲ کالا آماده مقایسه)',
-            'success'
-          );
-          return [prev[0], productId];
-        }
-        showToast(
-          locale === 'en'
-            ? `Added to comparison (${prev.length + 1}/2)`
-            : `به لیست مقایسه اضافه شد (${prev.length + 1} از ۲)`,
+  const toggleCompare = useCallback((productId: number) => {
+    setCompareIds((prev) => {
+      if (prev.includes(productId)) {
+        showToastRef.current(
+          localeRef.current === 'en' ? 'Removed from comparison' : 'محصول از لیست مقایسه حذف شد',
+          'info'
+        );
+        return prev.filter((id) => id !== productId);
+      }
+      if (prev.length >= 2) {
+        showToastRef.current(
+          localeRef.current === 'en'
+            ? 'Replaced second item in comparison (2 items ready)'
+            : 'محصول دوم مقایسه جایگزین شد (۲ کالا آماده مقایسه)',
           'success'
         );
-        return [...prev, productId];
-      });
-    },
-    [showToast, locale]
-  );
+        return [prev[0], productId];
+      }
+      showToastRef.current(
+        localeRef.current === 'en'
+          ? `Added to comparison (${prev.length + 1}/2)`
+          : `به لیست مقایسه اضافه شد (${prev.length + 1} از ۲)`,
+        'success'
+      );
+      return [...prev, productId];
+    });
+  }, []);
 
   const setCompareSlot = useCallback((slotIndex: 0 | 1, productId: number | null) => {
     setCompareIds((prev) => {
@@ -650,34 +813,33 @@ export const StoreProvider: React.FC<{
     setCompareIds([]);
   }, []);
 
-  const addToCart = useCallback(
-    (product: Product, qty = 1) => {
-      if (product.stock <= 0) {
-        showToast(
-          locale === 'en' ? 'This product is out of stock' : 'این محصول در حال حاضر ناموجود است',
-          'error'
-        );
-        return;
-      }
-      setCart((prev) => {
-        const existing = prev.find((item) => item.product.id === product.id);
-        if (existing) {
-          const nextQty = Math.min(product.stock, existing.quantity + qty);
-          return prev.map((item) =>
-            item.product.id === product.id ? { product, quantity: nextQty } : item
-          );
-        }
-        return [...prev, { product, quantity: Math.min(product.stock, Math.max(1, qty)) }];
-      });
-      showToast(
-        locale === 'en'
-          ? `"${product.title}" added to cart`
-          : `«${product.title}» به سبد خرید اضافه شد`,
-        'success'
+  const addToCart = useCallback((product: Product, qty = 1) => {
+    if (product.stock <= 0) {
+      showToastRef.current(
+        localeRef.current === 'en'
+          ? 'This product is out of stock'
+          : 'این محصول در حال حاضر ناموجود است',
+        'error'
       );
-    },
-    [showToast, locale]
-  );
+      return;
+    }
+    setCart((prev) => {
+      const existing = prev.find((item) => item.product.id === product.id);
+      if (existing) {
+        const nextQty = Math.min(product.stock, existing.quantity + qty);
+        return prev.map((item) =>
+          item.product.id === product.id ? { product, quantity: nextQty } : item
+        );
+      }
+      return [...prev, { product, quantity: Math.min(product.stock, Math.max(1, qty)) }];
+    });
+    showToastRef.current(
+      localeRef.current === 'en'
+        ? `"${product.title}" added to cart`
+        : `«${product.title}» به سبد خرید اضافه شد`,
+      'success'
+    );
+  }, []);
 
   const updateCartQuantity = useCallback((productId: number, qty: number) => {
     if (qty <= 0) {
@@ -701,13 +863,10 @@ export const StoreProvider: React.FC<{
     setCart([]);
   }, []);
 
-  const openAuthModal = useCallback(
-    (tab?: 'login' | 'register' | 'bootstrap') => {
-      setAuthModalTab(tab ?? (!hasAdmin ? 'bootstrap' : 'login'));
-      setAuthModalOpen(true);
-    },
-    [hasAdmin]
-  );
+  const openAuthModal = useCallback((tab?: 'login' | 'register' | 'bootstrap') => {
+    setAuthModalTab(tab ?? (!hasAdminRef.current ? 'bootstrap' : 'login'));
+    setAuthModalOpen(true);
+  }, []);
 
   const closeAuthModal = useCallback(() => {
     setAuthModalOpen(false);
@@ -717,7 +876,10 @@ export const StoreProvider: React.FC<{
     setLocaleState(loc);
   }, []);
 
-  const unreadSupportCount = supportTickets.filter((tk) => tk.userHasUnreadReply).length;
+  const unreadSupportCount = useMemo(
+    () => supportTickets.filter((tk) => tk.userHasUnreadReply).length,
+    [supportTickets]
+  );
 
   const catalogValue = useMemo<CatalogStoreValue>(
     () => ({
@@ -741,16 +903,23 @@ export const StoreProvider: React.FC<{
     [categories, brandsList, specOptions, facets]
   );
 
-  const authValue = useMemo<AuthStoreValue>(
+  const authUserValue = useMemo<AuthUserStoreValue>(
+    () => ({ user, authLoading, hasAdmin }),
+    [user, authLoading, hasAdmin]
+  );
+
+  const authPreferencesValue = useMemo<AuthPreferencesStoreValue>(
+    () => ({ bookmarkIds, stockAlerts }),
+    [bookmarkIds, stockAlerts]
+  );
+
+  const authInboxValue = useMemo<AuthInboxStoreValue>(
+    () => ({ addresses, supportTickets, unreadSupportCount }),
+    [addresses, supportTickets, unreadSupportCount]
+  );
+
+  const authActionsValue = useMemo<AuthActionsValue>(
     () => ({
-      user,
-      authLoading,
-      hasAdmin,
-      bookmarkIds,
-      addresses,
-      stockAlerts,
-      supportTickets,
-      unreadSupportCount,
       refreshAuth,
       refreshAddresses,
       setAddressesLocal,
@@ -765,14 +934,6 @@ export const StoreProvider: React.FC<{
       toggleBookmark,
     }),
     [
-      user,
-      authLoading,
-      hasAdmin,
-      bookmarkIds,
-      addresses,
-      stockAlerts,
-      supportTickets,
-      unreadSupportCount,
       refreshAuth,
       refreshAddresses,
       setAddressesLocal,
@@ -788,11 +949,10 @@ export const StoreProvider: React.FC<{
     ]
   );
 
-  const cartValue = useMemo<CartStoreValue>(
+  const cartItemsValue = useMemo<CartItemsValue>(() => ({ cart, cartOpen }), [cart, cartOpen]);
+
+  const cartActionsValue = useMemo<CartActionsValue>(
     () => ({
-      compareIds,
-      cart,
-      cartOpen,
       setCartOpen,
       toggleCompare,
       setCompareSlot,
@@ -801,12 +961,9 @@ export const StoreProvider: React.FC<{
       updateCartQuantity,
       removeFromCart,
       clearCart,
+      syncCartProducts,
     }),
     [
-      compareIds,
-      cart,
-      cartOpen,
-      setCartOpen,
       toggleCompare,
       setCompareSlot,
       clearCompare,
@@ -814,18 +971,27 @@ export const StoreProvider: React.FC<{
       updateCartQuantity,
       removeFromCart,
       clearCart,
+      syncCartProducts,
     ]
   );
 
-  const uiValue = useMemo<UiStoreValue>(
+  const uiCoreValue = useMemo<UiCoreStoreValue>(
     () => ({
       settings,
       locale,
       t: TRANSLATIONS[locale] || TRANSLATIONS.fa,
       route,
-      authModalOpen,
-      authModalTab,
-      toastMessage,
+    }),
+    [settings, locale, route]
+  );
+
+  const uiAuthModalValue = useMemo<UiAuthModalStateValue>(
+    () => ({ authModalOpen, authModalTab }),
+    [authModalOpen, authModalTab]
+  );
+
+  const uiActionsValue = useMemo<UiActionsValue>(
+    () => ({
       setLocale,
       navigate,
       refreshSettings,
@@ -833,32 +999,37 @@ export const StoreProvider: React.FC<{
       closeAuthModal,
       showToast,
     }),
-    [
-      settings,
-      locale,
-      route,
-      authModalOpen,
-      authModalTab,
-      toastMessage,
-      setLocale,
-      navigate,
-      refreshSettings,
-      openAuthModal,
-      closeAuthModal,
-      showToast,
-    ]
+    [setLocale, navigate, refreshSettings, openAuthModal, closeAuthModal, showToast]
   );
 
   return (
-    <UiContext.Provider value={uiValue}>
-      <AuthContext.Provider value={authValue}>
-        <CatalogContext.Provider value={catalogValue}>
-          <TaxonomyContext.Provider value={taxonomyValue}>
-            <CartContext.Provider value={cartValue}>{children}</CartContext.Provider>
-          </TaxonomyContext.Provider>
-        </CatalogContext.Provider>
-      </AuthContext.Provider>
-    </UiContext.Provider>
+    <UiActionsContext.Provider value={uiActionsValue}>
+      <UiCoreContext.Provider value={uiCoreValue}>
+        <UiAuthModalContext.Provider value={uiAuthModalValue}>
+          <UiToastContext.Provider value={toastMessage}>
+            <AuthActionsContext.Provider value={authActionsValue}>
+              <AuthUserContext.Provider value={authUserValue}>
+                <AuthPreferencesContext.Provider value={authPreferencesValue}>
+                  <AuthInboxContext.Provider value={authInboxValue}>
+                    <CatalogContext.Provider value={catalogValue}>
+                      <TaxonomyContext.Provider value={taxonomyValue}>
+                        <CartActionsContext.Provider value={cartActionsValue}>
+                          <CompareIdsContext.Provider value={compareIds}>
+                            <CartItemsContext.Provider value={cartItemsValue}>
+                              {children}
+                            </CartItemsContext.Provider>
+                          </CompareIdsContext.Provider>
+                        </CartActionsContext.Provider>
+                      </TaxonomyContext.Provider>
+                    </CatalogContext.Provider>
+                  </AuthInboxContext.Provider>
+                </AuthPreferencesContext.Provider>
+              </AuthUserContext.Provider>
+            </AuthActionsContext.Provider>
+          </UiToastContext.Provider>
+        </UiAuthModalContext.Provider>
+      </UiCoreContext.Provider>
+    </UiActionsContext.Provider>
   );
 };
 

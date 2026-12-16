@@ -407,3 +407,43 @@ test('SQLite-backed rate limiters persist across instances and getClientIpFromHe
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
+
+test('getHomepageSnapshot fetches showcase, category slices, and totals in <= 4 SQL queries', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-hp-snap-'));
+  const prevDbPath = process.env.SQLITE_DB_PATH;
+  process.env.SQLITE_DB_PATH = path.join(tempDir, 'store.sqlite');
+
+  try {
+    const { db, productRepo } = getServerContext();
+
+    let prepareCalls = 0;
+    const origPrepare = db.prepare.bind(db);
+    (db as unknown as { prepare: typeof db.prepare }).prepare = ((sql: string) => {
+      prepareCalls += 1;
+      return origPrepare(sql);
+    }) as typeof db.prepare;
+
+    const snapshot = productRepo.getHomepageSnapshot(12, 8);
+
+    assert.ok(prepareCalls <= 4, `Expected <= 4 SQL queries, got ${prepareCalls}`);
+    assert.ok(
+      snapshot.featuredOrDiscounted.length > 0 && snapshot.featuredOrDiscounted.length <= 8
+    );
+    assert.ok(snapshot.laptopProducts.length > 0 && snapshot.laptopProducts.length <= 12);
+    assert.ok(snapshot.mobileProducts.length > 0 && snapshot.mobileProducts.length <= 12);
+    assert.ok(snapshot.accessoryProducts.length > 0 && snapshot.accessoryProducts.length <= 12);
+    assert.ok(snapshot.laptopProducts.every((p) => p.category === 'laptop' && p.isActive));
+    assert.ok(snapshot.mobileProducts.every((p) => p.category === 'mobile' && p.isActive));
+    assert.ok(snapshot.accessoryProducts.every((p) => p.category === 'accessory' && p.isActive));
+    assert.ok(snapshot.categoryTotals.laptop >= snapshot.laptopProducts.length);
+    assert.ok(snapshot.categoryTotals.mobile >= snapshot.mobileProducts.length);
+    assert.ok(snapshot.categoryTotals.accessory >= snapshot.accessoryProducts.length);
+  } finally {
+    if (prevDbPath === undefined) {
+      delete process.env.SQLITE_DB_PATH;
+    } else {
+      process.env.SQLITE_DB_PATH = prevDbPath;
+    }
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});

@@ -2,13 +2,21 @@
 
 import React from 'react';
 import { ArrowLeftRight, X } from 'lucide-react';
-import { useCatalogStore, useCartStore, useUiStore } from '../context/StoreContext';
+import {
+  useCartActions,
+  useCatalogStore,
+  useCompareStore,
+  useUiActions,
+  useUiCoreStore,
+} from '../context/StoreContext';
 import { useProductsByIds } from '../hooks/useProductsByIds';
 
 export const CompareDock: React.FC = () => {
   const { products } = useCatalogStore();
-  const { compareIds, toggleCompare, clearCompare } = useCartStore();
-  const { route, navigate, locale, t } = useUiStore();
+  const compareIds = useCompareStore();
+  const { toggleCompare, clearCompare } = useCartActions();
+  const { route, locale, t } = useUiCoreStore();
+  const { navigate } = useUiActions();
   const fetchedCompareProducts = useProductsByIds(route.view === 'compare' ? [] : compareIds);
 
   if (compareIds.length === 0 || route.view === 'compare') return null;
