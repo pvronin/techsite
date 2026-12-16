@@ -76,7 +76,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   const activePlan = plans.find((p) => p.months === selectedTerm) || plans[0];
 
   return (
-    <aside className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">
+    <aside className="ui-purchase-panel lg:col-span-5 bg-white border border-slate-200 rounded-3xl p-5 sm:p-7 lg:p-8 space-y-6 lg:sticky lg:top-24">
       {hasActiveFlash && product.flashSale && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-red-700">
@@ -142,7 +142,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
 
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-medium text-slate-700">{t.salePrice}</span>
-          <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+          <span className="text-2xl sm:text-[1.8rem] font-black tracking-tight text-slate-950 tabular-nums">
             {formatPrice(effectivePrice, locale)}
           </span>
         </div>
@@ -207,7 +207,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             <button
               type="button"
               onClick={onAddToCart}
-              className="w-full py-3.5 px-5 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors bg-blue-700 text-white hover:bg-blue-800"
+              className="ui-primary-action w-full py-4 px-5 rounded-xl text-sm font-extrabold inline-flex items-center justify-center gap-2 transition-all bg-blue-700 text-white hover:bg-blue-800"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span>{t.addToCart}</span>

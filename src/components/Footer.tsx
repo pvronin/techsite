@@ -23,8 +23,8 @@ export const Footer: React.FC = () => {
   const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 
   return (
-    <footer className="mt-16 border-t border-slate-200 bg-white">
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
+    <footer className="ui-footer mt-20 border-t border-slate-200/80 bg-white">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
         {/* Brand Column */}
         <div className="md:col-span-5 space-y-4">
           <a
@@ -272,7 +272,7 @@ export const Footer: React.FC = () => {
         </div>
       </div>
 
-      <div className="border-t border-slate-100 bg-slate-50/70">
+      <div className="border-t border-slate-100/80 bg-white/70 backdrop-blur-sm">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-4 flex items-center justify-center sm:justify-between text-xs text-slate-500">
           <span>
             © {isEn ? '2026' : '۱۴۰۵'} {brandLabel} — {t.footerCopyright}

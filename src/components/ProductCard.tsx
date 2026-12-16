@@ -56,9 +56,9 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
   const productHref = routeToPath({ view: 'product', slugOrId: product.slug });
 
   return (
-    <article className="group h-full w-full bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+    <article className="ui-product-card group h-full w-full bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
       {/* Studio Image Surface */}
-      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden shrink-0">
+      <div className="ui-product-media relative aspect-[4/3] bg-slate-100 overflow-hidden shrink-0">
         <a
           href={productHref}
           draggable={false}
@@ -81,7 +81,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
               draggable={false}
               onDragStart={(e) => e.preventDefault()}
               onError={() => setImgError(true)}
-              className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="object-contain p-3 sm:p-4 transition-transform duration-500 ease-out group-hover:scale-[1.045]"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4">
@@ -202,7 +202,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             <button
               type="button"
               onClick={() => void toggleStockAlert(product.id)}
-              className={`w-full h-10 px-3 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap border ${
+              className={`w-full h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all whitespace-nowrap border ${
                 isAlertSubscribed
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-800 hover:bg-emerald-100'
                   : 'bg-slate-50 border-slate-300 text-slate-800 hover:bg-slate-900 hover:text-white hover:border-slate-900'
@@ -222,7 +222,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             <button
               type="button"
               onClick={() => addToCart(product, 1)}
-              className="w-full h-10 px-4 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap bg-slate-900 text-white hover:bg-blue-700"
+              className="ui-primary-action w-full h-11 px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap bg-blue-700 text-white hover:bg-blue-800"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               <span>{t.addToCart}</span>

@@ -304,11 +304,11 @@ export const CartDrawer: React.FC = () => {
 
         <div
           ref={panelRef}
-          className={`relative bg-white w-full max-w-md h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`ui-cart-drawer relative bg-white w-full max-w-lg h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isDrawerVisible ? 'translate-x-0' : isEn ? 'translate-x-full' : '-translate-x-full'
           }`}
         >
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="sticky top-0 z-10 px-5 sm:px-6 py-5 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">
               {step === 'cart'
                 ? t.cart
@@ -330,7 +330,7 @@ export const CartDrawer: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex-1 overflow-y-auto p-5 sm:p-6">
             {step === 'success' && confirmedOrder ? (
               <CartDrawerOrderSuccess
                 order={confirmedOrder}
@@ -365,7 +365,7 @@ export const CartDrawer: React.FC = () => {
                   return (
                     <div
                       key={item.product.id}
-                      className="border border-slate-200 rounded-xl p-3.5 flex gap-3.5 items-center"
+                      className="ui-cart-item border border-slate-200 rounded-2xl p-3.5 flex gap-3.5 items-center"
                     >
                       <img
                         src={item.product.images?.[0] || item.product.imageUrl}

@@ -64,7 +64,7 @@ export const ProductDetailView: React.FC<{
 
   if (detail.loading || !detail.product) {
     return (
-      <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10">
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10">
         <div className="bg-white border border-slate-200 rounded-2xl p-10 h-96 animate-pulse" />
       </main>
     );
@@ -81,7 +81,7 @@ export const ProductDetailView: React.FC<{
 
   return (
     <>
-      <main className="max-w-[1320px] mx-auto px-4 sm:px-6 pt-8 pb-28 md:pb-12 space-y-12">
+      <main className="max-w-[1440px] mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-28 md:pb-14 space-y-10 sm:space-y-12">
         {breadcrumbSlot ?? (
           <ProductBreadcrumb
             productTitle={product.title}

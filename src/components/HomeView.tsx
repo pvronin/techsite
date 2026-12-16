@@ -274,14 +274,14 @@ export const HomeView: React.FC<{
   ]);
 
   return (
-    <main className="pb-12 space-y-12">
+    <main className="pb-16 space-y-16">
       {/* Full-Width Top Editorial Campaign Banner Slider */}
       <HomeHeroSlider slides={heroSlides} locale={locale} onNavigate={navigate} />
 
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-14">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 space-y-16">
         {/* Live Timed Group Flash Campaign Carousel */}
         {liveCampaign && liveCampaignProducts.length > 0 && (
-          <section className="bg-red-50/50 border border-red-200 rounded-2xl p-5 sm:p-7 space-y-4">
+          <section className="bg-gradient-to-br from-rose-50 via-white to-orange-50 border border-rose-200/80 rounded-[1.6rem] p-5 sm:p-7 space-y-5 shadow-sm">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-200/70">
               <div className="space-y-1">
                 <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-lg sm:text-2xl">
@@ -392,9 +392,9 @@ export const HomeView: React.FC<{
                     e.preventDefault();
                     navigate({ view: 'category', categorySlug: cat.slug });
                   }}
-                  className="group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:shadow-md transition-all"
+                  className="ui-category-card group bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col"
                 >
-                  <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                  <div className="relative aspect-[16/10] bg-gradient-to-br from-slate-50 to-blue-50/70 overflow-hidden">
                     <Image
                       src={previewImg}
                       alt={catLabel}
@@ -402,7 +402,7 @@ export const HomeView: React.FC<{
                       sizes="(max-width: 768px) 100vw, 33vw"
                       unoptimized={!isOptimizableLocalImage(previewImg)}
                       draggable={false}
-                      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]"
                     />
                   </div>
                   <div className="p-5 flex-1 flex flex-col justify-between gap-3">

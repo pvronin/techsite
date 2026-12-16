@@ -653,9 +653,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   );
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-9 sm:py-10 space-y-8">
       {/* Semantic Breadcrumb & Category/Shop Header */}
-      <header className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+      <header className="ui-shop-hero bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 space-y-4">
         <nav
           aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'}
           className="flex items-center gap-2 text-xs text-slate-500"
@@ -722,7 +722,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {/* Catalog Section with Sidebar Filters */}
       <section ref={catalogSectionRef} id="catalog-section" className="space-y-6 scroll-mt-24">
         {/* Top Search & Sort Toolbar */}
-        <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div className="ui-toolbar bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
           <div className="relative flex-1 max-w-xl">
             <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <label htmlFor="catalog-search" className="sr-only">
@@ -773,11 +773,11 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
           {/* Desktop Filter Sidebar */}
           <aside
             aria-label={isEn ? 'Hardware Filters' : 'فیلترهای تخصصی سخت‌افزار'}
-            className="hidden lg:block lg:col-span-3 bg-white border border-slate-200 rounded-xl p-5 sticky top-24"
+            className="ui-filter-panel hidden lg:block lg:col-span-3 bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 sticky top-24"
           >
             {renderFilterContent()}
           </aside>
@@ -785,7 +785,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           {/* Product Grid */}
           <div className="lg:col-span-9">
             {catalogLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
@@ -819,7 +819,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <div className="space-y-8">
                 <div
                   data-testid="product-grid"
-                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5"
                 >
                   {pagedProducts.items.map((product, idx) => (
                     <ProductCard key={product.id} product={product} priority={idx < 2} />
@@ -916,7 +916,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
             className="fixed inset-0 bg-slate-900/50"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto p-5 z-10 space-y-4">
+          <div className="ui-filter-panel relative bg-white w-80 max-w-[88vw] h-full overflow-y-auto p-5 sm:p-6 z-10 space-y-4 rounded-e-3xl shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <h2 className="text-base font-bold text-slate-900">
                 {isEn ? 'Hardware Filters' : 'فیلترهای تخصصی'}

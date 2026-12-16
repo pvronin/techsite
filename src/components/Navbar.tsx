@@ -155,9 +155,9 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <div className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div className="sticky top-0 z-40 bg-white/88 supports-[backdrop-filter]:bg-white/80 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_8px_32px_rgba(15,23,42,0.045)]">
         {bannerVisible && settings.announcementText && (
-          <div className="bg-slate-900 text-slate-100 text-xs py-1.5 px-4">
+          <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-blue-950 text-slate-100 text-xs py-2 px-4">
             <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
               <p className="truncate font-medium">
                 {isEn
@@ -176,7 +176,7 @@ export const Navbar: React.FC = () => {
           </div>
         )}
 
-        <header className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="max-w-[1440px] mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between gap-3">
           {/* Zone 1: Mobile Hamburger + Brand Logo + Minimal Store Dropdown */}
           <div className="flex items-center gap-4 lg:gap-7 shrink-0">
             <div className="flex items-center gap-2.5 shrink-0">
@@ -245,7 +245,7 @@ export const Navbar: React.FC = () => {
                       : 'opacity-0 -translate-y-1.5 invisible pointer-events-none'
                   }`}
                 >
-                  <div className="bg-white border border-slate-200 rounded-xl shadow-xl py-2 overflow-hidden">
+                  <div className="bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-2xl shadow-[0_20px_55px_rgba(15,23,42,0.16)] py-2 overflow-hidden">
                     <a
                       href={routeToPath({ view: 'store' })}
                       onClick={(e) => {
@@ -445,7 +445,7 @@ export const Navbar: React.FC = () => {
                     setAlertsMenuOpen((prev) => !prev);
                     setAccountMenuOpen(false);
                   }}
-                  className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-slate-200/90 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-all shrink-0"
                   aria-label={t.restockNotifications}
                   aria-expanded={alertsMenuOpen}
                 >
@@ -540,7 +540,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+              className="relative inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-slate-200/90 bg-white text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-200 transition-all shrink-0"
               aria-label={t.cart}
             >
               <ShoppingBag className="w-4 h-4" />
@@ -555,7 +555,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuthModal(!hasAdmin ? 'bootstrap' : 'login')}
-                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-blue-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-bold text-white bg-slate-950 hover:bg-blue-700 rounded-xl shadow-sm hover:shadow-md transition-all whitespace-nowrap shrink-0"
               >
                 {!hasAdmin ? t.setupLogin : t.loginRegister}
               </button>
@@ -583,7 +583,7 @@ export const Navbar: React.FC = () => {
                 </button>
 
                 <div
-                  className={`absolute end-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-2 z-50 transition-all duration-200 ease-out origin-top ${
+                  className={`absolute end-0 mt-2 w-60 bg-white/95 backdrop-blur-xl border border-slate-200/80 rounded-2xl shadow-[0_20px_55px_rgba(15,23,42,0.15)] py-2 z-50 transition-all duration-200 ease-out origin-top ${
                     accountMenuOpen
                       ? 'opacity-100 translate-y-0 scale-100 visible pointer-events-auto'
                       : 'opacity-0 -translate-y-1.5 scale-95 invisible pointer-events-none'
@@ -744,7 +744,7 @@ export const Navbar: React.FC = () => {
             </form>
 
             {showSuggestDropdown && (
-              <div className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+              <div className="mt-2 bg-white border border-slate-200/80 rounded-2xl shadow-[0_18px_48px_rgba(15,23,42,0.14)] overflow-hidden">
                 {searchTerm.trim().length < 2 ? (
                   <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
                 ) : searchLoading ? (

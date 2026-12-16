@@ -78,7 +78,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
         aria-label={
           isEn ? 'Featured campaigns slider' : 'اسلایدر تمام‌عرض کمپین‌ها و تخفیف‌های ویژه'
         }
-        className="relative w-full overflow-hidden bg-slate-950 text-white select-none"
+        className="ui-home-hero relative w-full overflow-hidden bg-slate-950 text-white select-none"
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
         onFocusCapture={() => setHeroPaused(true)}
@@ -103,7 +103,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
         }}
       >
         {/* Layered Full-Bleed Studio Images */}
-        <div className="relative min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] w-full">
+        <div className="relative min-h-[400px] sm:min-h-[470px] lg:min-h-[550px] w-full">
           {slides.map((slide, idx) => {
             const isActive = idx === safeSlideIdx;
             return (
@@ -140,7 +140,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
           })}
 
           {/* Centered Inner Grid Aligned With Storefront Width */}
-          <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-12">
+          <div className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 min-h-[400px] sm:min-h-[470px] lg:min-h-[550px] flex flex-col justify-between py-8 sm:py-12 lg:py-14">
             <div className="grid relative flex-1 items-center">
               {slides.map((slide, idx) => {
                 const isActive = idx === safeSlideIdx;
@@ -186,7 +186,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.target);
                         }}
-                        className="px-6 py-3 rounded-xl bg-white text-slate-950 text-sm font-bold hover:bg-blue-50 transition-colors whitespace-nowrap inline-flex items-center gap-2 min-h-[44px]"
+                        className="ui-primary-action px-6 py-3 rounded-xl bg-white text-slate-950 text-sm font-extrabold hover:bg-blue-50 transition-all whitespace-nowrap inline-flex items-center gap-2 min-h-[48px]"
                       >
                         <span>{slide.ctaLabel}</span>
                         <ForwardIcon className="w-4 h-4" />
@@ -198,7 +198,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.secondaryTarget);
                         }}
-                        className="px-5 py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-xs text-white text-sm font-semibold hover:bg-white/20 transition-colors whitespace-nowrap inline-flex items-center min-h-[44px]"
+                        className="px-5 py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md text-white text-sm font-semibold hover:bg-white/20 hover:border-white/40 transition-all whitespace-nowrap inline-flex items-center min-h-[48px]"
                       >
                         {slide.secondaryLabel}
                       </a>
