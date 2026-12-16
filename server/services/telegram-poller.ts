@@ -74,6 +74,7 @@ export function releasePollerLease(db: DatabaseSync, ownerId: string): boolean {
 function isPollingDisabledByEnv(): boolean {
   return (
     process.env.NODE_ENV === 'test' ||
+    process.argv.includes('--test') ||
     process.env.DISABLE_TELEGRAM_POLLER === '1' ||
     process.env.TELEGRAM_POLLER_MODE === 'external' ||
     process.env.NEXT_PHASE === 'phase-production-build'
@@ -251,11 +252,25 @@ export function restartTelegramBackgroundWorker(): TelegramPollerStatus {
   return syncTelegramBackgroundWorker();
 }
 
-export async function runManualTelegramPollOnce(): Promise<{
+export async function runManualTelegramPollOnce(options: { db?: DatabaseSync } = {}): Promise<{
   ok: boolean;
   processed: number;
   error?: string;
 }> {
+  const db = options.db || getServerContext().db;
+  const cfg = getEffectiveTelegramConfig(db);
+  if (!cfg.botToken) {
+    return { ok: false, processed: 0, error: 'ابتدا توکن ربات را وارد و ذخیره کنید.' };
+  }
+  if (cfg.receiveMode !== 'polling') {
+    return {
+      ok: false,
+      processed: 0,
+      error:
+        'حالت دریافت فعلی روی Webhook است. برای همگام‌سازی دستی ابتدا حالت دریافت را روی Polling ذخیره کنید.',
+    };
+  }
+
   const state = getState();
   const wasPolling = state.running;
   state.generation += 1;
@@ -269,7 +284,15 @@ export async function runManualTelegramPollOnce(): Promise<{
     await new Promise((resolve) => setTimeout(resolve, 120));
   }
 
-  const { db } = getServerContext();
+  if (!tryAcquireOrRenewPollerLease(db, state.ownerId, POLLER_LEASE_TTL_MS)) {
+    return {
+      ok: false,
+      processed: 0,
+      error:
+        'یک نمونه سرور دیگر هم‌اکنون قفل دریافت خودکار تلگرام را در اختیار دارد؛ برای جلوگیری از تداخل، همگام‌سازی دستی متوقف شد.',
+    };
+  }
+
   try {
     const result = await pollTelegramUpdatesOnce(db, {
       timeoutSeconds: 0,

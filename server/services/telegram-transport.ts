@@ -255,7 +255,21 @@ export function updateTelegramAdminConfig(
   if (raw.clearProxySecret === true) {
     nextProxySecretEnc = '';
   } else if (typeof raw.proxySecret === 'string' && raw.proxySecret.trim()) {
-    nextProxySecretEnc = encryptTelegramSecret(raw.proxySecret.trim().slice(0, 200));
+    const cleanProxySecret = raw.proxySecret.trim().slice(0, 200);
+    if (cleanProxySecret.length < 8) {
+      throw new Error('رمز امنیتی پروکسی Cloudflare Worker باید حداقل ۸ کاراکتر باشد.');
+    }
+    nextProxySecretEnc = encryptTelegramSecret(cleanProxySecret);
+  }
+
+  if (
+    connectionMode === 'cloudflare_worker' &&
+    !nextProxySecretEnc &&
+    !(process.env.TELEGRAM_PROXY_SECRET || '').trim()
+  ) {
+    throw new Error(
+      'در حالت Cloudflare Worker، تنظیم رمز امنیتی پروکسی (PROXY_SECRET) برای جلوگیری از سوءاستفاده عمومی الزامی است.'
+    );
   }
 
   let nextWebhookSecretEnc = current.webhook_secret_enc;

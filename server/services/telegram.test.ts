@@ -22,11 +22,17 @@ import {
   getSubscriberByChatId,
 } from './telegram-subscribers';
 import {
+  clearTelegramWebhookIfNeeded,
   configureTelegramWebhook,
+  getCloudflareWorkerTemplate,
   handleTelegramUpdate,
   pollTelegramUpdatesOnce,
 } from './telegram-bot-service';
-import { releasePollerLease, tryAcquireOrRenewPollerLease } from './telegram-poller';
+import {
+  releasePollerLease,
+  runManualTelegramPollOnce,
+  tryAcquireOrRenewPollerLease,
+} from './telegram-poller';
 import { POST as webhookPost } from '../../src/app/api/telegram/webhook/route';
 import { runNightlyTelegramReport } from './telegram-notifications';
 import { updateAdminProduct } from './admin-service';
@@ -524,6 +530,230 @@ test('SQLite poller leader lease allows only one active owner until expiration o
     assert.equal(releasePollerLease(ctx.db, 'worker-b'), true);
     assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'worker-a', 30_000, t0 + 47_000), true);
   } finally {
+    cleanup();
+  }
+});
+
+test('Polling halts offset watermark before failed updates so Telegram retries cleanly without update loss', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const originalFetch = globalThis.fetch;
+  let pollPass = 0;
+
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const method = url.split('/').pop() || '';
+    if (method === 'getUpdates') {
+      pollPass += 1;
+      if (pollPass === 1) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            result: [
+              {
+                update_id: 700,
+                message: {
+                  message_id: 1,
+                  chat: { id: 100000101, type: 'private' },
+                  text: '/start',
+                },
+              },
+              // Missing chat object forces handleTelegramUpdate to throw
+              {
+                update_id: 701,
+                message: { message_id: 2, text: '/start' },
+              },
+              {
+                update_id: 702,
+                message: {
+                  message_id: 3,
+                  chat: { id: 100000102, type: 'private' },
+                  text: '/start',
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          result: [
+            {
+              update_id: 701,
+              message: { message_id: 2, chat: { id: 100000103, type: 'private' }, text: '/start' },
+            },
+            {
+              update_id: 702,
+              message: { message_id: 3, chat: { id: 100000102, type: 'private' }, text: '/start' },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    return new Response(JSON.stringify({ ok: true, result: { message_id: 1 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    updateTelegramAdminConfig(ctx.db, {
+      enabled: true,
+      receiveMode: 'polling',
+      botToken: '111222333:AAH_polling_loss_test_abcdef123',
+    });
+
+    const first = await pollTelegramUpdatesOnce(ctx.db);
+    assert.equal(first.ok, false);
+    assert.equal(first.processed, 1);
+    assert.ok(first.error);
+
+    // Offset advanced only to 701 (past 700, NOT past failed 701)
+    const afterFirst = ctx.db
+      .prepare('SELECT last_update_offset FROM telegram_config WHERE id = 1')
+      .get() as { last_update_offset: number };
+    assert.equal(afterFirst.last_update_offset, 701);
+
+    const retry = await pollTelegramUpdatesOnce(ctx.db);
+    assert.equal(retry.ok, true);
+    assert.equal(retry.processed, 2);
+
+    const afterRetry = ctx.db
+      .prepare('SELECT last_update_offset FROM telegram_config WHERE id = 1')
+      .get() as { last_update_offset: number };
+    assert.equal(afterRetry.last_update_offset, 703);
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('Manual poll rejects webhook mode, respects active leader lease, and webhook rejects disabled bots', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const originalFetch = globalThis.fetch;
+  const calledMethods: string[] = [];
+
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    calledMethods.push(url.split('/').pop() || '');
+    return new Response(JSON.stringify({ ok: true, result: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const secret = 'webhook_secret_disabled_check_12345';
+    updateTelegramAdminConfig(ctx.db, {
+      enabled: true,
+      receiveMode: 'webhook',
+      botToken: '111222333:AAH_webhook_guard_test_abcdef123',
+      webhookSecret: secret,
+    });
+
+    // Manual poll must refuse in webhook mode without calling getUpdates or deleteWebhook
+    const manualInWebhook = await runManualTelegramPollOnce({ db: ctx.db });
+    assert.equal(manualInWebhook.ok, false);
+    assert.equal(calledMethods.length, 0);
+
+    // Clear webhook helper explicitly invokes deleteWebhook when leaving webhook mode
+    const clearRes = await clearTelegramWebhookIfNeeded(ctx.db);
+    assert.equal(clearRes.ok, true);
+    assert.ok(calledMethods.includes('deleteWebhook'));
+
+    // Webhook must reject updates when disabled or when switched back to polling
+    updateTelegramAdminConfig(ctx.db, { enabled: false, receiveMode: 'webhook' });
+    const disabledRes = await webhookPost(
+      new Request('http://localhost:3000/api/telegram/webhook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': secret,
+        },
+        body: JSON.stringify({
+          update_id: 99001,
+          message: { message_id: 1, chat: { id: 100000201, type: 'private' }, text: '/start' },
+        }),
+      })
+    );
+    assert.equal(disabledRes.status, 403);
+
+    updateTelegramAdminConfig(ctx.db, { enabled: true, receiveMode: 'polling' });
+    const pollingModeWebhookRes = await webhookPost(
+      new Request('http://localhost:3000/api/telegram/webhook', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-telegram-bot-api-secret-token': secret,
+        },
+        body: JSON.stringify({
+          update_id: 99002,
+          message: { message_id: 1, chat: { id: 100000201, type: 'private' }, text: '/start' },
+        }),
+      })
+    );
+    assert.equal(pollingModeWebhookRes.status, 403);
+
+    // Competing worker lease prevents manual polling race
+    assert.equal(tryAcquireOrRenewPollerLease(ctx.db, 'other-instance-id', 60_000), true);
+    const prevCount = calledMethods.length;
+    const leaseBlocked = await runManualTelegramPollOnce({ db: ctx.db });
+    assert.equal(leaseBlocked.ok, false);
+    assert.equal(calledMethods.length, prevCount);
+  } finally {
+    globalThis.fetch = originalFetch;
+    cleanup();
+  }
+});
+
+test('Cloudflare Worker mode enforces PROXY_SECRET in backend config and fail-closed Worker template', async () => {
+  const { ctx, cleanup } = setupIsolatedDb();
+  const prevProxySecret = process.env.TELEGRAM_PROXY_SECRET;
+  delete process.env.TELEGRAM_PROXY_SECRET;
+
+  try {
+    assert.throws(
+      () =>
+        updateTelegramAdminConfig(ctx.db, {
+          connectionMode: 'cloudflare_worker',
+          proxyUrl: 'https://relay.example.workers.dev',
+        }),
+      /PROXY_SECRET/
+    );
+
+    const template = getCloudflareWorkerTemplate();
+    assert.ok(
+      template.includes(
+        "JSON.stringify({ ok: false, description: 'Worker PROXY_SECRET is not configured' })"
+      )
+    );
+    assert.ok(template.includes('timingSafeMatch'));
+
+    // Execute exported Worker fetch handler dynamically to assert 500 when missing & 401 on wrong secret
+    const workerModuleCode = template.replace('export default {', 'return {');
+    const worker = new Function(workerModuleCode)() as {
+      fetch: (req: Request, env: Record<string, unknown>) => Promise<Response>;
+    };
+
+    const resMissingEnv = await worker.fetch(
+      new Request('https://relay.example.workers.dev/bot123/getMe'),
+      {}
+    );
+    assert.equal(resMissingEnv.status, 500);
+
+    const resWrongSecret = await worker.fetch(
+      new Request('https://relay.example.workers.dev/bot123/getMe', {
+        headers: { 'X-Telegram-Proxy-Secret': 'wrong-secret' },
+      }),
+      { PROXY_SECRET: 'super-secret-value-1234' }
+    );
+    assert.equal(resWrongSecret.status, 401);
+  } finally {
+    if (prevProxySecret === undefined) delete process.env.TELEGRAM_PROXY_SECRET;
+    else process.env.TELEGRAM_PROXY_SECRET = prevProxySecret;
     cleanup();
   }
 });

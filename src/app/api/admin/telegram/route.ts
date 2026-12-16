@@ -5,12 +5,16 @@ import {
   requireRolesUser,
 } from '../../../../../server/next/route-helpers';
 import {
+  getEffectiveTelegramConfig,
   getTelegramAdminConfigView,
   listTelegramDeliveryLogs,
   updateTelegramAdminConfig,
 } from '../../../../../server/services/telegram-transport';
 import { listTelegramSubscribers } from '../../../../../server/services/telegram-subscribers';
-import { getCloudflareWorkerTemplate } from '../../../../../server/services/telegram-bot-service';
+import {
+  clearTelegramWebhookIfNeeded,
+  getCloudflareWorkerTemplate,
+} from '../../../../../server/services/telegram-bot-service';
 import {
   restartTelegramBackgroundWorker,
   syncTelegramBackgroundWorker,
@@ -47,7 +51,20 @@ export async function PUT(request: Request) {
 
   const { db, auditRepo } = getServerContext();
   try {
+    const previousCfg = getEffectiveTelegramConfig(db);
     const config = updateTelegramAdminConfig(db, raw);
+
+    let warning: string | undefined;
+    const leavingActiveWebhook =
+      previousCfg.receiveMode === 'webhook' &&
+      (!config.enabled || config.receiveMode !== 'webhook');
+    if (leavingActiveWebhook && previousCfg.botToken) {
+      const clearRes = await clearTelegramWebhookIfNeeded(db);
+      if (!clearRes.ok && clearRes.error) {
+        warning = `تنظیمات ذخیره شد، اما حذف Webhook از سمت تلگرام خطا داد: ${clearRes.error}`;
+      }
+    }
+
     const pollerStatus = restartTelegramBackgroundWorker();
     auditRepo.record({
       actorId: parsed.user.id,
@@ -58,7 +75,7 @@ export async function PUT(request: Request) {
       entityId: 'config',
       summary: `به‌روزرسانی تنظیمات ربات تلگرام (وضعیت: ${config.enabled ? 'فعال' : 'غیرفعال'}، دریافت: ${config.receiveMode}، اتصال: ${config.connectionMode})`,
     });
-    return NextResponse.json({ config, pollerStatus });
+    return NextResponse.json({ config, pollerStatus, ...(warning ? { warning } : {}) });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'خطا در ذخیره تنظیمات تلگرام' },

@@ -12,7 +12,10 @@ import {
 } from '../../../../../../server/services/telegram-poller';
 import { runNightlyTelegramReport } from '../../../../../../server/services/telegram-notifications';
 import { upsertTelegramSubscriberBinding } from '../../../../../../server/services/telegram-subscribers';
-import { getTelegramAdminConfigView } from '../../../../../../server/services/telegram-transport';
+import {
+  getEffectiveTelegramConfig,
+  getTelegramAdminConfigView,
+} from '../../../../../../server/services/telegram-transport';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -70,7 +73,20 @@ export async function POST(request: Request) {
     }
 
     case 'poll_updates': {
-      const result = await runManualTelegramPollOnce();
+      const cfg = getEffectiveTelegramConfig(db);
+      if (cfg.receiveMode !== 'polling') {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'حالت دریافت فعلی روی Webhook تنظیم شده است. برای همگام‌سازی دستی ابتدا حالت دریافت را به Polling تغییر داده و ذخیره کنید.',
+            config: getTelegramAdminConfigView(db),
+            pollerStatus: getTelegramPollerStatus(),
+          },
+          { status: 400 }
+        );
+      }
+      const result = await runManualTelegramPollOnce({ db });
       return NextResponse.json(
         {
           ...result,

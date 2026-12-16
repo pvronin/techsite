@@ -913,7 +913,7 @@ export const api = {
       eventDefinitions: TelegramEventDefinition[];
     }>('/api/admin/telegram'),
   updateAdminTelegramConfig: (payload: Record<string, unknown>) =>
-    request<{ config: TelegramAdminConfig; pollerStatus: TelegramPollerStatus }>(
+    request<{ config: TelegramAdminConfig; pollerStatus: TelegramPollerStatus; warning?: string }>(
       '/api/admin/telegram',
       {
         method: 'PUT',

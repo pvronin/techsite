@@ -7,7 +7,7 @@ import { toPublicUser } from '../repositories/user.repository';
 import { invalidateStoreCache } from '../utils/cache';
 import { revalidateStorefrontCache } from '../utils/revalidate';
 import type { UserProfile, UserRole } from '../../src/shared/types';
-import { getClientIpFromHeaders } from '../middleware/rate-limit.middleware';
+import { getClientIpFromHeaders, isTrustedProxyActive } from '../middleware/rate-limit.middleware';
 
 export interface ServiceJsonResult<T = Record<string, unknown>> {
   status: number;
@@ -29,14 +29,27 @@ export function isHttpsRequest(request: Request): boolean {
   return Boolean(origin?.startsWith('https://'));
 }
 
+function parseHostname(rawHost: string): string {
+  const hostVal = rawHost.split(',')[0].trim().toLowerCase();
+  return hostVal.startsWith('[') ? hostVal.slice(1, hostVal.indexOf(']')) : hostVal.split(':')[0];
+}
+
+function getEffectiveHostname(request: Request): string {
+  const directHostRaw = request.headers.get('host') || '';
+  const directHostname = parseHostname(directHostRaw);
+  const directIsLocal =
+    directHostname === 'localhost' || directHostname === '127.0.0.1' || directHostname === '::1';
+  const forwardedHostRaw = request.headers.get('x-forwarded-host') || '';
+  const forwardedHostname = parseHostname(forwardedHostRaw);
+
+  if (isTrustedProxyActive(directIsLocal ? '127.0.0.1' : '') && forwardedHostname) {
+    return forwardedHostname;
+  }
+  return directHostname || forwardedHostname;
+}
+
 export function getNextClientIp(request: Request): string {
-  const hostVal = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
-  const hostOnly = hostVal.startsWith('[')
-    ? hostVal.slice(1, hostVal.indexOf(']'))
-    : hostVal.split(':')[0];
+  const hostOnly = getEffectiveHostname(request);
   const isLocalHost = hostOnly === 'localhost' || hostOnly === '127.0.0.1' || hostOnly === '::1';
   return getClientIpFromHeaders(request.headers, isLocalHost ? '127.0.0.1' : '');
 }
@@ -47,13 +60,7 @@ export function isLocalNextBootstrapRequest(request: Request): boolean {
     ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1' || ip.startsWith('::ffff:127.');
   if (!remoteIsLoopback) return false;
 
-  const hostHeader = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
-    .split(',')[0]
-    .trim()
-    .toLowerCase();
-  const hostname = hostHeader.startsWith('[')
-    ? hostHeader.slice(1, hostHeader.indexOf(']'))
-    : hostHeader.split(':')[0];
+  const hostname = getEffectiveHostname(request);
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
 }
 

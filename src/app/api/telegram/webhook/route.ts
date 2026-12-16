@@ -19,6 +19,13 @@ export async function POST(request: Request) {
   const { db } = getServerContext();
   const cfg = getEffectiveTelegramConfig(db);
 
+  if (!cfg.enabled || cfg.receiveMode !== 'webhook') {
+    return NextResponse.json(
+      { error: 'دریافت پیام از طریق Webhook در تنظیمات ربات غیرفعال است.' },
+      { status: 403 }
+    );
+  }
+
   if (!cfg.webhookSecret) {
     return NextResponse.json(
       { error: 'رمز امنیتی Webhook تلگرام هنوز تنظیم نشده است.' },

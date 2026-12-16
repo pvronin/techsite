@@ -4,9 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  getClientIpFromHeaders,
   ProgressiveAccountLimiter,
   SlidingWindowRateLimiter,
 } from '../middleware/rate-limit.middleware';
+import { getServerContext } from '../db/bootstrap';
 import { resolveAppUrl, resolveSessionSecret } from '../config/env';
 
 test('SlidingWindowRateLimiter enforces limits, computes Retry-After, expires old entries, and resets on demand', () => {
@@ -254,6 +256,72 @@ test('Cache utility, shared storefront route loader, and seed URLs work cleanly'
       isLocalRequest: true,
     });
     assert.equal(bootSecond.status, 403);
+  } finally {
+    if (prevDbPath === undefined) {
+      delete process.env.SQLITE_DB_PATH;
+    } else {
+      process.env.SQLITE_DB_PATH = prevDbPath;
+    }
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('SQLite-backed rate limiters persist across instances and getClientIpFromHeaders resists X-Forwarded-For spoofing', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-rl-test-'));
+  const prevDbPath = process.env.SQLITE_DB_PATH;
+  process.env.SQLITE_DB_PATH = path.join(tempDir, 'store.sqlite');
+
+  try {
+    const { db } = getServerContext();
+
+    // Two distinct instances share rate limit counts through SQLite
+    const ipLimiterA = new SlidingWindowRateLimiter(10_000, 2, db);
+    const ipLimiterB = new SlidingWindowRateLimiter(10_000, 2, db);
+    assert.equal(ipLimiterA.record('ip:203.0.113.5', 1_000).allowed, true);
+    assert.equal(ipLimiterB.record('ip:203.0.113.5', 2_000).remaining, 0);
+    assert.equal(ipLimiterA.check('ip:203.0.113.5', 3_000).allowed, false);
+    ipLimiterB.reset('ip:203.0.113.5');
+    assert.equal(ipLimiterA.check('ip:203.0.113.5', 3_500).allowed, true);
+
+    const acctA = new ProgressiveAccountLimiter(60_000, 2, [5_000, 15_000], db);
+    const acctB = new ProgressiveAccountLimiter(60_000, 2, [5_000, 15_000], db);
+    assert.equal(acctA.recordFailure('acct:ali', 1_000).allowed, true);
+    assert.equal(acctB.recordFailure('acct:ali', 2_000).allowed, true);
+    const cooldown = acctA.recordFailure('acct:ali', 3_000);
+    assert.equal(cooldown.allowed, false);
+    assert.equal(cooldown.retryAfterSeconds, 5);
+    assert.equal(acctB.check('acct:ali', 4_000).allowed, false);
+    acctB.reset('acct:ali');
+    assert.equal(acctA.check('acct:ali', 4_500).allowed, true);
+
+    // Local direct connection ignores spoofed X-Forwarded-For unless trustProxy is enabled
+    assert.equal(
+      getClientIpFromHeaders(
+        { get: (name) => (name === 'x-forwarded-for' ? '1.2.3.4' : null) },
+        '127.0.0.1'
+      ),
+      '127.0.0.1'
+    );
+
+    // Behind trusted proxy (1 hop), ignores client-spoofed leftmost IP and returns proxy-appended IP
+    assert.equal(
+      getClientIpFromHeaders(
+        { get: (name) => (name === 'x-forwarded-for' ? '1.2.3.4, 198.51.100.77' : null) },
+        '',
+        { trustProxy: true, trustedProxyHops: 1 }
+      ),
+      '198.51.100.77'
+    );
+
+    // Strict untrusted proxy ignores headers even without fallback IP
+    assert.equal(
+      getClientIpFromHeaders(
+        { get: (name) => (name === 'x-forwarded-for' ? '198.51.100.77' : null) },
+        '',
+        { trustProxy: false }
+      ),
+      'unknown'
+    );
   } finally {
     if (prevDbPath === undefined) {
       delete process.env.SQLITE_DB_PATH;

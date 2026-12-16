@@ -383,6 +383,23 @@ export function initializeSchema(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_return_requests_user ON return_requests(user_id, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_return_requests_order_item ON return_requests(order_item_id, status);
     CREATE INDEX IF NOT EXISTS idx_return_requests_status ON return_requests(status, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS rate_limit_buckets (
+      key TEXT PRIMARY KEY,
+      timestamps_json TEXT NOT NULL DEFAULT '[]',
+      expires_at_ms INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS account_backoff_buckets (
+      key TEXT PRIMARY KEY,
+      failures INTEGER NOT NULL DEFAULT 0,
+      window_start_ms INTEGER NOT NULL,
+      blocked_until_ms INTEGER NOT NULL,
+      expires_at_ms INTEGER NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_rate_limit_buckets_exp ON rate_limit_buckets(expires_at_ms);
+    CREATE INDEX IF NOT EXISTS idx_account_backoff_buckets_exp ON account_backoff_buckets(expires_at_ms);
   `);
 
   // Safe migrations for existing databases

@@ -1047,6 +1047,28 @@ export async function configureTelegramWebhook(
   return { ok: false, error: res.description || 'ثبت Webhook در تلگرام ناموفق بود.' };
 }
 
+export async function clearTelegramWebhookIfNeeded(
+  db: DatabaseSync
+): Promise<{ ok: boolean; error?: string }> {
+  const cfg = getEffectiveTelegramConfig(db);
+  if (!cfg.botToken) {
+    return { ok: true };
+  }
+  const res = await callTelegramApi(
+    db,
+    'deleteWebhook',
+    { drop_pending_updates: false },
+    { bypassEnabledCheck: true, timeoutMs: 8000 }
+  );
+  if (res.ok) {
+    return { ok: true };
+  }
+  return {
+    ok: false,
+    error: res.description || 'حذف خودکار Webhook در سمت تلگرام ناموفق بود.',
+  };
+}
+
 export async function pollTelegramUpdatesOnce(
   db: DatabaseSync,
   options: { timeoutSeconds?: number; signal?: AbortSignal; autoDeleteWebhook?: boolean } = {}
@@ -1058,6 +1080,13 @@ export async function pollTelegramUpdatesOnce(
   const cfg = getEffectiveTelegramConfig(db);
   if (!cfg.botToken) {
     return { ok: false, processed: 0, error: 'ابتدا توکن ربات را وارد و ذخیره کنید.' };
+  }
+  if (cfg.receiveMode !== 'polling') {
+    return {
+      ok: false,
+      processed: 0,
+      error: 'حالت دریافت فعلی روی Webhook است و Polling در این حالت مجاز نیست.',
+    };
   }
 
   const pollTimeout = Math.max(0, Math.min(25, Math.trunc(options.timeoutSeconds ?? 0)));
@@ -1082,6 +1111,7 @@ export async function pollTelegramUpdatesOnce(
   if (
     !res.ok &&
     options.autoDeleteWebhook !== false &&
+    cfg.receiveMode === 'polling' &&
     (res.error_code === 409 ||
       (res.description && res.description.toLowerCase().includes('webhook')))
   ) {
@@ -1122,6 +1152,7 @@ export async function pollTelegramUpdatesOnce(
   const updates = Array.isArray(res.result) ? res.result : [];
   let maxId = cfg.lastUpdateOffset;
   let processed = 0;
+  let failedError: string | null = null;
 
   for (const upd of updates) {
     try {
@@ -1129,11 +1160,15 @@ export async function pollTelegramUpdatesOnce(
       if (outcome.processed) {
         processed += 1;
       }
+      if (typeof upd.update_id === 'number' && upd.update_id + 1 > maxId) {
+        maxId = upd.update_id + 1;
+      }
     } catch (err) {
       console.error('[telegram-poller] Failed handling update:', upd.update_id, err);
-    }
-    if (typeof upd.update_id === 'number' && upd.update_id + 1 > maxId) {
-      maxId = upd.update_id + 1;
+      failedError =
+        err instanceof Error && err.message ? err.message : 'خطا در پردازش پیام دریافتی از تلگرام.';
+      // Stop advancing watermark at the first failed update so Telegram/SQLite can retry it cleanly
+      break;
     }
   }
 
@@ -1143,28 +1178,53 @@ export async function pollTelegramUpdatesOnce(
     ).run(maxId, new Date().toISOString());
   }
 
+  if (failedError !== null) {
+    return { ok: false, processed, error: failedError };
+  }
+
   return { ok: true, processed };
 }
 
 export function getCloudflareWorkerTemplate(): string {
   return `// Cloudflare Worker — پل امن تلگرام برای عبور از فیلترینگ و اتصال به فروشگاه
-// متغیر اختیاری در تنظیمات Worker (Environment Variables):
-// PROXY_SECRET = همان رمز اختیاری بخش پروکسی در پنل فروشگاه
+// متغیر الزامی در تنظیمات Worker (Settings -> Variables and Secrets):
+// PROXY_SECRET = همان رمز امنیتی بخش پروکسی در پنل فروشگاه (برای جلوگیری از سوءاستفاده عمومی)
+
+function timingSafeMatch(a, b) {
+  const enc = new TextEncoder();
+  const ab = enc.encode(String(a || ''));
+  const bb = enc.encode(String(b || ''));
+  if (ab.length === 0 || ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1) مسیر خروجی: سایت -> Worker -> api.telegram.org
+    // مسیر خروجی امن: سایت -> Worker -> api.telegram.org
     if (url.pathname.startsWith('/bot')) {
-      if (env.PROXY_SECRET) {
-        const supplied = request.headers.get('X-Telegram-Proxy-Secret') || '';
-        if (supplied !== env.PROXY_SECRET) {
-          return new Response(JSON.stringify({ ok: false, description: 'Unauthorized proxy' }), {
-            status: 401,
+      const configuredSecret = typeof env.PROXY_SECRET === 'string' ? env.PROXY_SECRET.trim() : '';
+      if (!configuredSecret) {
+        return new Response(
+          JSON.stringify({ ok: false, description: 'Worker PROXY_SECRET is not configured' }),
+          {
+            status: 500,
             headers: { 'Content-Type': 'application/json' },
-          });
-        }
+          }
+        );
+      }
+
+      const supplied = request.headers.get('X-Telegram-Proxy-Secret') || '';
+      if (!timingSafeMatch(supplied, configuredSecret)) {
+        return new Response(JSON.stringify({ ok: false, description: 'Unauthorized proxy' }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
 
       const upstreamUrl = 'https://api.telegram.org' + url.pathname + url.search;
