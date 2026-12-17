@@ -481,7 +481,7 @@ export const CartDrawer: React.FC = () => {
                         loading="lazy"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        className="w-20 h-16 object-cover rounded-lg bg-slate-100 border border-slate-100 shrink-0"
+                        className="avatech-cart-image w-20 h-16 rounded-lg border border-slate-100 shrink-0"
                       />
                       <div className="flex-1 min-w-0 space-y-1">
                         <h3 className="text-xs font-bold text-slate-900 truncate">
