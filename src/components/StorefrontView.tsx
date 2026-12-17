@@ -928,7 +928,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           {/* Product Grid */}
           <div className="lg:col-span-9">
             {catalogLoading ? (
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
@@ -968,7 +968,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <div className="space-y-8">
                 <div
                   data-testid="product-grid"
-                  className="grid grid-cols-1 min-[380px]:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
                 >
                   {pagedProducts.items.map((product, idx) => (
                     <ProductCard key={product.id} product={product} priority={idx < 2} />
