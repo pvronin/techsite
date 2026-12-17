@@ -279,7 +279,7 @@ export const HomeView: React.FC<{
       {/* Full-Width Top Editorial Campaign Banner Slider */}
       <HomeHeroSlider slides={heroSlides} locale={locale} onNavigate={navigate} />
 
-      <div className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-14">
+      <div className="mx-auto max-w-[1320px] space-y-12 px-4 sm:px-6">
         {/* Live Timed Group Flash Campaign Carousel */}
         {liveCampaign && liveCampaignProducts.length > 0 && (
           <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
@@ -346,7 +346,7 @@ export const HomeView: React.FC<{
             }
           />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
             {(categories.length > 0
               ? categories
               : [
