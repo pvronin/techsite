@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang={defaultLocale} dir={dir} data-scroll-behavior="smooth">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+      <body className="min-h-dvh bg-slate-50 text-slate-900 antialiased">
         <StoreProvider initialBootstrap={initialBootstrap}>
           <AppChrome>{children}</AppChrome>
         </StoreProvider>
