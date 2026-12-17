@@ -148,6 +148,204 @@
   }
 }
 
+  .avatech-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid rgb(226 232 240 / 0.9);
+    border-radius: 1.125rem;
+    background: linear-gradient(135deg, #fff 0%, #f8fbff 100%);
+    box-shadow: var(--avatech-shadow-card);
+  }
+
+  .avatech-page-header__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+
+  .avatech-page-header__icon {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #dbeafe;
+    border-radius: 0.9rem;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  .avatech-page-header__eyebrow {
+    color: #2563eb;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.025em;
+  }
+
+  .avatech-page-header__title {
+    color: #0f172a;
+    font-size: clamp(1.25rem, 2vw, 1.75rem);
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  .avatech-page-header__description {
+    max-width: 48rem;
+    color: #64748b;
+    font-size: 0.875rem;
+    line-height: 1.8;
+  }
+
+  .avatech-page-header__actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .avatech-section-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .avatech-section-heading__title {
+    color: #0f172a;
+    font-size: clamp(1.15rem, 1.8vw, 1.5rem);
+    font-weight: 800;
+    line-height: 1.45;
+  }
+
+  .avatech-section-heading__description {
+    margin-top: 0.25rem;
+    color: #64748b;
+    font-size: 0.875rem;
+    line-height: 1.7;
+  }
+
+  .avatech-kpi-card {
+    border: 1px solid rgb(226 232 240 / 0.92);
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #fff 0%, #fbfdff 100%);
+    box-shadow: var(--avatech-shadow-card);
+    transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+  }
+
+  .avatech-kpi-card:hover {
+    transform: translateY(-2px);
+    border-color: #bfdbfe;
+    box-shadow: var(--avatech-shadow-card-hover);
+  }
+
+  .avatech-admin-shell table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .avatech-admin-shell thead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f8fafc;
+  }
+
+  .avatech-admin-shell th {
+    color: #475569;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .avatech-admin-shell tbody tr {
+    transition: background-color 140ms ease;
+  }
+
+  .avatech-admin-shell tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  .avatech-app-shell :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
+    transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+  }
+
+  .avatech-app-shell :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select) {
+    min-height: 2.75rem;
+  }
+
+  .avatech-app-shell :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea):focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgb(59 130 246 / 0.12);
+  }
+
+  .avatech-app-shell textarea {
+    min-height: 7rem;
+    resize: vertical;
+  }
+
+  .avatech-checkout-form input:not([type='checkbox']),
+  .avatech-checkout-form select,
+  .avatech-checkout-form textarea {
+    min-height: 2.875rem;
+    border-radius: 0.8rem;
+  }
+
+  .avatech-checkout-form input:focus,
+  .avatech-checkout-form select:focus,
+  .avatech-checkout-form textarea:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgb(37 99 235 / 0.12);
+  }
+
+  .avatech-mobile-filter-footer {
+    position: sticky;
+    bottom: 0;
+    margin: 1rem -1.25rem -1.25rem;
+    padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
+    border-top: 1px solid #e2e8f0;
+    background: rgb(255 255 255 / 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  @media (max-width: 640px) {
+    .avatech-page-header {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 1rem;
+      padding: 1rem;
+    }
+
+    .avatech-page-header__actions {
+      width: 100%;
+    }
+
+    .avatech-page-header__actions > * {
+      flex: 1 1 auto;
+    }
+
+    .avatech-section-heading {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .avatech-admin-shell th,
+    .avatech-admin-shell td {
+      padding-inline: 0.75rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatech-kpi-card {
+      transition: none;
+    }
+  }
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
