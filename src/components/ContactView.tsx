@@ -18,6 +18,7 @@ import { api } from '../services/api';
 import { formatDate, formatNumber } from '../shared/i18n';
 import { OFFICIAL_SOCIAL_CHANNELS, PERSONAL_SUPPORT_ACCOUNTS } from '../shared/social';
 import { SocialPlatformIcon } from './SocialPlatformIcon';
+import { PageHeader } from './ui/Primitives';
 
 export const ContactView: React.FC = () => {
   const { user, supportTickets, unreadSupportCount, refreshSupportTickets, markSupportRead } =
@@ -77,16 +78,14 @@ export const ContactView: React.FC = () => {
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-          {isEn ? 'Contact & Support Center' : 'تماس با ما و مرکز پشتیبانی'}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {isEn
+      <PageHeader
+        title={isEn ? 'Contact & Support Center' : 'تماس با ما و مرکز پشتیبانی'}
+        description={
+          isEn
             ? 'Connect via our official social channels, personal specialist Telegram/Bale, or send a persistent ticket inside your account.'
-            : 'می‌توانید از طریق شبکه‌های اجتماعی، اکانت‌های شخصی پشتیبانی یا ارسال تیکت مستقیم در حساب کاربری با ما در ارتباط باشید.'}
-        </p>
-      </div>
+            : 'می‌توانید از طریق شبکه‌های اجتماعی، اکانت‌های شخصی پشتیبانی یا ارسال تیکت مستقیم در حساب کاربری با ما در ارتباط باشید.'
+        }
+      />
 
       {/* Social Media & Personal Direct Support Channels */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
