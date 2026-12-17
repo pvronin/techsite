@@ -92,6 +92,15 @@ export const Navbar: React.FC = () => {
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
+    if (!menuOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [menuOpen]);
+
+  useEffect(() => {
     if (menuOpen) {
       setMenuPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
       return;
@@ -854,7 +863,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 hover:text-slate-900"
               aria-label={t.close}
             >
               <X className="w-5 h-5" />
@@ -871,7 +880,8 @@ export const Navbar: React.FC = () => {
                   navigate(item.target);
                   setMenuOpen(false);
                 }}
-                className={`block w-full text-start px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                aria-current={item.active ? "page" : undefined}
+                className={`flex min-h-11 w-full items-center text-start px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   item.active
                     ? 'bg-slate-900 text-white'
                     : item.accent
@@ -892,7 +902,7 @@ export const Navbar: React.FC = () => {
                     navigate({ view: 'bookmarks' });
                     setMenuOpen(false);
                   }}
-                  className="block px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                  className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                 >
                   {t.navBookmarks} ({formatNumber(bookmarkIds.length, locale)})
                 </a>
@@ -903,7 +913,7 @@ export const Navbar: React.FC = () => {
                     navigate({ view: 'contact' });
                     setMenuOpen(false);
                   }}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
+                  className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
                 >
                   <span>{isEn ? 'Support & Messages' : 'پشتیبانی و پیام‌های من'}</span>
                   {unreadSupportCount > 0 && (
@@ -920,7 +930,7 @@ export const Navbar: React.FC = () => {
                       navigate({ view: 'warehouse' });
                       setMenuOpen(false);
                     }}
-                    className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
+                    className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
                   >
                     {t.navWarehouse}
                   </a>
@@ -933,7 +943,7 @@ export const Navbar: React.FC = () => {
                       navigate({ view: 'admin' });
                       setMenuOpen(false);
                     }}
-                    className="block px-3 py-2 rounded-lg text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                    className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50"
                   >
                     {t.navAdmin}
                   </a>
