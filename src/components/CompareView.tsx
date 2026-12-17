@@ -17,7 +17,7 @@ import { isOptimizableLocalImage } from '../shared/media';
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product } from '../shared/types';
 import { StarRatingDisplay } from './StarRating';
-import { PageHeader } from './ui/Primitives';
+import { Button, PageHeader } from './ui/Primitives';
 
 const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> = [
   { key: 'processor', fa: 'پردازنده (CPU)', en: 'Processor (CPU)' },
@@ -101,14 +101,13 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
         actions={
           <>
             {compareIds.length > 0 && (
-              <button type="button" onClick={clearCompare} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{t.clearCompare}</span>
-              </button>
+              <Button size="sm" variant="secondary" leadingIcon={<Trash2 className="w-3.5 h-3.5" />} onClick={clearCompare}>
+                {t.clearCompare}
+              </Button>
             )}
-            <button type="button" onClick={() => navigate({ view: 'store' })} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+            <Button size="sm" onClick={() => navigate({ view: 'store' })}>
               {t.goStore}
-            </button>
+            </Button>
           </>
         }
       />
