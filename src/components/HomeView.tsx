@@ -24,6 +24,7 @@ import type { Product } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCarousel } from './ProductCarousel';
 import { type FullWidthHeroSlide, HomeHeroSlider } from './home/HomeHeroSlider';
+import { SectionHeader } from './ui/Primitives';
 
 const CATEGORY_PREVIEW_IMAGE: Record<string, string> = {
   laptop: '/assets/images/product_laptop_pro_1796758619144.jpg',
@@ -322,29 +323,28 @@ export const HomeView: React.FC<{
 
         {/* Category Portals */}
         <section aria-labelledby="home-categories-heading" className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div>
-              <h2 id="home-categories-heading" className="text-2xl font-extrabold text-slate-900">
-                {t.categoriesTitle}
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">{t.categoriesSubtitle}</p>
-            </div>
-            <a
-              href={routeToPath({ view: 'store' })}
-              onClick={(e) => {
-                e.preventDefault();
-                navigate({ view: 'store' });
-              }}
-              className="group/all text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
-            >
-              <span>{t.viewAllProducts}</span>
-              <ForwardIcon
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  isEn ? 'group-hover/all:translate-x-0.5' : 'group-hover/all:-translate-x-0.5'
-                }`}
-              />
-            </a>
-          </div>
+          <SectionHeader
+            headingId="home-categories-heading"
+            title={t.categoriesTitle}
+            description={t.categoriesSubtitle}
+            action={
+              <a
+                href={routeToPath({ view: 'store' })}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate({ view: 'store' });
+                }}
+                className="group/all inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-blue-700 hover:text-blue-800"
+              >
+                <span>{t.viewAllProducts}</span>
+                <ForwardIcon
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    isEn ? 'group-hover/all:translate-x-0.5' : 'group-hover/all:-translate-x-0.5'
+                  }`}
+                />
+              </a>
+            }
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {(categories.length > 0
