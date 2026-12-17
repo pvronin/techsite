@@ -156,7 +156,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <div className="avatech-navbar-shell sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
+      <div className="avatech-navbar-shell sticky top-0 z-40 bg-white/92 border-b border-slate-200/80">
         {bannerVisible && settings.announcementText && (
           <div className="bg-gradient-to-l from-slate-950 via-slate-900 to-blue-950 text-slate-100 text-xs py-1.5 px-4">
             <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
