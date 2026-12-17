@@ -782,15 +782,16 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           <nav
-            className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0"
+            className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-2 lg:pb-0 scroll-px-2 snap-x"
             aria-label="بخش‌های پنل مدیریت"
           >
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
+                aria-current={section === item.id ? 'page' : undefined}
                 onClick={() => setSection(item.id)}
-                className={`lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 text-start transition-colors whitespace-nowrap lg:whitespace-normal shrink-0 ${
+                className={`min-h-11 snap-start lg:w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2.5 text-start transition-colors whitespace-nowrap lg:whitespace-normal shrink-0 ${
                   section === item.id
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-700 hover:bg-slate-100'
