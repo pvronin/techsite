@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatNumber } from '../../shared/i18n';
 import { isOptimizableLocalImage } from '../../shared/media';
 import { type AppRoute, routeToPath } from '../../shared/routing';
@@ -34,7 +34,6 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
   ({ slides, locale, onNavigate }) => {
     const [slideIdx, setSlideIdx] = useState(0);
     const [heroPaused, setHeroPaused] = useState(false);
-    const [manualPaused, setManualPaused] = useState(false);
     const [heroAutoplayAllowed, setHeroAutoplayAllowed] = useState(false);
     const heroDragStart = useRef<number | null>(null);
 
@@ -59,12 +58,12 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
     }, []);
 
     useEffect(() => {
-      if (heroPaused || manualPaused || !heroAutoplayAllowed || slides.length <= 1) return;
+      if (heroPaused || !heroAutoplayAllowed || slides.length <= 1) return;
       const timer = window.setInterval(() => {
         setSlideIdx((prev) => (prev + 1) % slides.length);
       }, 6500);
       return () => window.clearInterval(timer);
-    }, [heroPaused, manualPaused, heroAutoplayAllowed, slides.length]);
+    }, [heroPaused, heroAutoplayAllowed, slides.length]);
 
     const goPrevSlide = () => {
       setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length);
@@ -147,7 +146,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
           <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-11">
             <div
               className="grid relative flex-1 items-center"
-              aria-live={heroPaused || manualPaused ? 'polite' : 'off'}
+              aria-live={heroPaused ? 'polite' : 'off'}
             >
               {slides.map((slide, idx) => {
                 const isActive = idx === safeSlideIdx;
@@ -242,36 +241,6 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
               </div>
 
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setManualPaused((prev) => !prev)}
-                  aria-pressed={manualPaused}
-                  aria-label={
-                    manualPaused
-                      ? isEn
-                        ? 'Resume automatic slides'
-                        : 'ادامه حرکت خودکار اسلایدر'
-                      : isEn
-                        ? 'Pause automatic slides'
-                        : 'توقف حرکت خودکار اسلایدر'
-                  }
-                  title={
-                    manualPaused
-                      ? isEn
-                        ? 'Resume autoplay'
-                        : 'ادامه پخش خودکار'
-                      : isEn
-                        ? 'Pause autoplay'
-                        : 'توقف پخش خودکار'
-                  }
-                  className={`w-9 h-9 rounded-xl border border-white/20 text-white active:scale-95 inline-flex items-center justify-center transition-all ${
-                    manualPaused
-                      ? 'bg-white text-slate-950'
-                      : 'bg-white/10 hover:bg-white hover:text-slate-950'
-                  }`}
-                >
-                  {manualPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
-                </button>
                 <button
                   type="button"
                   onClick={goPrevSlide}
