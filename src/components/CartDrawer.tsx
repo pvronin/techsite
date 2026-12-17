@@ -311,7 +311,7 @@ export const CartDrawer: React.FC = () => {
 
         <div
           ref={panelRef}
-          className={`relative bg-white w-full max-w-md h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative bg-white w-full max-w-md sm:max-w-lg h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isDrawerVisible ? 'translate-x-0' : isEn ? 'translate-x-full' : '-translate-x-full'
           }`}
         >
@@ -337,7 +337,7 @@ export const CartDrawer: React.FC = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg transition-colors"
+              className="w-10 h-10 inline-flex items-center justify-center text-slate-400 hover:text-slate-700 rounded-xl transition-colors"
               aria-label={isEn ? 'Close cart' : 'بستن سبد خرید'}
             >
               <X className="w-5 h-5" />
@@ -347,6 +347,7 @@ export const CartDrawer: React.FC = () => {
           {cart.length > 0 && step !== 'success' && (
             <div className="px-6 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center gap-3 text-xs">
               <span
+                aria-current={step === 'cart' ? 'step' : undefined}
                 className={`inline-flex items-center gap-1.5 font-bold ${
                   step === 'cart' ? 'text-blue-700' : 'text-emerald-700'
                 }`}
@@ -362,6 +363,7 @@ export const CartDrawer: React.FC = () => {
               </span>
               <span className="flex-1 h-px bg-slate-200" aria-hidden="true" />
               <span
+                aria-current={step === 'checkout' ? 'step' : undefined}
                 className={`inline-flex items-center gap-1.5 font-bold ${
                   step === 'checkout' ? 'text-blue-700' : 'text-slate-400'
                 }`}
@@ -378,7 +380,7 @@ export const CartDrawer: React.FC = () => {
             </div>
           )}
 
-          <div className="flex-1 overflow-y-auto thin-scrollbar p-6">
+          <div className="flex-1 overflow-y-auto thin-scrollbar p-4 sm:p-6">
             {step === 'success' && confirmedOrder ? (
               <CartDrawerOrderSuccess
                 order={confirmedOrder}
@@ -508,7 +510,7 @@ export const CartDrawer: React.FC = () => {
                                   ? `Decrease ${item.product.title}`
                                   : `کاهش تعداد ${item.product.title}`
                               }
-                              className="w-6 h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 active:scale-95 transition-all"
+                              className="w-9 h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 active:scale-95 transition-all"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -524,7 +526,7 @@ export const CartDrawer: React.FC = () => {
                                   ? `Increase ${item.product.title}`
                                   : `افزایش تعداد ${item.product.title}`
                               }
-                              className="w-6 h-6 rounded-md bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 disabled:opacity-35 disabled:cursor-not-allowed active:scale-95 transition-all"
+                              className="w-9 h-9 rounded-lg bg-white border border-slate-200/80 flex items-center justify-center text-slate-600 hover:text-slate-900 disabled:opacity-35 disabled:cursor-not-allowed active:scale-95 transition-all"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -536,7 +538,7 @@ export const CartDrawer: React.FC = () => {
                             aria-label={
                               isEn ? `Remove ${item.product.title}` : `حذف ${item.product.title}`
                             }
-                            className="text-slate-400 hover:text-red-600 p-1 rounded-md transition-colors"
+                            className="w-10 h-10 inline-flex items-center justify-center text-slate-400 hover:text-red-600 rounded-xl transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -547,7 +549,7 @@ export const CartDrawer: React.FC = () => {
                 })}
               </div>
             ) : (
-              <form id="checkout-form" onSubmit={handleSubmitOrder} className="space-y-4">
+              <form id="checkout-form" onSubmit={handleSubmitOrder} className="avatech-checkout-form space-y-5">
                 {/* Delivery Method Toggle */}
                 <div>
                   <span className="block text-xs font-semibold text-slate-700 mb-2">
@@ -923,7 +925,7 @@ export const CartDrawer: React.FC = () => {
           </div>
 
           {cart.length > 0 && step !== 'success' && (
-            <div className="p-6 border-t border-slate-200 bg-slate-50 space-y-4">
+            <div className="p-4 sm:p-6 border-t border-slate-200 bg-slate-50 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
               <div className="space-y-1.5 text-sm">
                 <div className="flex justify-between text-slate-600">
                   <span>{isEn ? 'Items Subtotal' : 'جمع کالاها'}</span>
