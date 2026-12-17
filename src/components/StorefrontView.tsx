@@ -753,7 +753,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
       {/* Semantic Breadcrumb & Category/Shop Header */}
-      <header className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
+      <header className="avatech-page-heading bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
         <nav
           aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'}
           className="flex items-center gap-2 text-xs text-slate-500"
