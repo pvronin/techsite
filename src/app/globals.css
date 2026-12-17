@@ -64,6 +64,10 @@
 }
 
 @layer components {
+  .avatech-app-shell :where(a, button, input, select, textarea) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .avatech-app-shell {
     background:
       radial-gradient(ellipse at 50% -18rem, rgb(219 234 254 / 0.42), transparent 42rem),
