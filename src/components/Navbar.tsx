@@ -321,7 +321,12 @@ export const Navbar: React.FC = () => {
 
           {/* Center Zone: Optimized Live Search (Desktop) */}
           <div ref={searchWrapperRef} className="hidden md:block relative flex-1 max-w-md mx-2">
-            <form onSubmit={submitLiveSearch} role="search" aria-label={t.liveSearchPlaceholder} className="relative">
+            <form
+              onSubmit={submitLiveSearch}
+              role="search"
+              aria-label={t.liveSearchPlaceholder}
+              className="relative"
+            >
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -739,7 +744,12 @@ export const Navbar: React.FC = () => {
             ref={mobileSearchWrapperRef}
             className="md:hidden border-t border-slate-200 bg-white px-4 py-2.5 relative"
           >
-            <form onSubmit={submitLiveSearch} role="search" aria-label={t.liveSearchPlaceholder} className="relative">
+            <form
+              onSubmit={submitLiveSearch}
+              role="search"
+              aria-label={t.liveSearchPlaceholder}
+              className="relative"
+            >
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -773,7 +783,11 @@ export const Navbar: React.FC = () => {
             </form>
 
             {showSuggestDropdown && (
-              <div id="mobile-live-search-results" role="listbox" className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+              <div
+                id="mobile-live-search-results"
+                role="listbox"
+                className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
+              >
                 {searchTerm.trim().length < 2 ? (
                   <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
                 ) : searchLoading ? (
@@ -880,7 +894,7 @@ export const Navbar: React.FC = () => {
                   navigate(item.target);
                   setMenuOpen(false);
                 }}
-                aria-current={item.active ? "page" : undefined}
+                aria-current={item.active ? 'page' : undefined}
                 className={`flex min-h-11 w-full items-center text-start px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
                   item.active
                     ? 'bg-slate-900 text-white'

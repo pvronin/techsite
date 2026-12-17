@@ -310,7 +310,11 @@ export const ProfileView: React.FC = () => {
             >
               {t.navBookmarks}
             </Button>
-            <Button size="sm" leadingIcon={<BackIcon className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+            <Button
+              size="sm"
+              leadingIcon={<BackIcon className="w-4 h-4" />}
+              onClick={() => navigate({ view: 'store' })}
+            >
               {t.navStore}
             </Button>
           </>

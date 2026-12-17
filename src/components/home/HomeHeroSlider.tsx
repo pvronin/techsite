@@ -145,7 +145,10 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
 
           {/* Centered Inner Grid Aligned With Storefront Width */}
           <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-11">
-            <div className="grid relative flex-1 items-center" aria-live={heroPaused || manualPaused ? "polite" : "off"}>
+            <div
+              className="grid relative flex-1 items-center"
+              aria-live={heroPaused || manualPaused ? 'polite' : 'off'}
+            >
               {slides.map((slide, idx) => {
                 const isActive = idx === safeSlideIdx;
                 return (
@@ -153,7 +156,11 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                     key={slide.id}
                     role="group"
                     aria-roledescription={isEn ? 'slide' : 'اسلاید'}
-                    aria-label={isEn ? `${idx + 1} of ${slides.length}` : `${formatNumber(idx + 1, locale)} از ${formatNumber(slides.length, locale)}`}
+                    aria-label={
+                      isEn
+                        ? `${idx + 1} of ${slides.length}`
+                        : `${formatNumber(idx + 1, locale)} از ${formatNumber(slides.length, locale)}`
+                    }
                     aria-hidden={!isActive}
                     className={`col-start-1 row-start-1 max-w-2xl space-y-4 ${
                       isActive
@@ -258,7 +265,9 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                         : 'توقف پخش خودکار'
                   }
                   className={`w-9 h-9 rounded-xl border border-white/20 text-white active:scale-95 inline-flex items-center justify-center transition-all ${
-                    manualPaused ? 'bg-white text-slate-950' : 'bg-white/10 hover:bg-white hover:text-slate-950'
+                    manualPaused
+                      ? 'bg-white text-slate-950'
+                      : 'bg-white/10 hover:bg-white hover:text-slate-950'
                   }`}
                 >
                   {manualPaused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}

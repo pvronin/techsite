@@ -15,9 +15,11 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary: 'border border-transparent bg-slate-900 text-white hover:bg-blue-700',
-  secondary: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300',
+  secondary:
+    'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300',
   outline: 'border border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50',
-  ghost: 'border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+  ghost:
+    'border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
   danger: 'border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:border-red-300',
 };
 
@@ -48,9 +50,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       className={`inline-flex items-center justify-center gap-2 font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants[variant]} ${buttonSizes[size]} ${fullWidth ? 'w-full' : ''} ${className}`.trim()}
       {...props}
     >
-      {leadingIcon && <span className="shrink-0" aria-hidden="true">{leadingIcon}</span>}
+      {leadingIcon && (
+        <span className="shrink-0" aria-hidden="true">
+          {leadingIcon}
+        </span>
+      )}
       <span>{children}</span>
-      {trailingIcon && <span className="shrink-0" aria-hidden="true">{trailingIcon}</span>}
+      {trailingIcon && (
+        <span className="shrink-0" aria-hidden="true">
+          {trailingIcon}
+        </span>
+      )}
     </button>
   )
 );
@@ -72,7 +82,9 @@ export const StatusBadge: React.FC<{
   };
 
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-4 ${tones[tone]} ${className}`.trim()}>
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-4 ${tones[tone]} ${className}`.trim()}
+    >
       {children}
     </span>
   );
@@ -117,7 +129,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => (
   <header className={`avatech-page-header ${className}`.trim()}>
     <div className="avatech-page-header__main">
-      {icon && <span className="avatech-page-header__icon" aria-hidden="true">{icon}</span>}
+      {icon && (
+        <span className="avatech-page-header__icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
       <div className="min-w-0 space-y-1">
         {eyebrow && <p className="avatech-page-header__eyebrow">{eyebrow}</p>}
         <h1 className="avatech-page-header__title">{title}</h1>
@@ -145,7 +161,9 @@ export const SectionHeader: React.FC<SectionHeaderProps> = ({
 }) => (
   <div className={`avatech-section-heading ${className}`.trim()}>
     <div className="min-w-0">
-      <h2 id={headingId} className="avatech-section-heading__title">{title}</h2>
+      <h2 id={headingId} className="avatech-section-heading__title">
+        {title}
+      </h2>
       {description && <p className="avatech-section-heading__description">{description}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}

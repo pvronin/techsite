@@ -215,7 +215,13 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             </div>
 
             <StatusBadge
-              tone={stockState === 'out_of_stock' ? 'danger' : stockState === 'low_stock' ? 'warning' : 'success'}
+              tone={
+                stockState === 'out_of_stock'
+                  ? 'danger'
+                  : stockState === 'low_stock'
+                    ? 'warning'
+                    : 'success'
+              }
               className="whitespace-nowrap"
             >
               {stockState === 'out_of_stock'

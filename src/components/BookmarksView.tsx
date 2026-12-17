@@ -52,7 +52,11 @@ export const BookmarksView: React.FC = () => {
         title="علاقه‌مندی‌های من"
         description="محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید."
         actions={
-          <Button size="sm" leadingIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+          <Button
+            size="sm"
+            leadingIcon={<ArrowRight className="w-4 h-4" />}
+            onClick={() => navigate({ view: 'store' })}
+          >
             بازگشت به فروشگاه
           </Button>
         }

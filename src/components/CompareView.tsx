@@ -101,7 +101,12 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
         actions={
           <>
             {compareIds.length > 0 && (
-              <Button size="sm" variant="secondary" leadingIcon={<Trash2 className="w-3.5 h-3.5" />} onClick={clearCompare}>
+              <Button
+                size="sm"
+                variant="secondary"
+                leadingIcon={<Trash2 className="w-3.5 h-3.5" />}
+                onClick={clearCompare}
+              >
                 {t.clearCompare}
               </Button>
             )}

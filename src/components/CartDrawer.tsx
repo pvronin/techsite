@@ -549,7 +549,11 @@ export const CartDrawer: React.FC = () => {
                 })}
               </div>
             ) : (
-              <form id="checkout-form" onSubmit={handleSubmitOrder} className="avatech-checkout-form space-y-5">
+              <form
+                id="checkout-form"
+                onSubmit={handleSubmitOrder}
+                className="avatech-checkout-form space-y-5"
+              >
                 {/* Delivery Method Toggle */}
                 <div>
                   <span className="block text-xs font-semibold text-slate-700 mb-2">

@@ -104,7 +104,11 @@ export const OrdersView: React.FC = () => {
             : 'پیگیری وضعیت پردازش انبار، ارسال سفارش‌ها و ثبت درخواست مرجوعی یا گارانتی.'
         }
         actions={
-          <Button size="sm" leadingIcon={<BackIcon className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+          <Button
+            size="sm"
+            leadingIcon={<BackIcon className="w-4 h-4" />}
+            onClick={() => navigate({ view: 'store' })}
+          >
             {t.goShop}
           </Button>
         }
