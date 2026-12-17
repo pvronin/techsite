@@ -32,6 +32,7 @@ import { routeToPath } from '../shared/routing';
 import { isOptimizableLocalImage } from '../shared/media';
 import type { Product } from '../shared/types';
 import { StarRatingDisplay } from './StarRating';
+import { StatusBadge } from './ui/Primitives';
 
 interface ProductCardProps {
   product: Product;
@@ -213,21 +214,16 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
               </div>
             </div>
 
-            <span
-              className={`text-[11px] font-semibold whitespace-nowrap shrink-0 px-2 py-1 rounded-full ${
-                stockState === 'out_of_stock'
-                  ? 'bg-red-50 text-red-700'
-                  : stockState === 'low_stock'
-                    ? 'bg-amber-50 text-amber-800'
-                    : 'bg-emerald-50 text-emerald-700'
-              }`}
+            <StatusBadge
+              tone={stockState === 'out_of_stock' ? 'danger' : stockState === 'low_stock' ? 'warning' : 'success'}
+              className="whitespace-nowrap"
             >
               {stockState === 'out_of_stock'
                 ? t.outOfStock
                 : stockState === 'low_stock'
                   ? `${t.lowStockOnly} ${formatNumber(product.stock, locale)}`
                   : t.inStock}
-            </span>
+            </StatusBadge>
           </div>
 
           {product.stock <= 0 ? (
