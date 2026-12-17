@@ -184,7 +184,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="lg:hidden p-2 -ms-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                className="lg:hidden -ms-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100"
                 aria-label={isEn ? 'Main navigation menu' : 'منوی اصلی'}
                 aria-expanded={menuOpen}
               >
@@ -312,7 +312,7 @@ export const Navbar: React.FC = () => {
 
           {/* Center Zone: Optimized Live Search (Desktop) */}
           <div ref={searchWrapperRef} className="hidden md:block relative flex-1 max-w-md mx-2">
-            <form onSubmit={submitLiveSearch} className="relative">
+            <form onSubmit={submitLiveSearch} role="search" aria-label={t.liveSearchPlaceholder} className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -382,7 +382,7 @@ export const Navbar: React.FC = () => {
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-11 h-9 rounded-lg object-cover bg-slate-100 shrink-0"
+                            className="w-11 h-9 rounded-lg object-contain p-1 bg-slate-100 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-slate-900 truncate">
@@ -434,7 +434,7 @@ export const Navbar: React.FC = () => {
               }}
               aria-label={isEn ? 'Search store' : 'جستجو در فروشگاه'}
               aria-expanded={mobileSearchOpen}
-              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+              className="md:hidden inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 shrink-0"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -462,7 +462,7 @@ export const Navbar: React.FC = () => {
                     setAlertsMenuOpen((prev) => !prev);
                     setAccountMenuOpen(false);
                   }}
-                  className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+                  className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
                   aria-label={t.restockNotifications}
                   aria-expanded={alertsMenuOpen}
                 >
@@ -526,7 +526,7 @@ export const Navbar: React.FC = () => {
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
+                            className="w-10 h-10 rounded-lg object-contain p-1 bg-slate-100 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-slate-900 truncate">
@@ -557,7 +557,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shrink-0"
+              className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shrink-0"
               aria-label={t.cart}
             >
               <ShoppingBag className="w-4 h-4" />
@@ -730,11 +730,14 @@ export const Navbar: React.FC = () => {
             ref={mobileSearchWrapperRef}
             className="md:hidden border-t border-slate-200 bg-white px-4 py-2.5 relative"
           >
-            <form onSubmit={submitLiveSearch} className="relative">
+            <form onSubmit={submitLiveSearch} role="search" aria-label={t.liveSearchPlaceholder} className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
+                role="combobox"
                 autoFocus
+                aria-expanded={showSuggestDropdown}
+                aria-controls="mobile-live-search-results"
                 aria-label={t.liveSearchPlaceholder}
                 value={searchTerm}
                 onFocus={() => setSearchFocused(true)}
@@ -743,7 +746,7 @@ export const Navbar: React.FC = () => {
                   setSearchFocused(true);
                 }}
                 placeholder={t.liveSearchPlaceholder}
-                className="w-full ps-9 pe-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600"
+                className="w-full min-h-11 ps-9 pe-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600"
               />
               {searchTerm && (
                 <button
@@ -761,7 +764,7 @@ export const Navbar: React.FC = () => {
             </form>
 
             {showSuggestDropdown && (
-              <div className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
+              <div id="mobile-live-search-results" role="listbox" className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
                 {searchTerm.trim().length < 2 ? (
                   <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
                 ) : searchLoading ? (
