@@ -17,6 +17,7 @@ import { isOptimizableLocalImage } from '../shared/media';
 import { routeToPath } from '../shared/routing';
 import type { LocaleCode, Product } from '../shared/types';
 import { StarRatingDisplay } from './StarRating';
+import { PageHeader } from './ui/Primitives';
 
 const SPEC_ROWS: Array<{ key: keyof Product['specs']; fa: string; en: string }> = [
   { key: 'processor', fa: 'پردازنده (CPU)', en: 'Processor (CPU)' },
@@ -93,35 +94,24 @@ export const CompareView: React.FC<{ initialProducts?: Product[] }> = ({
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
-            <ArrowLeftRight className="w-6 h-6 text-blue-700" />
-            <span>{t.compareTitle}</span>
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">{t.compareSubtitle}</p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {compareIds.length > 0 && (
-            <button
-              type="button"
-              onClick={clearCompare}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>{t.clearCompare}</span>
+      <PageHeader
+        icon={<ArrowLeftRight className="w-5 h-5" />}
+        title={t.compareTitle}
+        description={t.compareSubtitle}
+        actions={
+          <>
+            {compareIds.length > 0 && (
+              <button type="button" onClick={clearCompare} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{t.clearCompare}</span>
+              </button>
+            )}
+            <button type="button" onClick={() => navigate({ view: 'store' })} className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+              {t.goStore}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'store' })}
-            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-blue-700"
-          >
-            {t.goStore}
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {activeProducts.length < 2 ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
