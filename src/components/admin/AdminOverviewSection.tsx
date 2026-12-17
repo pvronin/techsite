@@ -35,8 +35,8 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
   return (
     <div className="space-y-6">
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="avatech-kpi-card p-5">
           <div className="text-xs text-slate-500">درآمد کل فروش (غیراز لغو)</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">
             {formatPrice(overview.totalRevenue, locale)}
@@ -45,7 +45,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             میانگین سبد: {formatPrice(overview.analytics?.averageOrderValue || 0, locale)}
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="avatech-kpi-card p-5">
           <div className="text-xs text-slate-500">کل سفارش‌ها</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">
             {formatNumber(overview.totalOrders, locale)} سفارش
@@ -55,7 +55,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             {formatNumber(overview.pendingOrders, locale)} در صف
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="avatech-kpi-card p-5">
           <div className="text-xs text-slate-500">محصولات و موجودی</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">
             {formatNumber(overview.totalProducts, locale)} کالا
@@ -65,7 +65,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
             {formatNumber(overview.outOfStockProducts, locale)} ناموجود
           </div>
         </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-5">
+        <div className="avatech-kpi-card p-5">
           <div className="text-xs text-slate-500">کاربران و دیدگاه‌ها</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">
             {formatNumber(overview.totalUsers, locale)} کاربر
