@@ -6,6 +6,7 @@ import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
+import { PageHeader } from './ui/Primitives';
 
 export const BookmarksView: React.FC = () => {
   const { bookmarkIds, user } = useAuthStore();
@@ -47,22 +48,16 @@ export const BookmarksView: React.FC = () => {
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">علاقه‌مندی‌های من</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate({ view: 'store' })}
-          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>بازگشت به فروشگاه</span>
-        </button>
-      </div>
+      <PageHeader
+        title="علاقه‌مندی‌های من"
+        description="محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید."
+        actions={
+          <button type="button" onClick={() => navigate({ view: 'store' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+            <ArrowRight className="w-4 h-4" />
+            <span>بازگشت به فروشگاه</span>
+          </button>
+        }
+      />
 
       {loading ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
