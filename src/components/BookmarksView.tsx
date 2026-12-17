@@ -6,7 +6,7 @@ import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
-import { PageHeader } from './ui/Primitives';
+import { Button, PageHeader } from './ui/Primitives';
 
 export const BookmarksView: React.FC = () => {
   const { bookmarkIds, user } = useAuthStore();
@@ -52,10 +52,9 @@ export const BookmarksView: React.FC = () => {
         title="علاقه‌مندی‌های من"
         description="محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید."
         actions={
-          <button type="button" onClick={() => navigate({ view: 'store' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
-            <ArrowRight className="w-4 h-4" />
-            <span>بازگشت به فروشگاه</span>
-          </button>
+          <Button size="sm" leadingIcon={<ArrowRight className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+            بازگشت به فروشگاه
+          </Button>
         }
       />
 
