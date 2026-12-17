@@ -463,3 +463,21 @@
     width: 100% !important;
   }
 }
+
+
+/* Mobile viewport and safe-area handling for fixed UI surfaces. */
+.avatech-compare-dock {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.avatech-mobile-nav-footer {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+
+.avatech-mobile-nav-header {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+.avatech-cart-drawer-header {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
