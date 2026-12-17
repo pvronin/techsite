@@ -30,7 +30,7 @@ import { formatNumber, getRoleLabel } from '../shared/i18n';
 import { validateNationalCode, validatePasswordStrength } from '../shared/validators';
 import type { TelegramLinkInfo, TelegramProfileStatus, UserAddress } from '../shared/types';
 import { SeoHead } from './SeoHead';
-import { PageHeader } from './ui/Primitives';
+import { Button, PageHeader } from './ui/Primitives';
 
 export const ProfileView: React.FC = () => {
   const {
@@ -302,14 +302,17 @@ export const ProfileView: React.FC = () => {
         }
         actions={
           <>
-            <button type="button" onClick={() => navigate({ view: 'bookmarks' })} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>{t.navBookmarks}</span>
-            </button>
-            <button type="button" onClick={() => navigate({ view: 'store' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
-              <BackIcon className="w-4 h-4" />
-              <span>{t.navStore}</span>
-            </button>
+            <Button
+              size="sm"
+              variant="secondary"
+              leadingIcon={<Bookmark className="w-3.5 h-3.5" />}
+              onClick={() => navigate({ view: 'bookmarks' })}
+            >
+              {t.navBookmarks}
+            </Button>
+            <Button size="sm" leadingIcon={<BackIcon className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+              {t.navStore}
+            </Button>
           </>
         }
       />
