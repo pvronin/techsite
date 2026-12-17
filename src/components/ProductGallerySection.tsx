@@ -43,7 +43,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="group relative border border-slate-200/90 rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center bg-slate-100/80 shadow-[var(--avatech-shadow-card)]">
+      <div className="avatech-product-gallery-main group relative border border-slate-200/90 rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center shadow-[var(--avatech-shadow-card)]">
         {!imgError && activeImage ? (
           <Image
             src={activeImage}
@@ -53,7 +53,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
             sizes="(max-width: 1024px) 100vw, 58vw"
             unoptimized={!isOptimizableLocalImage(activeImage)}
             onError={onImageError}
-            className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+            className="object-contain p-6 sm:p-8 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-slate-400">
@@ -107,7 +107,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
               fill
               sizes="96px"
               unoptimized={!isOptimizableLocalImage(imgUrl)}
-              className="object-cover"
+              className="object-contain p-2"
             />
           </button>
         ))}
