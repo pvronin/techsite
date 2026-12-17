@@ -754,7 +754,7 @@ export const AdminPanel: React.FC = () => {
   ];
 
   return (
-    <main className="avatech-admin-shell w-full min-h-screen px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
+    <main className="avatech-admin-shell w-full min-h-dvh px-4 sm:px-6 lg:px-8 py-5 sm:py-6">
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
         {/* Sidebar */}
         <aside className="avatech-admin-sidebar bg-white border border-slate-200 rounded-2xl p-4 space-y-2 lg:sticky lg:top-6 min-w-0">
