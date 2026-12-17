@@ -31,7 +31,7 @@ export const CompareDock: React.FC = () => {
 
   return (
     <div
-      className="no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-2xl bg-slate-900/95 backdrop-blur-md text-white border border-slate-700/80 rounded-2xl shadow-[0_18px_44px_-10px_rgba(15,23,42,0.45)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+      className="avatech-compare-dock no-print fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94vw] max-w-2xl bg-slate-900/95 backdrop-blur-md text-white border border-slate-700/80 rounded-2xl shadow-[0_18px_44px_-10px_rgba(15,23,42,0.45)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
       role="region"
       aria-label={t.compareTitle}
     >
