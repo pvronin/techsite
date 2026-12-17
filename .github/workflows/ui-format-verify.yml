@@ -1,0 +1,52 @@
+name: UI Format and Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/app/globals.css'
+      - 'src/components/**'
+
+permissions:
+  contents: write
+
+jobs:
+  format-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile
+
+      - name: Format source files
+        run: bun run format
+
+      - name: Type check
+        run: bun run typecheck
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Tests
+        run: bun run test
+
+      - name: Production build
+        run: bun run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Commit formatter output
+        run: |
+          git add src
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "style(ui): apply project formatter and verify changes"
+            git push origin HEAD:main
+          fi
