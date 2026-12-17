@@ -87,9 +87,9 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
   };
 
   return (
-    <article className="group h-full w-full bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[var(--avatech-shadow-card-hover)]">
+    <article className="avatech-product-card group h-full w-full">
       {/* Studio Image Surface */}
-      <div className="relative aspect-[4/3] bg-slate-100/80 overflow-hidden shrink-0">
+      <div className="avatech-product-card__media">
         <a
           href={productHref}
           draggable={false}
@@ -112,7 +112,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
               draggable={false}
               onDragStart={(e) => e.preventDefault()}
               onError={() => setImgError(true)}
-              className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+              className="avatech-product-card__image"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center bg-slate-100 text-slate-400 p-4">
@@ -126,7 +126,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
         <button
           type="button"
           onClick={() => void toggleBookmark(product.id)}
-          className={`absolute top-3 left-3 w-9 h-9 rounded-xl flex items-center justify-center border backdrop-blur-md shadow-xs transition-all active:scale-95 ${
+          className={`absolute top-3 start-3 w-9 h-9 rounded-xl flex items-center justify-center border backdrop-blur-md shadow-xs transition-all active:scale-95 ${
             isBookmarked
               ? 'bg-slate-900 text-white border-slate-900'
               : 'bg-white/85 text-slate-700 border-white/70 hover:bg-white hover:scale-105'
@@ -142,7 +142,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
         <button
           type="button"
           onClick={() => toggleCompare(product.id)}
-          className={`absolute top-3 right-3 px-2.5 h-9 rounded-xl inline-flex items-center gap-1.5 border backdrop-blur-md shadow-xs text-xs font-medium transition-all active:scale-95 ${
+          className={`absolute top-3 end-3 px-2.5 h-9 rounded-xl inline-flex items-center gap-1.5 border backdrop-blur-md shadow-xs text-xs font-medium transition-all active:scale-95 ${
             isCompared
               ? 'bg-blue-700 text-white border-blue-700'
               : 'bg-white/85 text-slate-700 border-white/70 hover:bg-white hover:scale-[1.02]'
@@ -214,12 +214,12 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             </div>
 
             <span
-              className={`text-xs font-semibold whitespace-nowrap shrink-0 ${
+              className={`text-[11px] font-semibold whitespace-nowrap shrink-0 px-2 py-1 rounded-full ${
                 stockState === 'out_of_stock'
-                  ? 'text-red-600'
+                  ? 'bg-red-50 text-red-700'
                   : stockState === 'low_stock'
-                    ? 'text-amber-700'
-                    : 'text-emerald-700'
+                    ? 'bg-amber-50 text-amber-800'
+                    : 'bg-emerald-50 text-emerald-700'
               }`}
             >
               {stockState === 'out_of_stock'
@@ -254,7 +254,7 @@ const ProductCardInner: React.FC<ProductCardProps> = ({ product, priority = fals
             <button
               type="button"
               onClick={handleAddToCart}
-              className={`w-full h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shadow-xs ${
+              className={`w-full h-11 px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.98] whitespace-nowrap shadow-xs ${
                 justAdded
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-slate-900 text-white hover:bg-blue-700'
