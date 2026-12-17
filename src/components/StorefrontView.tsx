@@ -81,6 +81,15 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   );
   const [currentPage, setCurrentPage] = useState<number>(resolvedInitialState.page);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileFiltersOpen(false);
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [mobileFiltersOpen]);
   const [catalogLoading, setCatalogLoading] = useState(!initialPagedProducts);
   const [pagedProducts, setPagedProducts] = useState<PaginatedResult<Product>>(
     initialPagedProducts || {
@@ -841,7 +850,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-sm font-medium text-slate-700 transition-all"
+                aria-haspopup="dialog"
+                aria-expanded={mobileFiltersOpen}
+                className="lg:hidden inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.98]"
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 <span>{isEn ? 'Filters' : 'فیلترهای تخصصی'}</span>
@@ -917,7 +928,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           {/* Product Grid */}
           <div className="lg:col-span-9">
             {catalogLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
@@ -957,7 +968,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <div className="space-y-8">
                 <div
                   data-testid="product-grid"
-                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
+                  className="grid grid-cols-1 min-[380px]:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
                 >
                   {pagedProducts.items.map((product, idx) => (
                     <ProductCard key={product.id} product={product} priority={idx < 2} />
@@ -1049,14 +1060,20 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
       {/* Mobile Filter Drawer */}
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-50 flex lg:hidden" dir={isEn ? 'ltr' : 'rtl'}>
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
+            aria-hidden="true"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto thin-scrollbar p-5 z-10 space-y-4 shadow-2xl">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-filter-title"
+            className="relative z-10 flex h-full w-80 max-w-[88vw] flex-col overflow-y-auto bg-white p-5 shadow-2xl"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 id="mobile-filter-title" className="text-base font-bold text-slate-900">
                 {isEn ? 'Hardware Filters' : 'فیلترهای تخصصی'}
               </h2>
               <button
@@ -1068,7 +1085,23 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            {renderFilterContent()}
+            <div className="min-w-0 flex-1 pb-4">{renderFilterContent()}</div>
+            <div className="avatech-mobile-filter-footer">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                disabled={catalogLoading}
+                className="flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
+              >
+                {catalogLoading
+                  ? isEn
+                    ? 'Updating results…'
+                    : 'در حال به‌روزرسانی نتایج...'
+                  : isEn
+                    ? `Show ${formatNumber(pagedProducts.total, locale)} products`
+                    : `نمایش ${formatNumber(pagedProducts.total, locale)} کالا`}
+              </button>
+            </div>
           </div>
         </div>
       )}
