@@ -311,7 +311,7 @@ export const CartDrawer: React.FC = () => {
 
         <div
           ref={panelRef}
-          className={`relative bg-white w-full max-w-md sm:max-w-lg h-full z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`avatech-cart-drawer-panel relative bg-white w-full max-w-md sm:max-w-lg h-dvh max-h-dvh min-h-0 z-10 flex flex-col shadow-2xl border-s border-slate-200 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isDrawerVisible ? 'translate-x-0' : isEn ? 'translate-x-full' : '-translate-x-full'
           }`}
         >
