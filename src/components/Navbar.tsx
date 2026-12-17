@@ -868,7 +868,7 @@ export const Navbar: React.FC = () => {
 
         <div
           ref={menuPanelRef}
-          className={`relative z-10 w-72 max-w-[85vw] h-full bg-white shadow-2xl border-e border-slate-200 flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative z-10 w-72 max-w-[85vw] h-dvh max-h-dvh min-h-0 bg-white shadow-2xl border-e border-slate-200 flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             menuVisible ? 'translate-x-0' : isEn ? '-translate-x-full' : 'translate-x-full'
           }`}
         >
