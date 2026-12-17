@@ -24,7 +24,6 @@ import type { Product } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCarousel } from './ProductCarousel';
 import { type FullWidthHeroSlide, HomeHeroSlider } from './home/HomeHeroSlider';
-import { SectionHeader } from './ui/Primitives';
 
 const CATEGORY_PREVIEW_IMAGE: Record<string, string> = {
   laptop: '/assets/images/product_laptop_pro_1796758619144.jpg',
@@ -279,13 +278,13 @@ export const HomeView: React.FC<{
       {/* Full-Width Top Editorial Campaign Banner Slider */}
       <HomeHeroSlider slides={heroSlides} locale={locale} onNavigate={navigate} />
 
-      <div className="mx-auto max-w-[1320px] space-y-12 px-4 sm:px-6">
+      <div className="max-w-[1320px] mx-auto px-3.5 sm:px-6 space-y-12 sm:space-y-14">
         {/* Live Timed Group Flash Campaign Carousel */}
         {liveCampaign && liveCampaignProducts.length > 0 && (
-          <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-5 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
+          <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-4 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-200/70">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-lg sm:text-2xl">
+                <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-base sm:text-2xl">
                   <span className="w-8 h-8 rounded-xl bg-red-600 text-white inline-flex items-center justify-center shrink-0 shadow-xs">
                     <Flame className="w-4 h-4" />
                   </span>
@@ -323,30 +322,34 @@ export const HomeView: React.FC<{
 
         {/* Category Portals */}
         <section aria-labelledby="home-categories-heading" className="space-y-6">
-          <SectionHeader
-            headingId="home-categories-heading"
-            title={t.categoriesTitle}
-            description={t.categoriesSubtitle}
-            action={
-              <a
-                href={routeToPath({ view: 'store' })}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate({ view: 'store' });
-                }}
-                className="group/all inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-blue-700 hover:text-blue-800"
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2
+                id="home-categories-heading"
+                className="text-xl sm:text-2xl font-extrabold text-slate-900"
               >
-                <span>{t.viewAllProducts}</span>
-                <ForwardIcon
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    isEn ? 'group-hover/all:translate-x-0.5' : 'group-hover/all:-translate-x-0.5'
-                  }`}
-                />
-              </a>
-            }
-          />
+                {t.categoriesTitle}
+              </h2>
+              <p className="text-sm text-slate-500 mt-1">{t.categoriesSubtitle}</p>
+            </div>
+            <a
+              href={routeToPath({ view: 'store' })}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate({ view: 'store' });
+              }}
+              className="group/all text-sm font-semibold text-blue-700 hover:text-blue-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <span>{t.viewAllProducts}</span>
+              <ForwardIcon
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isEn ? 'group-hover/all:translate-x-0.5' : 'group-hover/all:-translate-x-0.5'
+                }`}
+              />
+            </a>
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {(categories.length > 0
               ? categories
               : [

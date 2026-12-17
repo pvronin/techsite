@@ -8,7 +8,6 @@ import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order, OrderItem, PaginatedResult, ReturnRequest } from '../shared/types';
 import { ReturnTimelineCard } from './returns/ReturnTimelineCard';
-import { Button, PageHeader } from './ui/Primitives';
 
 const InvoiceModal = dynamic(() => import('./InvoiceModal').then((mod) => mod.InvoiceModal), {
   ssr: false,
@@ -95,24 +94,25 @@ export const OrdersView: React.FC = () => {
   };
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
-      <PageHeader
-        title={t.navOrders}
-        description={
-          isEn
-            ? 'Track warehouse processing, shipping status, and after-sales returns & warranty claims.'
-            : 'پیگیری وضعیت پردازش انبار، ارسال سفارش‌ها و ثبت درخواست مرجوعی یا گارانتی.'
-        }
-        actions={
-          <Button
-            size="sm"
-            leadingIcon={<BackIcon className="w-4 h-4" />}
-            onClick={() => navigate({ view: 'store' })}
-          >
-            {t.goShop}
-          </Button>
-        }
-      />
+    <main className="max-w-[1320px] mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{t.navOrders}</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            {isEn
+              ? 'Track warehouse processing, shipping status, and after-sales returns & warranty claims.'
+              : 'پیگیری وضعیت پردازش انبار، ارسال سفارش‌ها و ثبت درخواست مرجوعی یا گارانتی.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate({ view: 'store' })}
+          className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
+        >
+          <BackIcon className="w-4 h-4" />
+          <span>{t.goShop}</span>
+        </button>
+      </div>
 
       {loading ? (
         <div className="bg-white border border-slate-200 rounded-2xl h-64 animate-pulse" />
@@ -137,7 +137,7 @@ export const OrdersView: React.FC = () => {
             return (
               <article
                 key={order.id}
-                className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
+                className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
                   <div className="space-y-1">
@@ -281,7 +281,7 @@ export const OrdersView: React.FC = () => {
 
       {/* After-Sales Returns & Warranty Tracking Section */}
       <section id="returns-warranty" className="space-y-4 pt-4 border-t border-slate-200">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <ShieldCheck className="w-5 h-5 text-blue-700" />

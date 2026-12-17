@@ -6,7 +6,6 @@ import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import type { Product } from '../shared/types';
 import { ProductCard } from './ProductCard';
-import { Button, PageHeader } from './ui/Primitives';
 
 export const BookmarksView: React.FC = () => {
   const { bookmarkIds, user } = useAuthStore();
@@ -47,20 +46,23 @@ export const BookmarksView: React.FC = () => {
   }, [user?.id, bookmarkIds]);
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <PageHeader
-        title="علاقه‌مندی‌های من"
-        description="محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید."
-        actions={
-          <Button
-            size="sm"
-            leadingIcon={<ArrowRight className="w-4 h-4" />}
-            onClick={() => navigate({ view: 'store' })}
-          >
-            بازگشت به فروشگاه
-          </Button>
-        }
-      />
+    <main className="max-w-[1320px] mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">علاقه‌مندی‌های من</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            محصولاتی که برای مقایسه یا خرید بعدی نشان‌گذاری کرده‌اید.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate({ view: 'store' })}
+          className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-slate-700 hover:text-slate-900 shrink-0"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>بازگشت به فروشگاه</span>
+        </button>
+      </div>
 
       {loading ? (
         <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-500">
@@ -89,7 +91,7 @@ export const BookmarksView: React.FC = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {bookmarkedProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

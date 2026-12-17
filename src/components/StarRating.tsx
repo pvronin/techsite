@@ -30,7 +30,7 @@ export const StarRatingDisplay: React.FC<StarRatingDisplayProps> = ({
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 text-xs text-slate-600 tabular-nums"
+      className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-slate-600 tabular-nums"
       aria-label={`${formatNumber(safeRating, locale)} / 5`}
     >
       <div className="inline-flex items-center gap-0.5" aria-hidden="true">

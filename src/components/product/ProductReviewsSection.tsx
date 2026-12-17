@@ -94,9 +94,9 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
   return (
     <section
       id="reviews-section"
-      className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-8"
+      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 space-y-6 sm:space-y-8"
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 sm:pb-6 border-b border-slate-100">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900">{t.reviewsHeading}</h2>
           <p className="text-sm text-slate-500 mt-1">{t.reviewsSubtitle}</p>
@@ -389,9 +389,9 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
         {/* Reviews Feed */}
         <div className="lg:col-span-7 space-y-4">
           {/* Rating filter & sorting bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 pb-3 border-b border-slate-100">
             <div
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-1 sm:gap-1.5"
               role="group"
               aria-label={isEn ? 'Filter reviews by rating' : 'فیلتر بر اساس امتیاز'}
             >
@@ -399,7 +399,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                 type="button"
                 onClick={() => onReviewRatingFilterChange(null)}
                 aria-pressed={reviewRatingFilter === null}
-                className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border transition-colors whitespace-nowrap ${
                   reviewRatingFilter === null
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -413,7 +413,7 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
                   type="button"
                   onClick={() => onReviewRatingFilterChange(star)}
                   aria-pressed={reviewRatingFilter === star}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors tabular-nums ${
+                  className={`px-2 sm:px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold border transition-colors tabular-nums whitespace-nowrap ${
                     reviewRatingFilter === star
                       ? 'bg-slate-900 text-white border-slate-900'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -464,18 +464,20 @@ export const ProductReviewsSection: React.FC<ProductReviewsSectionProps> = ({
               {reviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="border border-slate-200/90 rounded-2xl p-5 space-y-3 hover:border-slate-300 transition-colors bg-white"
+                  className="border border-slate-200/90 rounded-2xl p-4 sm:p-5 space-y-3 hover:border-slate-300 transition-colors bg-white"
                 >
-                  <div className="flex items-center justify-between gap-4">
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900">
+                  <div className="flex flex-wrap items-start justify-between gap-2 sm:gap-4">
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-bold text-slate-900 leading-snug">
                         {rev.title || (isEn ? 'Customer Review' : 'دیدگاه کاربر')}
                       </h4>
                       <div className="text-xs text-slate-500 mt-0.5">
                         {rev.authorName} · {formatDate(rev.createdAt, locale)}
                       </div>
                     </div>
-                    <StarRatingDisplay rating={rev.rating} locale={locale} size="md" />
+                    <div className="shrink-0">
+                      <StarRatingDisplay rating={rev.rating} locale={locale} size="md" />
+                    </div>
                   </div>
 
                   <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>

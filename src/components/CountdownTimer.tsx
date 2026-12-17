@@ -89,18 +89,18 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
     <div
       dir="ltr"
       aria-label={isEn ? 'Countdown timer' : 'شمارش معکوس'}
-      className="inline-flex items-center gap-1.5"
+      className="inline-flex items-center gap-1 sm:gap-1.5 max-w-full"
     >
       {cells.map((cell, idx) => (
         <React.Fragment key={cell.label}>
           <div
-            className={`min-w-[46px] px-2.5 py-1.5 rounded-xl text-center border backdrop-blur-md transition-colors ${
+            className={`min-w-[40px] sm:min-w-[46px] px-1.5 sm:px-2.5 py-1.5 rounded-xl text-center border backdrop-blur-md transition-colors ${
               variant === 'dark'
                 ? 'bg-white/10 border-white/20 text-white shadow-[0_4px_16px_rgba(15,23,42,0.28)]'
                 : 'bg-white border-red-200/90 text-slate-900 shadow-xs'
             }`}
           >
-            <div className="text-sm sm:text-base font-extrabold tabular-nums leading-none">
+            <div className="text-xs sm:text-base font-extrabold tabular-nums leading-none">
               {cell.val}
             </div>
             <div
@@ -114,7 +114,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({
           {idx < cells.length - 1 && (
             <span
               aria-hidden="true"
-              className={`text-sm font-bold ${
+              className={`text-xs sm:text-sm font-bold ${
                 variant === 'dark' ? 'text-white/45' : 'text-red-400'
               }`}
             >

@@ -92,15 +92,6 @@ export const Navbar: React.FC = () => {
   const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [menuOpen]);
-
-  useEffect(() => {
     if (menuOpen) {
       setMenuPhase((prev) => (prev === 'open' || prev === 'entering' ? prev : 'entering'));
       return;
@@ -165,7 +156,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <div className="avatech-navbar-shell sticky top-0 z-40 bg-white/92 border-b border-slate-200/80">
+      <div className="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_0_rgba(15,23,42,0.04)]">
         {bannerVisible && settings.announcementText && (
           <div className="bg-gradient-to-l from-slate-950 via-slate-900 to-blue-950 text-slate-100 text-xs py-1.5 px-4">
             <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-4">
@@ -186,14 +177,14 @@ export const Navbar: React.FC = () => {
           </div>
         )}
 
-        <header className="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="max-w-[1320px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-3">
           {/* Zone 1: Mobile Hamburger + Brand Logo + Minimal Store Dropdown */}
-          <div className="flex items-center gap-4 lg:gap-7 shrink-0">
-            <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-3 lg:gap-7 shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="lg:hidden -ms-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100"
+                className="lg:hidden p-2 -ms-1.5 sm:-ms-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                 aria-label={isEn ? 'Main navigation menu' : 'منوی اصلی'}
                 aria-expanded={menuOpen}
               >
@@ -321,12 +312,7 @@ export const Navbar: React.FC = () => {
 
           {/* Center Zone: Optimized Live Search (Desktop) */}
           <div ref={searchWrapperRef} className="hidden md:block relative flex-1 max-w-md mx-2">
-            <form
-              onSubmit={submitLiveSearch}
-              role="search"
-              aria-label={t.liveSearchPlaceholder}
-              className="relative"
-            >
+            <form onSubmit={submitLiveSearch} className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
@@ -396,7 +382,7 @@ export const Navbar: React.FC = () => {
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-11 h-9 rounded-lg object-contain p-1 bg-slate-100 shrink-0"
+                            className="w-11 h-9 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-slate-900 truncate">
@@ -448,7 +434,7 @@ export const Navbar: React.FC = () => {
               }}
               aria-label={isEn ? 'Search store' : 'جستجو در فروشگاه'}
               aria-expanded={mobileSearchOpen}
-              className="md:hidden inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 transition-colors hover:bg-slate-50 shrink-0"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -476,7 +462,7 @@ export const Navbar: React.FC = () => {
                     setAlertsMenuOpen((prev) => !prev);
                     setAccountMenuOpen(false);
                   }}
-                  className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
+                  className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
                   aria-label={t.restockNotifications}
                   aria-expanded={alertsMenuOpen}
                 >
@@ -540,7 +526,7 @@ export const Navbar: React.FC = () => {
                             loading="lazy"
                             decoding="async"
                             referrerPolicy="no-referrer"
-                            className="w-10 h-10 rounded-lg object-contain p-1 bg-slate-100 shrink-0"
+                            className="w-10 h-10 rounded-lg object-cover bg-slate-100 shrink-0"
                           />
                           <div className="flex-1 min-w-0">
                             <p className="text-xs font-bold text-slate-900 truncate">
@@ -571,7 +557,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => setCartOpen(true)}
-              className="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shrink-0"
+              className="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all shrink-0"
               aria-label={t.cart}
             >
               <ShoppingBag className="w-4 h-4" />
@@ -586,7 +572,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openAuthModal(!hasAdmin ? 'bootstrap' : 'login')}
-                className="px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-blue-700 active:scale-[0.98] rounded-xl transition-all whitespace-nowrap shrink-0 shadow-xs"
+                className="px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-semibold text-white bg-slate-900 hover:bg-blue-700 active:scale-[0.98] rounded-xl transition-all whitespace-nowrap shrink-0 shadow-xs"
               >
                 {!hasAdmin ? t.setupLogin : t.loginRegister}
               </button>
@@ -744,19 +730,11 @@ export const Navbar: React.FC = () => {
             ref={mobileSearchWrapperRef}
             className="md:hidden border-t border-slate-200 bg-white px-4 py-2.5 relative"
           >
-            <form
-              onSubmit={submitLiveSearch}
-              role="search"
-              aria-label={t.liveSearchPlaceholder}
-              className="relative"
-            >
+            <form onSubmit={submitLiveSearch} className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
-                role="combobox"
                 autoFocus
-                aria-expanded={showSuggestDropdown}
-                aria-controls="mobile-live-search-results"
                 aria-label={t.liveSearchPlaceholder}
                 value={searchTerm}
                 onFocus={() => setSearchFocused(true)}
@@ -765,7 +743,7 @@ export const Navbar: React.FC = () => {
                   setSearchFocused(true);
                 }}
                 placeholder={t.liveSearchPlaceholder}
-                className="w-full min-h-11 ps-9 pe-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600"
+                className="w-full ps-9 pe-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-2 focus:outline-blue-600"
               />
               {searchTerm && (
                 <button
@@ -783,11 +761,7 @@ export const Navbar: React.FC = () => {
             </form>
 
             {showSuggestDropdown && (
-              <div
-                id="mobile-live-search-results"
-                role="listbox"
-                className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden"
-              >
+              <div className="mt-2 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden">
                 {searchTerm.trim().length < 2 ? (
                   <p className="px-3 py-2.5 text-xs text-slate-500">{t.liveSearchTypingHint}</p>
                 ) : searchLoading ? (
@@ -868,16 +842,16 @@ export const Navbar: React.FC = () => {
 
         <div
           ref={menuPanelRef}
-          className={`relative z-10 w-72 max-w-[85vw] h-dvh max-h-dvh min-h-0 bg-white shadow-2xl border-e border-slate-200 flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`relative z-10 w-72 max-w-[85vw] h-full bg-white shadow-2xl border-e border-slate-200 flex flex-col will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             menuVisible ? 'translate-x-0' : isEn ? '-translate-x-full' : 'translate-x-full'
           }`}
         >
-          <div className="avatech-mobile-nav-header px-4 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between">
             <BrandLogo label={brandLabel} compact />
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-slate-500 hover:text-slate-900"
+              className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg"
               aria-label={t.close}
             >
               <X className="w-5 h-5" />
@@ -894,8 +868,7 @@ export const Navbar: React.FC = () => {
                   navigate(item.target);
                   setMenuOpen(false);
                 }}
-                aria-current={item.active ? 'page' : undefined}
-                className={`flex min-h-11 w-full items-center text-start px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                className={`block w-full text-start px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   item.active
                     ? 'bg-slate-900 text-white'
                     : item.accent
@@ -916,7 +889,7 @@ export const Navbar: React.FC = () => {
                     navigate({ view: 'bookmarks' });
                     setMenuOpen(false);
                   }}
-                  className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                  className="block px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
                 >
                   {t.navBookmarks} ({formatNumber(bookmarkIds.length, locale)})
                 </a>
@@ -927,7 +900,7 @@ export const Navbar: React.FC = () => {
                     navigate({ view: 'contact' });
                     setMenuOpen(false);
                   }}
-                  className="flex min-h-11 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-slate-100"
+                  className="flex items-center justify-between px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100"
                 >
                   <span>{isEn ? 'Support & Messages' : 'پشتیبانی و پیام‌های من'}</span>
                   {unreadSupportCount > 0 && (
@@ -944,7 +917,7 @@ export const Navbar: React.FC = () => {
                       navigate({ view: 'warehouse' });
                       setMenuOpen(false);
                     }}
-                    className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100"
+                    className="block px-3 py-2 rounded-lg text-sm font-medium text-slate-800 hover:bg-slate-100"
                   >
                     {t.navWarehouse}
                   </a>
@@ -957,7 +930,7 @@ export const Navbar: React.FC = () => {
                       navigate({ view: 'admin' });
                       setMenuOpen(false);
                     }}
-                    className="flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50"
+                    className="block px-3 py-2 rounded-lg text-sm font-semibold text-blue-700 hover:bg-blue-50"
                   >
                     {t.navAdmin}
                   </a>
@@ -967,7 +940,7 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {settings.enabledLocales.length > 1 && (
-            <div className="avatech-mobile-nav-footer p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+            <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
               <span className="text-xs font-medium text-slate-600">
                 {isEn ? 'Language' : 'زبان نمایش'}
               </span>

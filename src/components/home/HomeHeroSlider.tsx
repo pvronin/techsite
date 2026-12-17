@@ -79,8 +79,6 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
           isEn ? 'Featured campaigns slider' : 'اسلایدر تمام‌عرض کمپین‌ها و تخفیف‌های ویژه'
         }
         className="relative w-full overflow-hidden bg-slate-950 text-white select-none"
-        role="region"
-        aria-roledescription={isEn ? 'carousel' : 'اسلایدر'}
         onMouseEnter={() => setHeroPaused(true)}
         onMouseLeave={() => setHeroPaused(false)}
         onFocusCapture={() => setHeroPaused(true)}
@@ -105,7 +103,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
         }}
       >
         {/* Layered Full-Bleed Studio Images */}
-        <div className="relative min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] w-full">
+        <div className="relative min-h-[400px] sm:min-h-[470px] lg:min-h-[530px] w-full">
           {slides.map((slide, idx) => {
             const isActive = idx === safeSlideIdx;
             return (
@@ -143,25 +141,15 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
           })}
 
           {/* Centered Inner Grid Aligned With Storefront Width */}
-          <div className="relative z-20 max-w-[1320px] mx-auto px-4 sm:px-6 min-h-[420px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-8 sm:py-11">
-            <div
-              className="grid relative flex-1 items-center"
-              aria-live={heroPaused ? 'polite' : 'off'}
-            >
+          <div className="relative z-20 max-w-[1320px] mx-auto px-3.5 sm:px-6 min-h-[400px] sm:min-h-[470px] lg:min-h-[530px] flex flex-col justify-between py-6 sm:py-11">
+            <div className="grid relative flex-1 items-center min-w-0 w-full overflow-hidden">
               {slides.map((slide, idx) => {
                 const isActive = idx === safeSlideIdx;
                 return (
                   <div
                     key={slide.id}
-                    role="group"
-                    aria-roledescription={isEn ? 'slide' : 'اسلاید'}
-                    aria-label={
-                      isEn
-                        ? `${idx + 1} of ${slides.length}`
-                        : `${formatNumber(idx + 1, locale)} از ${formatNumber(slides.length, locale)}`
-                    }
                     aria-hidden={!isActive}
-                    className={`col-start-1 row-start-1 max-w-2xl space-y-4 ${
+                    className={`col-start-1 row-start-1 min-w-0 w-full max-w-2xl space-y-3 sm:space-y-4 ${
                       isActive
                         ? 'opacity-100 visible translate-x-0 z-10 pointer-events-auto transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]'
                         : idx < safeSlideIdx
@@ -169,29 +157,31 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           : 'opacity-0 invisible translate-x-4 z-0 pointer-events-none transition-none'
                     }`}
                   >
-                    <p className="text-xs sm:text-sm font-bold text-blue-300 tracking-wide">
+                    <p className="text-[11px] sm:text-sm font-bold text-blue-300 tracking-wide break-words">
                       {slide.kicker}
                     </p>
 
-                    <h1 className="text-2xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.22] [text-wrap:balance] line-clamp-2 drop-shadow-xs">
+                    <h1 className="text-xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.32] sm:leading-[1.22] [text-wrap:balance] line-clamp-3 sm:line-clamp-2 break-words drop-shadow-xs">
                       {slide.title}
                     </h1>
 
-                    <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl line-clamp-2">
+                    <p className="text-xs sm:text-base text-slate-200 leading-relaxed max-w-xl line-clamp-3 sm:line-clamp-2 break-words">
                       {slide.desc}
                     </p>
 
                     {slide.flashEndsAt && (
-                      <div className="pt-1 flex flex-wrap items-center gap-3">
+                      <div className="pt-0.5 sm:pt-1 flex flex-wrap items-center gap-2 sm:gap-3">
                         <CountdownTimer endsAt={slide.flashEndsAt} locale={locale} variant="dark" />
                       </div>
                     )}
 
                     {slide.highlightNote && (
-                      <p className="text-xs text-slate-300/95 font-medium">{slide.highlightNote}</p>
+                      <p className="text-[11px] sm:text-xs text-slate-300/95 font-medium leading-relaxed break-words">
+                        {slide.highlightNote}
+                      </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-3 pt-2">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 pt-1.5 sm:pt-2 max-w-full">
                       <a
                         href={routeToPath(slide.target)}
                         tabIndex={isActive ? 0 : -1}
@@ -199,10 +189,10 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.target);
                         }}
-                        className="px-6 py-3 rounded-xl bg-white text-slate-950 text-sm font-bold hover:bg-blue-50 hover:-translate-y-0.5 active:scale-[0.98] transition-all whitespace-nowrap inline-flex items-center gap-2 min-h-[44px] shadow-[0_10px_25px_-8px_rgba(255,255,255,0.35)]"
+                        className="px-4 sm:px-6 py-2.5 sm:py-3 rounded-xl bg-white text-slate-950 text-xs sm:text-sm font-bold hover:bg-blue-50 hover:-translate-y-0.5 active:scale-[0.98] transition-all sm:whitespace-nowrap max-w-full text-center leading-snug inline-flex items-center justify-center gap-2 min-h-[42px] sm:min-h-[44px] shadow-[0_10px_25px_-8px_rgba(255,255,255,0.35)]"
                       >
                         <span>{slide.ctaLabel}</span>
-                        <ForwardIcon className="w-4 h-4" />
+                        <ForwardIcon className="w-4 h-4 shrink-0" />
                       </a>
                       <a
                         href={routeToPath(slide.secondaryTarget)}
@@ -211,7 +201,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                           e.preventDefault();
                           onNavigate(slide.secondaryTarget);
                         }}
-                        className="px-5 py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md text-white text-sm font-semibold hover:bg-white/20 active:scale-[0.98] transition-all whitespace-nowrap inline-flex items-center min-h-[44px]"
+                        className="px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl border border-white/25 bg-white/10 backdrop-blur-md text-white text-xs sm:text-sm font-semibold hover:bg-white/20 active:scale-[0.98] transition-all sm:whitespace-nowrap max-w-full text-center leading-snug inline-flex items-center justify-center min-h-[42px] sm:min-h-[44px]"
                       >
                         {slide.secondaryLabel}
                       </a>
@@ -222,30 +212,32 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
             </div>
 
             {/* Bottom Controls Bar inside Full-Width Hero */}
-            <div className="mt-6 px-4 py-2.5 rounded-2xl border border-white/15 bg-slate-950/45 backdrop-blur-md flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2">
+            <div className="mt-5 sm:mt-6 px-3 sm:px-4 py-2 sm:py-2.5 rounded-2xl border border-white/15 bg-slate-950/45 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 {slides.map((s, idx) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => setSlideIdx(idx)}
                     aria-label={isEn ? `Go to slide ${idx + 1}` : `رفتن به اسلاید ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      idx === safeSlideIdx ? 'w-9 bg-white' : 'w-2.5 bg-white/40 hover:bg-white/70'
+                    className={`h-2 rounded-full transition-all duration-300 shrink-0 ${
+                      idx === safeSlideIdx
+                        ? 'w-6 sm:w-9 bg-white'
+                        : 'w-2 sm:w-2.5 bg-white/40 hover:bg-white/70'
                     }`}
                   />
                 ))}
-                <span className="text-xs font-mono tabular-nums text-slate-300 ms-2">
+                <span className="text-[11px] sm:text-xs font-mono tabular-nums text-slate-300 ms-1.5 sm:ms-2 whitespace-nowrap">
                   {formatNumber(safeSlideIdx + 1, locale)} / {formatNumber(slides.length, locale)}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={goPrevSlide}
                   aria-label={isEn ? 'Previous slide' : 'اسلاید قبلی'}
-                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
                 >
                   {isEn ? (
                     <ChevronLeft className="w-4 h-4" />
@@ -257,7 +249,7 @@ export const HomeHeroSlider: React.FC<HomeHeroSliderProps> = React.memo(
                   type="button"
                   onClick={goNextSlide}
                   aria-label={isEn ? 'Next slide' : 'اسلاید بعدی'}
-                  className="w-9 h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white hover:text-slate-950 active:scale-95 inline-flex items-center justify-center transition-all"
                 >
                   {isEn ? (
                     <ChevronRight className="w-4 h-4" />

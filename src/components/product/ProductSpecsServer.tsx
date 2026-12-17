@@ -55,8 +55,8 @@ export function ProductSpecsServer({
   const specLabelMap = SPEC_LABELS[locale] || SPEC_LABELS.fa;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-5">
-      <h2 className="text-lg font-bold text-slate-900">{specsHeading}</h2>
+    <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-8 space-y-4 sm:space-y-5">
+      <h2 className="text-base sm:text-lg font-bold text-slate-900">{specsHeading}</h2>
       <p className="text-sm text-slate-600 leading-relaxed">{product.description}</p>
       <div className="divide-y divide-slate-100 border-t border-slate-100 pt-2">
         {Object.entries(product.specs).map(([key, val]) => {

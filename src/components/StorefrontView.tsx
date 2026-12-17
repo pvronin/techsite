@@ -81,15 +81,6 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   );
   const [currentPage, setCurrentPage] = useState<number>(resolvedInitialState.page);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-
-  useEffect(() => {
-    if (!mobileFiltersOpen) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileFiltersOpen(false);
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [mobileFiltersOpen]);
   const [catalogLoading, setCatalogLoading] = useState(!initialPagedProducts);
   const [pagedProducts, setPagedProducts] = useState<PaginatedResult<Product>>(
     initialPagedProducts || {
@@ -760,12 +751,12 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
   );
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-[1320px] mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
       {/* Semantic Breadcrumb & Category/Shop Header */}
-      <header className="avatech-page-heading border border-slate-200 rounded-2xl p-6 space-y-3">
+      <header className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-3">
         <nav
           aria-label={isEn ? 'Breadcrumb' : 'مسیر راهنما'}
-          className="flex items-center gap-2 text-xs text-slate-500"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs text-slate-500"
         >
           <Link
             href="/"
@@ -798,9 +789,9 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           )}
         </nav>
 
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 leading-snug">
               {activeCatSlug === 'all'
                 ? isEn
                   ? 'Hardware Shop & Catalog'
@@ -809,7 +800,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   ? activeCatLabel
                   : `خرید ${activeCategoryObj?.name || activeCatLabel}`}
             </h1>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">{pageDesc}</p>
+            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">{pageDesc}</p>
           </div>
           <span className="text-xs font-semibold text-slate-500 tabular-nums whitespace-nowrap">
             {pagedProducts.total === 0
@@ -829,8 +820,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
       {/* Catalog Section with Sidebar Filters */}
       <section ref={catalogSectionRef} id="catalog-section" className="space-y-6 scroll-mt-24">
         {/* Top Search & Sort Toolbar */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-[var(--avatech-shadow-card)] space-y-3">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-[var(--avatech-shadow-card)] space-y-3">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 sm:gap-4">
             <div className="relative flex-1 max-w-xl">
               <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <label htmlFor="catalog-search" className="sr-only">
@@ -846,16 +837,14 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between md:justify-end gap-3">
+            <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={mobileFiltersOpen}
-                className="lg:hidden inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-all hover:bg-slate-50 active:scale-[0.98]"
+                className="lg:hidden inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] text-xs sm:text-sm font-medium text-slate-700 transition-all whitespace-nowrap shrink-0"
               >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>{isEn ? 'Filters' : 'فیلترهای تخصصی'}</span>
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>{isEn ? 'Filters' : 'فیلترها'}</span>
                 {activeFilterChips.length > 0 && (
                   <span className="min-w-5 h-5 px-1.5 rounded-full bg-blue-700 text-white text-[11px] font-bold inline-flex items-center justify-center tabular-nums">
                     {formatNumber(activeFilterChips.length, locale)}
@@ -863,8 +852,8 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 )}
               </button>
 
-              <div className="flex items-center gap-2">
-                <ArrowUpDown className="w-4 h-4 text-slate-400" aria-hidden="true" />
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <ArrowUpDown className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
                 <label htmlFor="sort-select" className="sr-only">
                   {isEn ? 'Sort by' : 'مرتب‌سازی'}
                 </label>
@@ -874,7 +863,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   onChange={(e) =>
                     updateFilters((prev) => ({ ...prev, sort: e.target.value as SortOption }))
                   }
-                  className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl text-slate-800 hover:border-slate-300 transition-colors"
+                  className="px-2.5 sm:px-3 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-xl text-slate-800 hover:border-slate-300 transition-colors max-w-full"
                 >
                   <option value="featured">{isEn ? 'Featured Picks' : 'پیشنهاد ویژه آواتک'}</option>
                   <option value="newest">{isEn ? 'Newest Arrivals' : 'جدیدترین‌ها'}</option>
@@ -928,7 +917,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
           {/* Product Grid */}
           <div className="lg:col-span-9">
             {catalogLoading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div
                     key={n}
@@ -968,7 +957,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
               <div className="space-y-8">
                 <div
                   data-testid="product-grid"
-                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6"
+                  className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
                 >
                   {pagedProducts.items.map((product, idx) => (
                     <ProductCard key={product.id} product={product} priority={idx < 2} />
@@ -1060,20 +1049,14 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
 
       {/* Mobile Filter Drawer */}
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" dir={isEn ? 'ltr' : 'rtl'}>
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/55 backdrop-blur-sm"
-            aria-hidden="true"
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
             onClick={() => setMobileFiltersOpen(false)}
           />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="mobile-filter-title"
-            className="relative z-10 flex h-full w-80 max-w-[88vw] flex-col overflow-y-auto bg-white p-5 shadow-2xl"
-          >
+          <div className="relative bg-white w-80 max-w-[85vw] h-full overflow-y-auto thin-scrollbar p-5 z-10 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h2 id="mobile-filter-title" className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900">
                 {isEn ? 'Hardware Filters' : 'فیلترهای تخصصی'}
               </h2>
               <button
@@ -1085,23 +1068,7 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="min-w-0 flex-1 pb-4">{renderFilterContent()}</div>
-            <div className="avatech-mobile-filter-footer">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                disabled={catalogLoading}
-                className="flex min-h-11 w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60"
-              >
-                {catalogLoading
-                  ? isEn
-                    ? 'Updating results…'
-                    : 'در حال به‌روزرسانی نتایج...'
-                  : isEn
-                    ? `Show ${formatNumber(pagedProducts.total, locale)} products`
-                    : `نمایش ${formatNumber(pagedProducts.total, locale)} کالا`}
-              </button>
-            </div>
+            {renderFilterContent()}
           </div>
         </div>
       )}

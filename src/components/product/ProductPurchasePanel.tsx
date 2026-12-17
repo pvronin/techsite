@@ -95,9 +95,9 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   const activePlan = plans.find((p) => p.months === selectedTerm) || plans[0];
 
   return (
-    <aside className="avatech-purchase-panel lg:col-span-5 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">
+    <aside className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6 lg:sticky lg:top-24 shadow-[var(--avatech-shadow-card)]">
       {hasActiveFlash && product.flashSale && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-red-50 border border-red-200 rounded-xl p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-red-700">
             <Flame className="w-4 h-4 shrink-0" />
             <span>{product.flashSale.campaignTitle}</span>
@@ -120,15 +120,19 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             />
           </a>
         </div>
-        <h1 className="text-2xl font-extrabold text-slate-900 leading-snug">{product.title}</h1>
-        <p className="text-sm text-slate-500">{product.subtitle}</p>
+        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+          {product.title}
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">{product.subtitle}</p>
       </div>
 
       <div className="pt-4 border-t border-slate-100 space-y-3">
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-slate-500">{t.availabilityLabel}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm text-slate-500 whitespace-nowrap">
+            {t.availabilityLabel}
+          </span>
           <span
-            className={`text-sm font-semibold ${
+            className={`text-xs sm:text-sm font-semibold whitespace-nowrap ${
               stockState === 'out_of_stock'
                 ? 'text-red-600'
                 : stockState === 'low_stock'
@@ -145,13 +149,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
         </div>
 
         {discountPct > 0 && (
-          <div className="flex items-center justify-between text-sm text-slate-400">
-            <span>{t.originalPrice}</span>
+          <div className="flex items-center justify-between gap-2 text-xs sm:text-sm text-slate-400">
+            <span className="whitespace-nowrap">{t.originalPrice}</span>
             <div className="flex items-center gap-2">
-              <span className="line-through tabular-nums">
+              <span className="line-through tabular-nums whitespace-nowrap">
                 {formatPrice(product.price, locale)}
               </span>
-              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-xs font-bold tabular-nums">
+              <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-xs font-bold tabular-nums shrink-0">
                 {formatNumber(discountPct, locale)}
                 {isEn ? '%' : '٪'}
               </span>
@@ -159,9 +163,11 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
           </div>
         )}
 
-        <div className="flex items-baseline justify-between">
-          <span className="text-sm font-medium text-slate-700">{t.salePrice}</span>
-          <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-xs sm:text-sm font-medium text-slate-700 whitespace-nowrap">
+            {t.salePrice}
+          </span>
+          <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
             {formatPrice(effectivePrice, locale)}
           </span>
         </div>
@@ -244,11 +250,11 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
             </button>
           )}
 
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onToggleCompare}
-              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
+              className={`flex-auto min-w-0 px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
                 isCompared
                   ? 'bg-blue-700 text-white border-blue-700 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -257,13 +263,13 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               title={t.compareAction}
             >
               <ArrowLeftRight className="w-4 h-4 shrink-0" />
-              <span>{isCompared ? t.compared : t.compareAdd}</span>
+              <span className="truncate">{isCompared ? t.compared : t.compareAdd}</span>
             </button>
 
             <button
               type="button"
               onClick={onToggleBookmark}
-              className={`px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
+              className={`flex-auto min-w-0 px-2.5 sm:px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] whitespace-nowrap ${
                 isBookmarked
                   ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -272,7 +278,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
               title={t.bookmark}
             >
               <Bookmark className={`w-4 h-4 shrink-0 ${isBookmarked ? 'fill-current' : ''}`} />
-              <span>{isBookmarked ? t.bookmarked : t.bookmark}</span>
+              <span className="truncate">{isBookmarked ? t.bookmarked : t.bookmark}</span>
             </button>
           </div>
         </div>
@@ -281,15 +287,15 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
       {/* Stock Status & Estimated Delivery Mini-Card */}
       <div
         data-testid="delivery-eta-mini-card"
-        className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"
+        className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 sm:p-4 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-extrabold text-slate-900 min-w-0 leading-snug">
             <Clock className="w-4 h-4 text-blue-700 shrink-0" />
-            <span>{t.deliveryCardTitle}</span>
+            <span className="min-w-0">{t.deliveryCardTitle}</span>
           </div>
           <span
-            className={`text-[11px] font-bold px-2 py-0.5 rounded-md ${
+            className={`text-[11px] font-bold px-2 py-0.5 rounded-md whitespace-nowrap shrink-0 ${
               stockState === 'out_of_stock'
                 ? 'bg-red-100 text-red-700'
                 : stockState === 'low_stock'
@@ -332,7 +338,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
       {/* In-Person Store Installment Calculator */}
       <div
         data-testid="pdp-installment-calculator"
-        className="bg-blue-50/60 border border-blue-200 rounded-xl p-4 space-y-3"
+        className="bg-blue-50/60 border border-blue-200 rounded-xl p-3.5 sm:p-4 space-y-3"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-extrabold text-slate-900">
@@ -350,7 +356,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                 type="button"
                 onClick={() => setSelectedTerm(plan.months)}
                 aria-pressed={selected}
-                className={`py-2 px-2 rounded-lg text-xs font-bold border transition-colors tabular-nums ${
+                className={`py-2 px-1 sm:px-2 rounded-lg text-[11px] sm:text-xs font-bold border transition-colors tabular-nums whitespace-nowrap ${
                   selected
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -451,22 +457,22 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
   return (
     <div
       data-testid="mobile-sticky-buy-bar"
-      className="fixed inset-x-0 bottom-0 z-30 md:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]"
+      className="fixed inset-x-0 bottom-0 z-30 md:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 sm:px-4 py-2.5 sm:py-3 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]"
     >
-      <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+      <div className="flex items-center justify-between gap-2 sm:gap-3 max-w-lg mx-auto">
         <div className="min-w-0">
           {discountPct > 0 && (
             <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-              <span className="line-through tabular-nums">
+              <span className="line-through tabular-nums truncate">
                 {formatPrice(product.price, locale)}
               </span>
-              <span className="px-1 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold tabular-nums">
+              <span className="px-1 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold tabular-nums shrink-0">
                 {formatNumber(discountPct, locale)}
                 {isEn ? '%' : '٪'}
               </span>
             </div>
           )}
-          <div className="text-base font-extrabold text-slate-900 tabular-nums truncate">
+          <div className="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums truncate">
             {formatPrice(effectivePrice, locale)}
           </div>
         </div>
@@ -476,7 +482,7 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
             type="button"
             onClick={onToggleStockAlert}
             aria-pressed={isAlertSubscribed}
-            className={`min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
+            className={`min-h-[42px] px-3 sm:px-4 py-2 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 border shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
               isAlertSubscribed
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
                 : 'bg-slate-900 border-slate-900 text-white'
@@ -493,7 +499,7 @@ export const ProductMobileStickyBar: React.FC<ProductMobileStickyBarProps> = ({
           <button
             type="button"
             onClick={handleBuyClick}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-white text-xs font-bold inline-flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
+            className={`min-h-[42px] px-3.5 sm:px-5 py-2 rounded-xl text-white text-xs font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] transition-all ${
               justAdded ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-blue-700 hover:bg-blue-800'
             }`}
           >
