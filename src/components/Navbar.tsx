@@ -967,7 +967,7 @@ export const Navbar: React.FC = () => {
           </nav>
 
           {settings.enabledLocales.length > 1 && (
-            <div className="p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
+            <div className="avatech-mobile-nav-footer p-4 border-t border-slate-100 flex items-center justify-between bg-slate-50">
               <span className="text-xs font-medium text-slate-600">
                 {isEn ? 'Language' : 'زبان نمایش'}
               </span>
