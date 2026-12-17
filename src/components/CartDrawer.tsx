@@ -315,7 +315,7 @@ export const CartDrawer: React.FC = () => {
             isDrawerVisible ? 'translate-x-0' : isEn ? 'translate-x-full' : '-translate-x-full'
           }`}
         >
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
+          <div className="avatech-cart-drawer-header px-6 py-4 border-b border-slate-200 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-slate-900">
                 {step === 'cart'
