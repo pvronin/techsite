@@ -23,7 +23,7 @@ export const Footer: React.FC = () => {
   const brandLabel = isEn ? t.brandName : settings.storeName || t.brandName;
 
   return (
-    <footer className="mt-16 border-t border-slate-200/90 bg-white">
+    <footer className="avatech-footer mt-16 border-t border-slate-200/90 bg-white">
       <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-10">
         {/* Brand Column */}
         <div className="md:col-span-5 space-y-4">
