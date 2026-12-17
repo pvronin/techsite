@@ -30,6 +30,7 @@ import { formatNumber, getRoleLabel } from '../shared/i18n';
 import { validateNationalCode, validatePasswordStrength } from '../shared/validators';
 import type { TelegramLinkInfo, TelegramProfileStatus, UserAddress } from '../shared/types';
 import { SeoHead } from './SeoHead';
+import { PageHeader } from './ui/Primitives';
 
 export const ProfileView: React.FC = () => {
   const {
@@ -292,36 +293,26 @@ export const ProfileView: React.FC = () => {
         canonicalPath="/profile"
       />
 
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900">
-            {isEn ? 'Profile & Saved Addresses' : 'پروفایل و دفترچه آدرس‌های ارسال'}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {isEn
-              ? 'Save multiple delivery addresses (home, office, Mashhad, Tehran) for one-click checkout.'
-              : 'می‌توانید چند نشانی مختلف (منزل، محل کار، شهرهای مختلف) ثبت کنید و هنگام خرید با یک کلیک انتخاب نمایید.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'bookmarks' })}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
-          >
-            <Bookmark className="w-3.5 h-3.5" />
-            <span>{t.navBookmarks}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => navigate({ view: 'store' })}
-            className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 hover:text-slate-900"
-          >
-            <BackIcon className="w-4 h-4" />
-            <span>{t.navStore}</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={isEn ? 'Profile & Saved Addresses' : 'پروفایل و دفترچه آدرس‌های ارسال'}
+        description={
+          isEn
+            ? 'Save multiple delivery addresses (home, office, Mashhad, Tehran) for one-click checkout.'
+            : 'می‌توانید چند نشانی مختلف (منزل، محل کار، شهرهای مختلف) ثبت کنید و هنگام خرید با یک کلیک انتخاب نمایید.'
+        }
+        actions={
+          <>
+            <button type="button" onClick={() => navigate({ view: 'bookmarks' })} className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>{t.navBookmarks}</span>
+            </button>
+            <button type="button" onClick={() => navigate({ view: 'store' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
+              <BackIcon className="w-4 h-4" />
+              <span>{t.navStore}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Support Inbox Summary Card */}
       <section className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
