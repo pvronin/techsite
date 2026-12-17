@@ -43,7 +43,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="avatech-product-gallery-main group relative border border-slate-200/90 rounded-2xl overflow-hidden aspect-[4/3] flex items-center justify-center shadow-[var(--avatech-shadow-card)]">
+      <div className="avatech-product-gallery-main group relative overflow-hidden rounded-2xl aspect-[4/3] flex items-center justify-center">
         {!imgError && activeImage ? (
           <Image
             src={activeImage}
@@ -53,7 +53,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
             sizes="(max-width: 1024px) 100vw, 58vw"
             unoptimized={!isOptimizableLocalImage(activeImage)}
             onError={onImageError}
-            className="object-contain p-6 sm:p-8 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
+            className="object-cover p-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-slate-400">
@@ -93,7 +93,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
             key={`${imgUrl}-${idx}`}
             type="button"
             onClick={() => onSelectImage(idx)}
-            className={`relative w-24 aspect-[4/3] rounded-xl overflow-hidden border-2 shrink-0 transition-all active:scale-95 bg-slate-100 ${
+            className={`relative w-24 aspect-[4/3] rounded-xl overflow-hidden border-2 shrink-0 transition-all active:scale-95 bg-transparent ${
               selectedImageIndex === idx
                 ? 'border-blue-700 ring-2 ring-blue-700/20 shadow-xs'
                 : 'border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-300'
@@ -107,7 +107,7 @@ export const ProductGallerySection: React.FC<ProductGallerySectionProps> = ({
               fill
               sizes="96px"
               unoptimized={!isOptimizableLocalImage(imgUrl)}
-              className="object-contain p-2"
+              className="object-cover p-0"
             />
           </button>
         ))}
