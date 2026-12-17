@@ -8,7 +8,7 @@ import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order, OrderItem, PaginatedResult, ReturnRequest } from '../shared/types';
 import { ReturnTimelineCard } from './returns/ReturnTimelineCard';
-import { PageHeader } from './ui/Primitives';
+import { Button, PageHeader } from './ui/Primitives';
 
 const InvoiceModal = dynamic(() => import('./InvoiceModal').then((mod) => mod.InvoiceModal), {
   ssr: false,
@@ -104,10 +104,9 @@ export const OrdersView: React.FC = () => {
             : 'پیگیری وضعیت پردازش انبار، ارسال سفارش‌ها و ثبت درخواست مرجوعی یا گارانتی.'
         }
         actions={
-          <button type="button" onClick={() => navigate({ view: 'store' })} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-blue-700">
-            <BackIcon className="w-4 h-4" />
-            <span>{t.goShop}</span>
-          </button>
+          <Button size="sm" leadingIcon={<BackIcon className="w-4 h-4" />} onClick={() => navigate({ view: 'store' })}>
+            {t.goShop}
+          </Button>
         }
       />
 
