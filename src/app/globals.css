@@ -464,7 +464,6 @@
   }
 }
 
-
 /* Mobile viewport and safe-area handling for fixed UI surfaces. */
 .avatech-compare-dock {
   bottom: calc(1rem + env(safe-area-inset-bottom));
