@@ -70,7 +70,7 @@ export const AppChrome: React.FC<{ children: React.ReactNode }> = ({ children })
 
   return (
     <>
-      <div id="app-shell" className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <div id="app-shell" className="avatech-app-shell min-h-screen flex flex-col text-slate-900">
         {!isFullscreenPanel && <Navbar />}
         <div className="flex-1 min-w-0 w-full">{children}</div>
         {!isFullscreenPanel && <CompareDock />}
