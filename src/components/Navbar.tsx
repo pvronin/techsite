@@ -872,7 +872,7 @@ export const Navbar: React.FC = () => {
             menuVisible ? 'translate-x-0' : isEn ? '-translate-x-full' : 'translate-x-full'
           }`}
         >
-          <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between">
+          <div className="avatech-mobile-nav-header px-4 py-4 border-b border-slate-100 flex items-center justify-between">
             <BrandLogo label={brandLabel} compact />
             <button
               type="button"
