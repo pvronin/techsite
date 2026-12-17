@@ -35,7 +35,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
   return (
     <div className="space-y-6">
       {/* Primary KPI Grid */}
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="avatech-kpi-card p-5">
           <div className="text-xs text-slate-500">درآمد کل فروش (غیراز لغو)</div>
           <div className="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">
