@@ -95,7 +95,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
   const activePlan = plans.find((p) => p.months === selectedTerm) || plans[0];
 
   return (
-    <aside className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24 shadow-[var(--avatech-shadow-card)]">
+    <aside className="avatech-purchase-panel lg:col-span-5 rounded-2xl p-6 sm:p-8 space-y-6 lg:sticky lg:top-24">
       {hasActiveFlash && product.flashSale && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-bold text-red-700">
@@ -161,7 +161,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
 
         <div className="flex items-baseline justify-between">
           <span className="text-sm font-medium text-slate-700">{t.salePrice}</span>
-          <span className="text-2xl font-extrabold text-slate-900 tabular-nums">
+          <span className="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums tracking-tight">
             {formatPrice(effectivePrice, locale)}
           </span>
         </div>
