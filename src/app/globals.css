@@ -468,6 +468,7 @@
 /* Mobile viewport and safe-area handling for fixed UI surfaces. */
 .avatech-compare-dock {
   bottom: calc(1rem + env(safe-area-inset-bottom));
+  max-width: min(42rem, calc(100vw - 2rem));
 }
 
 .avatech-mobile-nav-footer {
