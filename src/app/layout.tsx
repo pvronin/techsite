@@ -1,12 +1,6 @@
 import type { Metadata } from 'next';
 import React from 'react';
-import '@fontsource/vazirmatn/400.css';
-import '@fontsource/vazirmatn/500.css';
-import '@fontsource/vazirmatn/600.css';
-import '@fontsource/vazirmatn/700.css';
-import '@fontsource/vazirmatn/800.css';
-import '@fontsource/jetbrains-mono/400.css';
-import '@fontsource/jetbrains-mono/600.css';
+import './fonts.css';
 import './globals.css';
 import { getPublicOrigin } from '../../server/config/env';
 import { getPublicBootstrapData } from '../../server/services/storefront-data';

@@ -1,10 +1,7 @@
+import { createRequire } from 'node:module';
 import type { NextConfig } from 'next';
-import bundleAnalyzer from '@next/bundle-analyzer';
 
-const withBundleAnalyzer = bundleAnalyzer({
-  enabled: process.env.ANALYZE === 'true',
-  openAnalyzer: false,
-});
+const require = createRequire(import.meta.url);
 
 const allowedImageHosts = (process.env.IMAGE_ALLOWED_HOSTS || '')
   .split(',')
@@ -20,5 +17,10 @@ const nextConfig: NextConfig = {
     })),
   },
 };
+
+const withBundleAnalyzer =
+  process.env.ANALYZE === 'true'
+    ? require('@next/bundle-analyzer')({ enabled: true, openAnalyzer: false })
+    : (config: NextConfig) => config;
 
 export default withBundleAnalyzer(nextConfig);
