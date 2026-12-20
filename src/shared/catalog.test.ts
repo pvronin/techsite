@@ -6,6 +6,9 @@ import {
   calculateAverageRating,
   calculateCouponDiscount,
   calculateDiscountPercent,
+  calculateDiscountPriceFromPercent,
+  calculateMarginPercentFromPrices,
+  calculateSellingPriceFromCost,
   calculateShippingCost,
   filterAndSortProducts,
   formatCountdownParts,
@@ -15,6 +18,7 @@ import {
   getStockState,
   isHalfShippingCity,
   paginateItems,
+  resolveProductPricing,
 } from './catalog';
 import { parseUrlToRoute, routeToPath } from './routing';
 import type { Coupon, Product, ProductFilters } from './types';
@@ -288,4 +292,67 @@ test('paginateItems slices 12 items per page with clamped page bounds and page r
 
   assert.deepEqual(buildPaginationPages(1, 3), [1, 2, 3]);
   assert.deepEqual(buildPaginationPages(5, 10), [1, 'ellipsis', 4, 5, 6, 'ellipsis', 10]);
+});
+
+test('cost-plus pricing helpers calculate final selling price, margin percent, and discount price', () => {
+  assert.equal(calculateSellingPriceFromCost(10_000_000, 20), 12_000_000);
+  assert.equal(calculateSellingPriceFromCost(333_333, 15.5), 385_000);
+  assert.equal(calculateSellingPriceFromCost(0, 20), 0);
+  assert.equal(calculateSellingPriceFromCost(10_000_000, -5), 0);
+
+  assert.equal(calculateMarginPercentFromPrices(10_000_000, 12_000_000), 20);
+  assert.equal(calculateMarginPercentFromPrices(10_000_000, 12_550_000), 25.5);
+  assert.equal(calculateMarginPercentFromPrices(0, 12_000_000), 0);
+
+  // Discount is applied against the final selling price (after margin markup)
+  const finalPrice = calculateSellingPriceFromCost(10_000_000, 20); // 12,000,000
+  const discounted = calculateDiscountPriceFromPercent(finalPrice, 10); // 10,800,000
+  assert.equal(discounted, 10_800_000);
+  assert.equal(calculateDiscountPercent(finalPrice, discounted), 10);
+  assert.equal(calculateDiscountPriceFromPercent(finalPrice, 0), null);
+  assert.equal(calculateDiscountPriceFromPercent(finalPrice, 100), null);
+
+  assert.deepEqual(
+    resolveProductPricing({
+      pricingMode: 'cost_plus',
+      costPrice: 50_000_000,
+      profitMarginPercent: 20,
+    }),
+    {
+      ok: true,
+      price: 60_000_000,
+      costPrice: 50_000_000,
+      profitMarginPercent: 20,
+    }
+  );
+  assert.equal(
+    resolveProductPricing({
+      pricingMode: 'cost_plus',
+      costPrice: 0,
+      profitMarginPercent: 20,
+    }).ok,
+    false
+  );
+  assert.equal(
+    resolveProductPricing({
+      pricingMode: 'cost_plus',
+      costPrice: 50_000_000,
+      profitMarginPercent: 1500,
+    }).ok,
+    false
+  );
+  assert.deepEqual(
+    resolveProductPricing({
+      pricingMode: 'direct',
+      price: 45_000_000,
+      costPrice: null,
+      profitMarginPercent: null,
+    }),
+    {
+      ok: true,
+      price: 45_000_000,
+      costPrice: null,
+      profitMarginPercent: null,
+    }
+  );
 });

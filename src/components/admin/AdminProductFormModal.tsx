@@ -1,16 +1,33 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUp, ImagePlus, RefreshCw, Trash2, Upload, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowUp,
+  Calculator,
+  ImagePlus,
+  RefreshCw,
+  Tag,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import { api } from '../../services/api';
 import { STUDIO_IMAGES } from '../../shared/admin-constants';
-import { generateProductSku } from '../../shared/catalog';
-import { formatNumber } from '../../shared/i18n';
+import {
+  calculateDiscountPercent,
+  calculateDiscountPriceFromPercent,
+  calculateMarginPercentFromPrices,
+  calculateSellingPriceFromCost,
+  generateProductSku,
+} from '../../shared/catalog';
+import { formatNumber, formatPrice } from '../../shared/i18n';
 import type {
   BrandItem,
   CategoryItem,
   LocaleCode,
   Product,
+  ProductPricingMode,
   SpecOption,
   SpecOptionType,
 } from '../../shared/types';
@@ -64,9 +81,32 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
     product?.category || activeCats[0]?.slug || 'laptop'
   );
   const [prodBrand, setProdBrand] = useState(product?.brand || activeBrands[0]?.name || 'ASUS');
+  const initialHasCostPricing = Boolean(
+    product?.costPrice &&
+    product.costPrice > 0 &&
+    product.profitMarginPercent !== null &&
+    product.profitMarginPercent !== undefined
+  );
+  const [pricingMode, setPricingMode] = useState<ProductPricingMode>(
+    initialHasCostPricing ? 'cost_plus' : 'direct'
+  );
   const [prodPrice, setProdPrice] = useState(product ? String(product.price) : '');
+  const [prodCostPrice, setProdCostPrice] = useState(
+    product?.costPrice && product.costPrice > 0 ? String(product.costPrice) : ''
+  );
+  const [prodProfitMargin, setProdProfitMargin] = useState(
+    product?.profitMarginPercent !== null && product?.profitMarginPercent !== undefined
+      ? String(product.profitMarginPercent)
+      : '20'
+  );
+  const [discountInputMode, setDiscountInputMode] = useState<'amount' | 'percent'>('amount');
   const [prodDiscountPrice, setProdDiscountPrice] = useState(
     product?.discountPrice ? String(product.discountPrice) : ''
+  );
+  const [prodDiscountPercent, setProdDiscountPercent] = useState(() =>
+    product?.discountPrice && product.price > 0
+      ? String(calculateDiscountPercent(product.price, product.discountPrice) || '')
+      : ''
   );
   const [prodStock, setProdStock] = useState(product ? String(product.stock) : '10');
   const [prodThreshold, setProdThreshold] = useState(
@@ -145,6 +185,64 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
     taxonomyBrands,
   ]);
 
+  const parsedCostPrice = Number(prodCostPrice);
+  const parsedProfitMargin = Number(prodProfitMargin);
+  const effectiveFinalPrice = useMemo(() => {
+    if (pricingMode === 'cost_plus') {
+      return calculateSellingPriceFromCost(parsedCostPrice, parsedProfitMargin);
+    }
+    const direct = Number(prodPrice);
+    return Number.isFinite(direct) && direct > 0 ? Math.round(direct) : 0;
+  }, [pricingMode, parsedCostPrice, parsedProfitMargin, prodPrice]);
+
+  const effectiveDiscountPrice = useMemo(() => {
+    if (discountInputMode === 'percent') {
+      const pct = Number(prodDiscountPercent);
+      return calculateDiscountPriceFromPercent(effectiveFinalPrice, pct);
+    }
+    const amt = Number(prodDiscountPrice);
+    return Number.isFinite(amt) && amt > 0 ? Math.round(amt) : null;
+  }, [discountInputMode, prodDiscountPercent, prodDiscountPrice, effectiveFinalPrice]);
+
+  const effectiveDiscountPercent = useMemo(() => {
+    if (effectiveFinalPrice <= 0 || effectiveDiscountPrice === null) return 0;
+    return calculateDiscountPercent(effectiveFinalPrice, effectiveDiscountPrice);
+  }, [effectiveFinalPrice, effectiveDiscountPrice]);
+
+  const displayDiscountAmount =
+    discountInputMode === 'percent'
+      ? effectiveDiscountPrice !== null
+        ? String(effectiveDiscountPrice)
+        : ''
+      : prodDiscountPrice;
+  const displayDiscountPercent =
+    discountInputMode === 'amount'
+      ? effectiveDiscountPercent > 0
+        ? String(effectiveDiscountPercent)
+        : ''
+      : prodDiscountPercent;
+
+  const trackedCostBasis =
+    pricingMode === 'cost_plus' && Number.isFinite(parsedCostPrice) && parsedCostPrice > 0
+      ? Math.round(parsedCostPrice)
+      : null;
+  const realizedSellingPrice =
+    effectiveDiscountPrice !== null && effectiveDiscountPrice < effectiveFinalPrice
+      ? effectiveDiscountPrice
+      : effectiveFinalPrice;
+  const netProfitBeforeDiscount =
+    trackedCostBasis !== null && effectiveFinalPrice > 0
+      ? effectiveFinalPrice - trackedCostBasis
+      : null;
+  const netProfitAfterDiscount =
+    trackedCostBasis !== null && realizedSellingPrice > 0
+      ? realizedSellingPrice - trackedCostBasis
+      : null;
+  const realizedMarginAfterDiscount =
+    trackedCostBasis !== null && realizedSellingPrice > 0
+      ? calculateMarginPercentFromPrices(trackedCostBasis, realizedSellingPrice)
+      : null;
+
   const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -211,6 +309,29 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
       showToast('هر محصول باید حداقل ۲ تصویر داشته باشد', 'error');
       return;
     }
+    if (pricingMode === 'cost_plus') {
+      if (!Number.isFinite(parsedCostPrice) || parsedCostPrice <= 0) {
+        showToast('قیمت خرید محصول باید عددی بزرگ‌تر از صفر باشد', 'error');
+        return;
+      }
+      if (
+        !Number.isFinite(parsedProfitMargin) ||
+        parsedProfitMargin < 0 ||
+        parsedProfitMargin > 1000
+      ) {
+        showToast('درصد سود باید بین ۰ تا ۱۰۰۰ درصد باشد', 'error');
+        return;
+      }
+    }
+    if (effectiveFinalPrice <= 0) {
+      showToast('قیمت نهایی فروش باید بزرگ‌تر از صفر باشد', 'error');
+      return;
+    }
+    if (effectiveDiscountPrice !== null && effectiveDiscountPrice >= effectiveFinalPrice) {
+      showToast('قیمت با تخفیف باید کمتر از قیمت نهایی فروش باشد', 'error');
+      return;
+    }
+
     const payload = {
       sku: prodSku,
       title: prodTitle,
@@ -218,8 +339,12 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
       description: prodDesc,
       category: prodCategory,
       brand: prodBrand,
-      price: Number(prodPrice),
-      discountPrice: prodDiscountPrice ? Number(prodDiscountPrice) : null,
+      pricingMode,
+      price: effectiveFinalPrice,
+      costPrice: pricingMode === 'cost_plus' ? Math.round(parsedCostPrice) : null,
+      profitMarginPercent:
+        pricingMode === 'cost_plus' ? Math.round(parsedProfitMargin * 100) / 100 : null,
+      discountPrice: effectiveDiscountPrice,
       stock: Number(prodStock),
       lowStockThreshold: Number(prodThreshold),
       warehouseLocation: prodLocation,
@@ -499,33 +624,289 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
             </div>
           </div>
 
-          {/* Price, Stock, Threshold, Shelf Code */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                قیمت (تومان)
-              </label>
-              <input
-                type="number"
-                min={1000}
-                required
-                value={prodPrice}
-                onChange={(e) => setProdPrice(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular-nums"
-              />
+          {/* Pricing Mode, Cost-Plus Profit Margin & Discount */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+                <Calculator className="w-4 h-4 text-blue-700 shrink-0" />
+                <span>قیمت‌گذاری محصول و محاسبه تخفیف</span>
+              </div>
+              <div
+                className="grid grid-cols-2 sm:inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-semibold"
+                role="tablist"
+                aria-label="روش قیمت‌گذاری"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={pricingMode === 'direct'}
+                  onClick={() => {
+                    if (pricingMode === 'cost_plus' && effectiveFinalPrice > 0) {
+                      setProdPrice(String(effectiveFinalPrice));
+                    }
+                    setPricingMode('direct');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap ${
+                    pricingMode === 'direct'
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  قیمت فروش مستقیم
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={pricingMode === 'cost_plus'}
+                  onClick={() => {
+                    if (pricingMode === 'direct' && !prodCostPrice && Number(prodPrice) > 0) {
+                      const margin = Number(prodProfitMargin) || 20;
+                      setProdCostPrice(String(Math.round(Number(prodPrice) / (1 + margin / 100))));
+                    }
+                    setPricingMode('cost_plus');
+                  }}
+                  className={`px-2.5 py-1.5 rounded-md transition-colors whitespace-nowrap ${
+                    pricingMode === 'cost_plus'
+                      ? 'bg-blue-700 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  خرید + درصد سود
+                </button>
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                قیمت با تخفیف
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={prodDiscountPrice}
-                onChange={(e) => setProdDiscountPrice(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular-nums"
-              />
-            </div>
+
+            {pricingMode === 'direct' ? (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label
+                    htmlFor="prod-price-direct"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    قیمت نهایی فروش (تومان)
+                  </label>
+                  <input
+                    id="prod-price-direct"
+                    type="number"
+                    min={1000}
+                    required
+                    value={prodPrice}
+                    onChange={(e) => setProdPrice(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="prod-discount-amount"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    قیمت با تخفیف (تومان)
+                  </label>
+                  <input
+                    id="prod-discount-amount"
+                    type="number"
+                    min={0}
+                    value={displayDiscountAmount}
+                    onChange={(e) => {
+                      setDiscountInputMode('amount');
+                      setProdDiscountPrice(e.target.value);
+                    }}
+                    placeholder="بدون تخفیف"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="prod-discount-pct"
+                    className="block text-xs font-semibold text-slate-700 mb-1"
+                  >
+                    یا درصد تخفیف (%)
+                  </label>
+                  <input
+                    id="prod-discount-pct"
+                    type="number"
+                    min={0}
+                    max={99}
+                    step="0.5"
+                    value={displayDiscountPercent}
+                    onChange={(e) => {
+                      setDiscountInputMode('percent');
+                      setProdDiscountPercent(e.target.value);
+                    }}
+                    placeholder="مثلاً ۱۰"
+                    className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="prod-cost-price"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      قیمت خرید / تمام‌شده (تومان · محرمانه پنل مدیر)
+                    </label>
+                    <input
+                      id="prod-cost-price"
+                      type="number"
+                      min={1}
+                      required
+                      value={prodCostPrice}
+                      onChange={(e) => setProdCostPrice(e.target.value)}
+                      placeholder="مثلاً 10000000"
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label
+                        htmlFor="prod-profit-margin"
+                        className="block text-xs font-semibold text-slate-700"
+                      >
+                        درصد سود دلخواه (%)
+                      </label>
+                      <div className="flex items-center gap-1">
+                        {[10, 15, 20, 25, 30].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setProdProfitMargin(String(preset))}
+                            className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border transition-colors tabular-nums ${
+                              Number(prodProfitMargin) === preset
+                                ? 'bg-blue-700 border-blue-700 text-white'
+                                : 'bg-white border-slate-200 text-slate-600 hover:border-blue-400 hover:text-blue-700'
+                            }`}
+                          >
+                            {formatNumber(preset, locale)}٪
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <input
+                      id="prod-profit-margin"
+                      type="number"
+                      min={0}
+                      max={1000}
+                      step="0.1"
+                      required
+                      value={prodProfitMargin}
+                      onChange={(e) => setProdProfitMargin(e.target.value)}
+                      placeholder="مثلاً 20"
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {/* Live Calculated Final Selling Price Summary */}
+                <div className="rounded-lg border border-blue-200 bg-white p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                  <div>
+                    <div className="text-[11px] text-slate-500">قیمت نهایی نمایش در سایت</div>
+                    <div className="text-sm font-extrabold text-blue-700 tabular-nums mt-0.5">
+                      {effectiveFinalPrice > 0 ? formatPrice(effectiveFinalPrice, locale) : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-500">سود قبل از تخفیف</div>
+                    <div className="font-bold text-emerald-700 tabular-nums mt-0.5">
+                      {netProfitBeforeDiscount !== null
+                        ? `${formatPrice(netProfitBeforeDiscount, locale)} (${formatNumber(Math.round(parsedProfitMargin * 100) / 100, locale)}٪)`
+                        : '—'}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[11px] text-slate-500">سود خالص فعلی (پس از تخفیف)</div>
+                    <div
+                      className={`font-bold tabular-nums mt-0.5 ${
+                        netProfitAfterDiscount !== null && netProfitAfterDiscount < 0
+                          ? 'text-red-600'
+                          : 'text-slate-900'
+                      }`}
+                    >
+                      {netProfitAfterDiscount !== null
+                        ? `${formatPrice(netProfitAfterDiscount, locale)} (${formatNumber(realizedMarginAfterDiscount ?? 0, locale)}٪)`
+                        : '—'}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label
+                      htmlFor="prod-discount-amount-cp"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      قیمت با تخفیف از قیمت نهایی (اختیاری)
+                    </label>
+                    <input
+                      id="prod-discount-amount-cp"
+                      type="number"
+                      min={0}
+                      value={displayDiscountAmount}
+                      onChange={(e) => {
+                        setDiscountInputMode('amount');
+                        setProdDiscountPrice(e.target.value);
+                      }}
+                      placeholder="بدون تخفیف"
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="prod-discount-pct-cp"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      یا درصد تخفیف از قیمت نهایی (%)
+                    </label>
+                    <input
+                      id="prod-discount-pct-cp"
+                      type="number"
+                      min={0}
+                      max={99}
+                      step="0.5"
+                      value={displayDiscountPercent}
+                      onChange={(e) => {
+                        setDiscountInputMode('percent');
+                        setProdDiscountPercent(e.target.value);
+                      }}
+                      placeholder="مثلاً ۱۰٪ از قیمت نهایی"
+                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                {netProfitAfterDiscount !== null && netProfitAfterDiscount < 0 && (
+                  <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-700">
+                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>
+                      توجه: قیمت با تخفیف از قیمت خرید کمتر است و فروش با این مبلغ باعث ضرر می‌شود.
+                    </span>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+                  <span>
+                    قیمت خرید و درصد سود فقط در پنل مدیریت ذخیره و نمایش داده می‌شوند و هر تخفیف یا
+                    کمپین از همین قیمت نهایی محاسبه خواهد شد.
+                  </span>
+                </p>
+              </div>
+            )}
+
+            {effectiveDiscountPrice !== null &&
+              effectiveDiscountPrice >= effectiveFinalPrice &&
+              effectiveFinalPrice > 0 && (
+                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>قیمت با تخفیف باید کمتر از قیمت نهایی فروش باشد.</span>
+                </div>
+              )}
+          </div>
+
+          {/* Stock, Threshold, Shelf Code */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">موجودی</label>
               <input
@@ -550,7 +931,7 @@ export const AdminProductFormModal: React.FC<AdminProductFormModalProps> = ({
                 className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg tabular-nums"
               />
             </div>
-            <div className="col-span-2 sm:col-span-1">
+            <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 کد قفسه انبار
               </label>

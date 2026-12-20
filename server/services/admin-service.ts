@@ -13,6 +13,7 @@ import {
   validatePasswordStrength,
   validateUsername,
 } from '../../src/shared/validators';
+import { calculateMarginPercentFromPrices, resolveProductPricing } from '../../src/shared/catalog';
 import { escapeTelegramHtml } from '../../src/shared/telegram';
 import type {
   AdminOverviewStats,
@@ -420,7 +421,10 @@ export function createAdminProduct(options: {
     description,
     category,
     brand,
+    pricingMode,
     price,
+    costPrice,
+    profitMarginPercent,
     discountPrice,
     stock,
     lowStockThreshold,
@@ -446,9 +450,14 @@ export function createAdminProduct(options: {
     return { status: 400, body: { error: 'انتخاب برند محصول الزامی است' } };
   }
 
-  const numPrice = Number(price);
-  if (!Number.isFinite(numPrice) || numPrice <= 0) {
-    return { status: 400, body: { error: 'قیمت محصول باید بزرگ‌تر از صفر باشد' } };
+  const pricing = resolveProductPricing({
+    pricingMode,
+    price,
+    costPrice,
+    profitMarginPercent,
+  });
+  if (!pricing.ok) {
+    return { status: 400, body: { error: pricing.error } };
   }
 
   if (productRepo.findBySku(sku)) {
@@ -473,10 +482,22 @@ export function createAdminProduct(options: {
     .slice(0, 48);
   const slug = `${slugBase || sku.trim().toLowerCase()}-${Date.now().toString(36)}`;
 
-  const parsedDiscount =
-    discountPrice !== null && discountPrice !== '' && Number(discountPrice) > 0
-      ? Number(discountPrice)
-      : null;
+  let parsedDiscount: number | null = null;
+  if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '') {
+    const discountNum = Number(discountPrice);
+    if (!Number.isFinite(discountNum) || discountNum < 0) {
+      return { status: 400, body: { error: 'قیمت با تخفیف معتبر نیست' } };
+    }
+    if (discountNum > 0) {
+      if (Math.round(discountNum) >= pricing.price) {
+        return {
+          status: 400,
+          body: { error: 'قیمت با تخفیف باید کمتر از قیمت نهایی فروش باشد' },
+        };
+      }
+      parsedDiscount = Math.round(discountNum);
+    }
+  }
 
   const created = productRepo.create({
     sku,
@@ -486,8 +507,10 @@ export function createAdminProduct(options: {
     description: typeof description === 'string' ? description : '',
     category: category as ProductCategory,
     brand,
-    price: numPrice,
+    price: pricing.price,
     discountPrice: parsedDiscount,
+    costPrice: pricing.costPrice,
+    profitMarginPercent: pricing.profitMarginPercent,
     stock: Number.isFinite(Number(stock)) ? Number(stock) : 0,
     lowStockThreshold: Number.isFinite(Number(lowStockThreshold)) ? Number(lowStockThreshold) : 5,
     warehouseLocation: typeof warehouseLocation === 'string' ? warehouseLocation : 'A-01',
@@ -526,7 +549,7 @@ export function updateAdminProduct(options: {
   }
 
   const { db, productRepo, taxonomyRepo, inventoryRepo, alertRepo } = getServerContext();
-  const existing = productRepo.findById(options.productId);
+  const existing = productRepo.findByIdForAdmin(options.productId);
   if (!existing) {
     return { status: 404, body: { error: 'محصول یافت نشد' } };
   }
@@ -556,6 +579,83 @@ export function updateAdminProduct(options: {
     nextImages = clean;
   }
 
+  const pricingTouched =
+    'pricingMode' in body ||
+    'price' in body ||
+    'costPrice' in body ||
+    'profitMarginPercent' in body;
+
+  let nextPrice: number | undefined;
+  let nextCostPrice: number | null | undefined;
+  let nextProfitMarginPercent: number | null | undefined;
+
+  if (pricingTouched) {
+    const modeInput =
+      body.pricingMode === 'cost_plus' || body.pricingMode === 'direct'
+        ? body.pricingMode
+        : existing.costPrice && existing.profitMarginPercent !== null && body.price === undefined
+          ? 'cost_plus'
+          : 'direct';
+
+    const pricing = resolveProductPricing({
+      pricingMode: modeInput,
+      price: body.price !== undefined ? body.price : existing.price,
+      costPrice:
+        'costPrice' in body
+          ? body.costPrice
+          : modeInput === 'cost_plus'
+            ? existing.costPrice
+            : null,
+      profitMarginPercent:
+        'profitMarginPercent' in body
+          ? body.profitMarginPercent
+          : modeInput === 'cost_plus'
+            ? existing.profitMarginPercent
+            : null,
+    });
+    if (!pricing.ok) {
+      return { status: 400, body: { error: pricing.error } };
+    }
+    nextPrice = pricing.price;
+    nextCostPrice = pricing.costPrice;
+    nextProfitMarginPercent = pricing.profitMarginPercent;
+  }
+
+  const effectiveFinalPrice = nextPrice ?? existing.price;
+  let nextDiscountPrice: number | null | undefined;
+  if (body.discountPrice !== undefined) {
+    if (body.discountPrice === null || body.discountPrice === '') {
+      nextDiscountPrice = null;
+    } else {
+      const discountNum = Number(body.discountPrice);
+      if (!Number.isFinite(discountNum) || discountNum < 0) {
+        return { status: 400, body: { error: 'قیمت با تخفیف معتبر نیست' } };
+      }
+      if (discountNum === 0) {
+        nextDiscountPrice = null;
+      } else if (Math.round(discountNum) >= effectiveFinalPrice) {
+        return {
+          status: 400,
+          body: { error: 'قیمت با تخفیف باید کمتر از قیمت نهایی فروش باشد' },
+        };
+      } else {
+        nextDiscountPrice = Math.round(discountNum);
+      }
+    }
+  } else if (
+    nextPrice !== undefined &&
+    existing.discountPrice !== null &&
+    existing.discountPrice >= nextPrice
+  ) {
+    return {
+      status: 400,
+      body: {
+        error:
+          'قیمت با تخفیف فعلی از قیمت جدید کمتر نیست؛ لطفاً قیمت با تخفیف را نیز اصلاح یا حذف کنید',
+      },
+    };
+  }
+
   const updated = productRepo.update(options.productId, {
     sku: typeof body.sku === 'string' ? body.sku : undefined,
     title: typeof body.title === 'string' ? body.title : undefined,
@@ -563,13 +663,10 @@ export function updateAdminProduct(options: {
     description: typeof body.description === 'string' ? body.description : undefined,
     category: typeof body.category === 'string' ? (body.category as ProductCategory) : undefined,
     brand: typeof body.brand === 'string' ? body.brand : undefined,
-    price: body.price !== undefined ? Number(body.price) : undefined,
-    discountPrice:
-      body.discountPrice === null || body.discountPrice === ''
-        ? null
-        : body.discountPrice !== undefined
-          ? Number(body.discountPrice)
-          : undefined,
+    price: nextPrice,
+    discountPrice: nextDiscountPrice,
+    costPrice: nextCostPrice,
+    profitMarginPercent: nextProfitMarginPercent,
     stock: body.stock !== undefined ? Number(body.stock) : undefined,
     lowStockThreshold:
       body.lowStockThreshold !== undefined ? Number(body.lowStockThreshold) : undefined,
@@ -658,6 +755,8 @@ export function bulkAdjustAdminProductPrices(options: {
           title: string;
           price: number;
           discount_price: number | null;
+          cost_price: number | null;
+          profit_margin_percent: number | null;
         }> = [];
         for (let offset = 0; offset < selectedIds.length; offset += 800) {
           const batch = selectedIds.slice(offset, offset + 800);
@@ -665,7 +764,7 @@ export function bulkAdjustAdminProductPrices(options: {
           found.push(
             ...(db
               .prepare(
-                `SELECT id, title, price, discount_price FROM products WHERE id IN (${placeholders})`
+                `SELECT id, title, price, discount_price, cost_price, profit_margin_percent FROM products WHERE id IN (${placeholders})`
               )
               .all(...batch) as unknown as typeof found)
           );
@@ -673,12 +772,16 @@ export function bulkAdjustAdminProductPrices(options: {
         return found;
       })()
     : (db
-        .prepare('SELECT id, title, price, discount_price FROM products')
+        .prepare(
+          'SELECT id, title, price, discount_price, cost_price, profit_margin_percent FROM products'
+        )
         .all() as unknown as Array<{
         id: number;
         title: string;
         price: number;
         discount_price: number | null;
+        cost_price: number | null;
+        profit_margin_percent: number | null;
       }>);
 
   if (selectedIds && rows.length !== selectedIds.length) {
@@ -696,10 +799,15 @@ export function bulkAdjustAdminProductPrices(options: {
     if (nextDiscountPrice !== null && nextDiscountPrice >= nextPrice) {
       nextDiscountPrice = nextPrice > 1 ? nextPrice - 1 : null;
     }
+    const nextProfitMarginPercent =
+      row.cost_price !== null && row.cost_price > 0
+        ? calculateMarginPercentFromPrices(row.cost_price, nextPrice)
+        : row.profit_margin_percent;
     return {
       ...row,
       nextPrice,
       nextDiscountPrice,
+      nextProfitMarginPercent,
     };
   });
 
@@ -719,11 +827,11 @@ export function bulkAdjustAdminProductPrices(options: {
 
   withTransaction(db, () => {
     const update = db.prepare(
-      'UPDATE products SET price = ?, discount_price = ?, updated_at = ? WHERE id = ?'
+      'UPDATE products SET price = ?, discount_price = ?, profit_margin_percent = ?, updated_at = ? WHERE id = ?'
     );
     const now = new Date().toISOString();
     for (const row of updates) {
-      update.run(row.nextPrice, row.nextDiscountPrice, now, row.id);
+      update.run(row.nextPrice, row.nextDiscountPrice, row.nextProfitMarginPercent, now, row.id);
     }
   });
 

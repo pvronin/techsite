@@ -100,6 +100,8 @@ export function initializeSchema(db: DatabaseSync): void {
       brand TEXT NOT NULL,
       price INTEGER NOT NULL,
       discount_price INTEGER,
+      cost_price INTEGER,
+      profit_margin_percent REAL,
       stock INTEGER NOT NULL DEFAULT 0,
       low_stock_threshold INTEGER NOT NULL DEFAULT 5,
       warehouse_location TEXT NOT NULL DEFAULT 'A-01',
@@ -409,6 +411,8 @@ export function initializeSchema(db: DatabaseSync): void {
   ensureColumn(db, 'users', 'address', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'users', 'postal_code', "TEXT NOT NULL DEFAULT ''");
   ensureColumn(db, 'products', 'images_json', "TEXT NOT NULL DEFAULT '[]'");
+  ensureColumn(db, 'products', 'cost_price', 'INTEGER');
+  ensureColumn(db, 'products', 'profit_margin_percent', 'REAL');
   ensureColumn(db, 'coupons', 'per_user_limit', 'INTEGER');
   ensureColumn(db, 'orders', 'coupon_code', 'TEXT');
   ensureColumn(db, 'orders', 'discount_amount', 'INTEGER NOT NULL DEFAULT 0');

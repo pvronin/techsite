@@ -24,6 +24,7 @@ import type { Product } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCarousel } from './ProductCarousel';
 import { type FullWidthHeroSlide, HomeHeroSlider } from './home/HomeHeroSlider';
+import { ScrollReveal, type ScrollRevealDelayStep } from './ui/ScrollReveal';
 
 const CATEGORY_PREVIEW_IMAGE: Record<string, string> = {
   laptop: '/assets/images/product_laptop_pro_1796758619144.jpg',
@@ -281,43 +282,45 @@ export const HomeView: React.FC<{
       <div className="max-w-[1320px] mx-auto px-3.5 sm:px-6 space-y-12 sm:space-y-14">
         {/* Live Timed Group Flash Campaign Carousel */}
         {liveCampaign && liveCampaignProducts.length > 0 && (
-          <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-4 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-200/70">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-base sm:text-2xl">
-                  <span className="w-8 h-8 rounded-xl bg-red-600 text-white inline-flex items-center justify-center shrink-0 shadow-xs">
-                    <Flame className="w-4 h-4" />
-                  </span>
-                  <h2>{liveCampaign.title}</h2>
+          <ScrollReveal direction="up">
+            <section className="bg-gradient-to-br from-red-50/90 via-rose-50/40 to-white border border-red-200/80 rounded-2xl p-4 sm:p-7 space-y-5 shadow-[0_8px_24px_-12px_rgba(220,38,38,0.16)]">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-red-200/70">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-2 text-red-700 font-extrabold text-base sm:text-2xl">
+                    <span className="w-8 h-8 rounded-xl bg-red-600 text-white inline-flex items-center justify-center shrink-0 shadow-xs">
+                      <Flame className="w-4 h-4" />
+                    </span>
+                    <h2>{liveCampaign.title}</h2>
+                  </div>
+                  {liveCampaign.description && (
+                    <p className="text-xs sm:text-sm text-slate-600">{liveCampaign.description}</p>
+                  )}
                 </div>
-                {liveCampaign.description && (
-                  <p className="text-xs sm:text-sm text-slate-600">{liveCampaign.description}</p>
-                )}
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <CountdownTimer endsAt={liveCampaign.endsAt} locale={locale} variant="light" />
+                  <a
+                    href={routeToPath({ view: 'deals' })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate({ view: 'deals' });
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-red-700 active:scale-[0.98] transition-all whitespace-nowrap shadow-xs"
+                  >
+                    <span>{t.viewAllDeals}</span>
+                    <ForwardIcon className="w-3.5 h-3.5" />
+                  </a>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <CountdownTimer endsAt={liveCampaign.endsAt} locale={locale} variant="light" />
-                <a
-                  href={routeToPath({ view: 'deals' })}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate({ view: 'deals' });
-                  }}
-                  className="px-4 py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-red-700 active:scale-[0.98] transition-all whitespace-nowrap shadow-xs"
-                >
-                  <span>{t.viewAllDeals}</span>
-                  <ForwardIcon className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-
-            <ProductCarousel
-              id="carousel-flash-deals"
-              ariaLabel={liveCampaign.title}
-              products={liveCampaignProducts}
-              autoPlayIntervalMs={5000}
-            />
-          </section>
+              <ProductCarousel
+                id="carousel-flash-deals"
+                ariaLabel={liveCampaign.title}
+                products={liveCampaignProducts}
+                autoPlayIntervalMs={5000}
+              />
+            </section>
+          </ScrollReveal>
         )}
 
         {/* Category Portals */}
@@ -384,7 +387,7 @@ export const HomeView: React.FC<{
                     isActive: true,
                   },
                 ]
-            ).map((cat) => {
+            ).map((cat, idx) => {
               const count = homepageProducts?.categoryTotals[cat.slug] || 0;
               const previewImg =
                 CATEGORY_PREVIEW_IMAGE[cat.slug] ||
@@ -392,63 +395,70 @@ export const HomeView: React.FC<{
               const Icon =
                 cat.slug === 'laptop' ? Laptop : cat.slug === 'mobile' ? Smartphone : Headphones;
               const catLabel = getCategoryLabel(cat.slug, categories, locale);
+              const delayStep = Math.min(idx, 4) as ScrollRevealDelayStep;
 
               return (
-                <a
+                <ScrollReveal
                   key={cat.slug}
-                  href={routeToPath({ view: 'category', categorySlug: cat.slug })}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    navigate({ view: 'category', categorySlug: cat.slug });
-                  }}
-                  className="group bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_14px_30px_-14px_rgba(15,23,42,0.16)] transition-all duration-200"
+                  direction="up"
+                  delayStep={delayStep}
+                  className="h-full"
                 >
-                  <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                    <Image
-                      src={previewImg}
-                      alt={catLabel}
-                      fill
-                      sizes="(max-width: 768px) 100vw, 33vw"
-                      unoptimized={!isOptimizableLocalImage(previewImg)}
-                      draggable={false}
-                      className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-                    />
-                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  </div>
-                  <div className="p-5 flex-1 flex flex-col justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors flex items-center gap-2">
-                          <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center shrink-0 group-hover:bg-blue-700 group-hover:text-white transition-colors">
-                            <Icon className="w-4 h-4" />
-                          </span>
-                          <span>{catLabel}</span>
-                        </h3>
-                        <span className="text-xs font-medium text-slate-500 tabular-nums">
-                          {formatNumber(count, locale)} {isEn ? 'items' : 'کالا'}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
-                        {cat.description}
-                      </p>
-                    </div>
-                    <span className="text-xs font-semibold text-blue-700 inline-flex items-center gap-1.5 pt-2.5 border-t border-slate-100">
-                      <span>{isEn ? `Explore ${catLabel}` : `مشاهده دسته ${catLabel}`}</span>
-                      <ForwardIcon
-                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                          isEn ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'
-                        }`}
+                  <a
+                    href={routeToPath({ view: 'category', categorySlug: cat.slug })}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate({ view: 'category', categorySlug: cat.slug });
+                    }}
+                    className="group h-full bg-white border border-slate-200/90 rounded-2xl overflow-hidden flex flex-col hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_14px_30px_-14px_rgba(15,23,42,0.16)] transition-all duration-200"
+                  >
+                    <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+                      <Image
+                        src={previewImg}
+                        alt={catLabel}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        unoptimized={!isOptimizableLocalImage(previewImg)}
+                        draggable={false}
+                        className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
                       />
-                    </span>
-                  </div>
-                </a>
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/15 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    </div>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-lg font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 inline-flex items-center justify-center shrink-0 group-hover:bg-blue-700 group-hover:text-white transition-colors">
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span>{catLabel}</span>
+                          </h3>
+                          <span className="text-xs font-medium text-slate-500 tabular-nums">
+                            {formatNumber(count, locale)} {isEn ? 'items' : 'کالا'}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                          {cat.description}
+                        </p>
+                      </div>
+                      <span className="text-xs font-semibold text-blue-700 inline-flex items-center gap-1.5 pt-2.5 border-t border-slate-100">
+                        <span>{isEn ? `Explore ${catLabel}` : `مشاهده دسته ${catLabel}`}</span>
+                        <ForwardIcon
+                          className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                            isEn ? 'group-hover:translate-x-1' : 'group-hover:-translate-x-1'
+                          }`}
+                        />
+                      </span>
+                    </div>
+                  </a>
+                </ScrollReveal>
               );
             })}
           </div>
         </section>
 
         {/* Dynamic Auto-Playing & Draggable Product Carousels */}
-        <div className="pt-2 border-t border-slate-200/70">
+        <ScrollReveal direction="up" className="pt-2 border-t border-slate-200/70">
           <ProductCarousel
             id="carousel-featured"
             title={t.discountedTitle}
@@ -463,9 +473,9 @@ export const HomeView: React.FC<{
             onActionClick={() => navigate({ view: 'store' })}
             autoPlayIntervalMs={5800}
           />
-        </div>
+        </ScrollReveal>
 
-        <div className="pt-2 border-t border-slate-200/70">
+        <ScrollReveal direction="up" className="pt-2 border-t border-slate-200/70">
           <ProductCarousel
             id="carousel-laptops"
             title={isEn ? 'Engineering & Gaming Laptops' : 'لپ‌تاپ‌های مهندسی و گیمینگ'}
@@ -480,9 +490,9 @@ export const HomeView: React.FC<{
             onActionClick={() => navigate({ view: 'category', categorySlug: 'laptop' })}
             autoPlayIntervalMs={6600}
           />
-        </div>
+        </ScrollReveal>
 
-        <div className="pt-2 border-t border-slate-200/70">
+        <ScrollReveal direction="up" className="pt-2 border-t border-slate-200/70">
           <ProductCarousel
             id="carousel-mobiles"
             title={isEn ? 'Flagship Smartphones' : 'گوشی‌های پرچمدار و هوشمند'}
@@ -497,9 +507,9 @@ export const HomeView: React.FC<{
             onActionClick={() => navigate({ view: 'category', categorySlug: 'mobile' })}
             autoPlayIntervalMs={7400}
           />
-        </div>
+        </ScrollReveal>
 
-        <div className="pt-2 border-t border-slate-200/70">
+        <ScrollReveal direction="up" className="pt-2 border-t border-slate-200/70">
           <ProductCarousel
             id="carousel-accessories"
             title={isEn ? 'Studio Audio & Accessories' : 'لوازم جانبی و تجهیزات استودیویی'}
@@ -514,10 +524,10 @@ export const HomeView: React.FC<{
             onActionClick={() => navigate({ view: 'category', categorySlug: 'accessory' })}
             autoPlayIntervalMs={8200}
           />
-        </div>
+        </ScrollReveal>
 
         {/* Hardware Authenticity & Logistics Section (Server-rendered when provided) */}
-        {logisticsSlot}
+        {logisticsSlot && <ScrollReveal direction="scale">{logisticsSlot}</ScrollReveal>}
       </div>
     </main>
   );

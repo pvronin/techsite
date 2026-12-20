@@ -23,6 +23,8 @@ interface RawProductRow {
   brand: string;
   price: number;
   discount_price: number | null;
+  cost_price: number | null;
+  profit_margin_percent: number | null;
   stock: number;
   low_stock_threshold: number;
   warehouse_location: string;
@@ -37,7 +39,11 @@ interface RawProductRow {
   updated_at: string;
 }
 
-function mapProduct(row: RawProductRow, flashSale: ProductFlashSaleInfo | null = null): Product {
+function mapProduct(
+  row: RawProductRow,
+  flashSale: ProductFlashSaleInfo | null = null,
+  includeCostPricing = false
+): Product {
   let specs: ProductSpecs = {};
   try {
     specs = JSON.parse(row.specs_json || '{}');
@@ -58,7 +64,7 @@ function mapProduct(row: RawProductRow, flashSale: ProductFlashSaleInfo | null =
     images = [row.image_url];
   }
 
-  return {
+  const product: Product = {
     id: row.id,
     sku: row.sku,
     slug: row.slug,
@@ -83,6 +89,13 @@ function mapProduct(row: RawProductRow, flashSale: ProductFlashSaleInfo | null =
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+
+  if (includeCostPricing) {
+    product.costPrice = row.cost_price ?? null;
+    product.profitMarginPercent = row.profit_margin_percent ?? null;
+  }
+
+  return product;
 }
 
 const PRODUCT_SORT_COLUMNS: Record<AdminProductSortField, string> = {
@@ -581,7 +594,7 @@ export class SqliteProductRepository {
 
     const flashMap = this.getActiveFlashMap();
     return {
-      items: rows.map((row) => mapProduct(row, flashMap.get(row.id) || null)),
+      items: rows.map((row) => mapProduct(row, flashMap.get(row.id) || null, true)),
       total,
       page,
       pageSize,
@@ -596,6 +609,15 @@ export class SqliteProductRepository {
     if (!row) return null;
     const flashMap = this.getActiveFlashMap();
     return mapProduct(row, flashMap.get(row.id) || null);
+  }
+
+  findByIdForAdmin(id: number): Product | null {
+    const row = this.db
+      .prepare('SELECT * FROM products WHERE id = ? LIMIT 1')
+      .get(id) as unknown as RawProductRow | undefined;
+    if (!row) return null;
+    const flashMap = this.getActiveFlashMap();
+    return mapProduct(row, flashMap.get(row.id) || null, true);
   }
 
   findManyByIds(ids: number[], includeInactive = false): Product[] {
@@ -657,6 +679,8 @@ export class SqliteProductRepository {
     brand: string;
     price: number;
     discountPrice: number | null;
+    costPrice?: number | null;
+    profitMarginPercent?: number | null;
     stock: number;
     lowStockThreshold: number;
     warehouseLocation: string;
@@ -673,10 +697,11 @@ export class SqliteProductRepository {
       .prepare(
         `INSERT INTO products (
           sku, slug, title, subtitle, description, category, brand,
-          price, discount_price, stock, low_stock_threshold, warehouse_location,
+          price, discount_price, cost_price, profit_margin_percent,
+          stock, low_stock_threshold, warehouse_location,
           image_url, images_json, specs_json, rating_avg, review_count, is_featured, is_active,
           created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?)`
       )
       .run(
         input.sku.trim(),
@@ -688,6 +713,12 @@ export class SqliteProductRepository {
         input.brand.trim(),
         Math.round(input.price),
         input.discountPrice !== null ? Math.round(input.discountPrice) : null,
+        input.costPrice !== undefined && input.costPrice !== null
+          ? Math.round(input.costPrice)
+          : null,
+        input.profitMarginPercent !== undefined && input.profitMarginPercent !== null
+          ? Math.round(input.profitMarginPercent * 100) / 100
+          : null,
         Math.max(0, Math.round(input.stock)),
         Math.max(1, Math.round(input.lowStockThreshold)),
         input.warehouseLocation.trim() || 'A-01',
@@ -700,7 +731,7 @@ export class SqliteProductRepository {
         now
       );
 
-    const created = this.findById(Number(res.lastInsertRowid));
+    const created = this.findByIdForAdmin(Number(res.lastInsertRowid));
     if (!created) throw new Error('Failed to load created product');
     return created;
   }
@@ -717,6 +748,8 @@ export class SqliteProductRepository {
       brand: string;
       price: number;
       discountPrice: number | null;
+      costPrice: number | null;
+      profitMarginPercent: number | null;
       stock: number;
       lowStockThreshold: number;
       warehouseLocation: string;
@@ -726,7 +759,7 @@ export class SqliteProductRepository {
       isActive: boolean;
     }>
   ): Product | null {
-    const existing = this.findById(id);
+    const existing = this.findByIdForAdmin(id);
     if (!existing) return null;
     const now = new Date().toISOString();
 
@@ -741,6 +774,7 @@ export class SqliteProductRepository {
         `UPDATE products SET
           sku = ?, slug = ?, title = ?, subtitle = ?, description = ?,
           category = ?, brand = ?, price = ?, discount_price = ?,
+          cost_price = ?, profit_margin_percent = ?,
           stock = ?, low_stock_threshold = ?, warehouse_location = ?,
           image_url = ?, images_json = ?, specs_json = ?, is_featured = ?, is_active = ?, updated_at = ?
         WHERE id = ?`
@@ -759,6 +793,16 @@ export class SqliteProductRepository {
             ? Math.round(updates.discountPrice)
             : null
           : existing.discountPrice,
+        updates.costPrice !== undefined
+          ? updates.costPrice !== null
+            ? Math.round(updates.costPrice)
+            : null
+          : (existing.costPrice ?? null),
+        updates.profitMarginPercent !== undefined
+          ? updates.profitMarginPercent !== null
+            ? Math.round(updates.profitMarginPercent * 100) / 100
+            : null
+          : (existing.profitMarginPercent ?? null),
         updates.stock !== undefined ? Math.max(0, Math.round(updates.stock)) : existing.stock,
         updates.lowStockThreshold !== undefined
           ? Math.max(1, Math.round(updates.lowStockThreshold))
@@ -781,7 +825,7 @@ export class SqliteProductRepository {
         id
       );
 
-    return this.findById(id);
+    return this.findByIdForAdmin(id);
   }
 
   updateInventoryFields(

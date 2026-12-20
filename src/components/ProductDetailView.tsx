@@ -9,6 +9,7 @@ import { ProductBreadcrumb } from './product/ProductBreadcrumb';
 import { ProductMobileStickyBar, ProductPurchasePanel } from './product/ProductPurchasePanel';
 import { ProductReviewsSection } from './product/ProductReviewsSection';
 import { useProductDetail } from './product/hooks/useProductDetail';
+import { ScrollReveal } from './ui/ScrollReveal';
 
 export const ProductDetailView: React.FC<{
   slugOrId: string;
@@ -131,44 +132,46 @@ export const ProductDetailView: React.FC<{
           />
         </section>
 
-        <ProductReviewsSection
-          product={product}
-          reviews={detail.reviews}
-          reviewsTotal={detail.reviewsTotal}
-          hasMoreReviews={detail.hasMoreReviews}
-          loadingReviews={detail.loadingReviews}
-          reviewRatingFilter={detail.reviewRatingFilter}
-          reviewSort={detail.reviewSort}
-          onReviewRatingFilterChange={detail.onReviewRatingFilterChange}
-          onReviewSortChange={detail.onReviewSortChange}
-          onLoadMoreReviews={detail.onLoadMoreReviews}
-          myReview={detail.myReview}
-          user={user}
-          locale={locale}
-          t={t}
-          editingMyReview={detail.editingMyReview}
-          setEditingMyReview={detail.setEditingMyReview}
-          rating={detail.rating}
-          setRating={detail.setRating}
-          reviewTitle={detail.reviewTitle}
-          setReviewTitle={detail.setReviewTitle}
-          comment={detail.comment}
-          setComment={detail.setComment}
-          proInput={detail.proInput}
-          setProInput={detail.setProInput}
-          pros={detail.pros}
-          setPros={detail.setPros}
-          conInput={detail.conInput}
-          setConInput={detail.setConInput}
-          cons={detail.cons}
-          setCons={detail.setCons}
-          submittingReview={detail.submittingReview}
-          onAddPro={detail.addProItem}
-          onAddCon={detail.addConItem}
-          onSubmitReview={detail.handleReviewSubmit}
-          onDeleteMyReview={() => void detail.handleDeleteMyReview()}
-          onOpenLogin={() => openAuthModal('login')}
-        />
+        <ScrollReveal direction="up">
+          <ProductReviewsSection
+            product={product}
+            reviews={detail.reviews}
+            reviewsTotal={detail.reviewsTotal}
+            hasMoreReviews={detail.hasMoreReviews}
+            loadingReviews={detail.loadingReviews}
+            reviewRatingFilter={detail.reviewRatingFilter}
+            reviewSort={detail.reviewSort}
+            onReviewRatingFilterChange={detail.onReviewRatingFilterChange}
+            onReviewSortChange={detail.onReviewSortChange}
+            onLoadMoreReviews={detail.onLoadMoreReviews}
+            myReview={detail.myReview}
+            user={user}
+            locale={locale}
+            t={t}
+            editingMyReview={detail.editingMyReview}
+            setEditingMyReview={detail.setEditingMyReview}
+            rating={detail.rating}
+            setRating={detail.setRating}
+            reviewTitle={detail.reviewTitle}
+            setReviewTitle={detail.setReviewTitle}
+            comment={detail.comment}
+            setComment={detail.setComment}
+            proInput={detail.proInput}
+            setProInput={detail.setProInput}
+            pros={detail.pros}
+            setPros={detail.setPros}
+            conInput={detail.conInput}
+            setConInput={detail.setConInput}
+            cons={detail.cons}
+            setCons={detail.setCons}
+            submittingReview={detail.submittingReview}
+            onAddPro={detail.addProItem}
+            onAddCon={detail.addConItem}
+            onSubmitReview={detail.handleReviewSubmit}
+            onDeleteMyReview={() => void detail.handleDeleteMyReview()}
+            onOpenLogin={() => openAuthModal('login')}
+          />
+        </ScrollReveal>
       </main>
 
       <ProductMobileStickyBar

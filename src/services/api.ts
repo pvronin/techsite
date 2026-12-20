@@ -508,7 +508,10 @@ export const api = {
     description: string;
     category: ProductCategory;
     brand: string;
+    pricingMode?: 'direct' | 'cost_plus';
     price: number;
+    costPrice?: number | null;
+    profitMarginPercent?: number | null;
     discountPrice: number | null;
     stock: number;
     lowStockThreshold: number;
@@ -531,7 +534,10 @@ export const api = {
       description: string;
       category: ProductCategory;
       brand: string;
+      pricingMode: 'direct' | 'cost_plus';
       price: number;
+      costPrice: number | null;
+      profitMarginPercent: number | null;
       discountPrice: number | null;
       stock: number;
       lowStockThreshold: number;

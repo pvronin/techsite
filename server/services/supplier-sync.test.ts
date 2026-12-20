@@ -8,7 +8,11 @@ import { initializeSchema } from '../db/sqlite';
 import { initializeSupplierSchema } from '../db/supplier-schema';
 import { calculateSupplierAvailableStock, calculateSupplierSalePrice } from './supplier-sync';
 import { parseLocalizedPrice } from './supplier-fetchers';
-import { bulkAdjustAdminProductPrices } from './admin-service';
+import {
+  bulkAdjustAdminProductPrices,
+  createAdminProduct,
+  updateAdminProduct,
+} from './admin-service';
 import { getServerContext } from '../db/bootstrap';
 
 function testSupplierSettings() {
@@ -201,6 +205,141 @@ test('bulkAdjustAdminProductPrices adjusts selected prices and preserves discoun
     const updated = ctx.productRepo.findById(target.id);
     assert.ok(updated);
     assert.equal(updated.price, Math.round(origPrice * 1.1));
+  } finally {
+    if (prevPath === undefined) delete process.env.SQLITE_DB_PATH;
+    else process.env.SQLITE_DB_PATH = prevPath;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('cost-plus pricing computes final price, validates discounts against final price, and never leaks cost fields publicly', () => {
+  const prevPath = process.env.SQLITE_DB_PATH;
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'avatech-cost-plus-'));
+  const tempDbPath = path.join(tempDir, 'test.sqlite');
+  process.env.SQLITE_DB_PATH = tempDbPath;
+
+  try {
+    const ctx = getServerContext();
+    const categories = ctx.taxonomyRepo.listCategories(true);
+    const brands = ctx.taxonomyRepo.listBrands(true);
+    assert.ok(categories.length > 0 && brands.length > 0);
+
+    const actor = {
+      id: 1,
+      username: 'admin',
+      email: 'admin@example.com',
+      fullName: 'Admin',
+      role: 'admin' as const,
+      phone: '',
+      nationalCode: '',
+      city: '',
+      address: '',
+      postalCode: '',
+      isActive: true,
+      createdAt: new Date().toISOString(),
+    };
+
+    const badDiscount = createAdminProduct({
+      actor,
+      body: {
+        sku: 'TEST-COST-BAD',
+        title: 'تست تخفیف نامعتبر',
+        category: categories[0].slug,
+        brand: brands[0].name,
+        pricingMode: 'cost_plus',
+        costPrice: 10_000_000,
+        profitMarginPercent: 20, // final price = 12,000,000
+        discountPrice: 12_500_000,
+        stock: 5,
+        images: [
+          '/assets/images/product_laptop_pro_1796758619144.jpg',
+          '/assets/images/hero_tech_studio_1796758617619.jpg',
+        ],
+      },
+    });
+    assert.equal(badDiscount.status, 400);
+
+    const createdRes = createAdminProduct({
+      actor,
+      body: {
+        sku: 'TEST-COST-20',
+        title: 'تست قیمت‌گذاری ۲۰ درصد سود',
+        category: categories[0].slug,
+        brand: brands[0].name,
+        pricingMode: 'cost_plus',
+        costPrice: 10_000_000,
+        profitMarginPercent: 20,
+        discountPrice: 10_800_000, // 10% off the 12,000,000 final price
+        stock: 5,
+        images: [
+          '/assets/images/product_laptop_pro_1796758619144.jpg',
+          '/assets/images/hero_tech_studio_1796758617619.jpg',
+        ],
+      },
+    });
+    assert.equal(createdRes.status, 201);
+    const created = createdRes.body.product!;
+    assert.equal(created.price, 12_000_000);
+    assert.equal(created.discountPrice, 10_800_000);
+    assert.equal(created.costPrice, 10_000_000);
+    assert.equal(created.profitMarginPercent, 20);
+
+    // Public repository queries must NEVER expose internal cost/margin fields
+    const publicById = ctx.productRepo.findById(created.id)!;
+    assert.equal(publicById.price, 12_000_000);
+    assert.equal('costPrice' in publicById, false);
+    assert.equal('profitMarginPercent' in publicById, false);
+
+    const publicBySlug = ctx.productRepo.findBySlugOrId(created.slug)!;
+    assert.equal('costPrice' in publicBySlug, false);
+    assert.equal('profitMarginPercent' in publicBySlug, false);
+
+    const publicPage = ctx.productRepo.listPaginatedForStorefront({
+      search: 'TEST-COST-20',
+    });
+    assert.equal(publicPage.items.length, 1);
+    assert.equal('costPrice' in publicPage.items[0], false);
+    assert.equal('profitMarginPercent' in publicPage.items[0], false);
+
+    const adminPage = ctx.productRepo.listPaginatedForAdmin({ search: 'TEST-COST-20' });
+    assert.equal(adminPage.items.length, 1);
+    assert.equal(adminPage.items[0].costPrice, 10_000_000);
+    assert.equal(adminPage.items[0].profitMarginPercent, 20);
+
+    // Updating profit margin recomputes final price and rejects stale invalid discount
+    const badUpdate = updateAdminProduct({
+      actor,
+      productId: created.id,
+      body: {
+        pricingMode: 'cost_plus',
+        costPrice: 10_000_000,
+        profitMarginPercent: 5, // 10,500,000 <= existing discount 10,800,000
+      },
+    });
+    assert.equal(badUpdate.status, 400);
+
+    const okUpdate = updateAdminProduct({
+      actor,
+      productId: created.id,
+      body: {
+        pricingMode: 'cost_plus',
+        costPrice: 10_000_000,
+        profitMarginPercent: 30, // 13,000,000
+      },
+    });
+    assert.equal(okUpdate.status, 200);
+    assert.equal(okUpdate.body.product?.price, 13_000_000);
+    assert.equal(okUpdate.body.product?.profitMarginPercent, 30);
+
+    // Bulk adjustment keeps profitMarginPercent synchronized with cost_price
+    const bulkRes = bulkAdjustAdminProductPrices({
+      actor,
+      body: { percent: 10, productIds: [created.id] },
+    });
+    assert.equal(bulkRes.status, 200);
+    const afterBulk = ctx.productRepo.findByIdForAdmin(created.id)!;
+    assert.equal(afterBulk.price, 14_300_000);
+    assert.equal(afterBulk.profitMarginPercent, 43);
   } finally {
     if (prevPath === undefined) delete process.env.SQLITE_DB_PATH;
     else process.env.SQLITE_DB_PATH = prevPath;

@@ -12,6 +12,7 @@ import { routeToPath } from '../shared/routing';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCard } from './ProductCard';
 import type { FlashCampaign } from '../shared/types';
+import { ScrollReveal } from './ui/ScrollReveal';
 
 interface DealsViewProps {
   initialCampaigns?: FlashCampaign[];
@@ -173,7 +174,7 @@ export const DealsView: React.FC<DealsViewProps> = ({
 
             if (campaignProducts.length === 0) return null;
 
-            return (
+            const sectionContent = (
               <section key={campaign.id} className="space-y-5">
                 <div className="bg-red-50/70 border border-red-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   <div className="space-y-1">
@@ -205,35 +206,45 @@ export const DealsView: React.FC<DealsViewProps> = ({
                 </div>
               </section>
             );
+
+            return campIdx === 0 ? (
+              sectionContent
+            ) : (
+              <ScrollReveal key={campaign.id} direction="up">
+                {sectionContent}
+              </ScrollReveal>
+            );
           })}
         </div>
       )}
 
       {/* Additional Discounted Products */}
       {otherDiscountedProducts.length > 0 && (
-        <section className="space-y-5 pt-4 border-t border-slate-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-xl font-extrabold text-slate-900">
-                {isEn ? 'More Discounted Hardware' : 'سایر کالاهای تخفیف‌دار فروشگاه'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                {formatNumber(otherDiscountedProducts.length, locale)}{' '}
-                {isEn ? 'products with price reductions' : 'کالا با تخفیف مستقیم'}
-              </p>
+        <ScrollReveal direction="up">
+          <section className="space-y-5 pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-extrabold text-slate-900">
+                  {isEn ? 'More Discounted Hardware' : 'سایر کالاهای تخفیف‌دار فروشگاه'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  {formatNumber(otherDiscountedProducts.length, locale)}{' '}
+                  {isEn ? 'products with price reductions' : 'کالا با تخفیف مستقیم'}
+                </p>
+              </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-            {otherDiscountedProducts.map((product, idx) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                priority={liveCampaigns.length === 0 && idx < 2}
-              />
-            ))}
-          </div>
-        </section>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+              {otherDiscountedProducts.map((product, idx) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  priority={liveCampaigns.length === 0 && idx < 2}
+                />
+              ))}
+            </div>
+          </section>
+        </ScrollReveal>
       )}
     </main>
   );

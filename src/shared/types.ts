@@ -122,6 +122,8 @@ export interface ProductSpecs {
   [key: string]: string | undefined;
 }
 
+export type ProductPricingMode = 'direct' | 'cost_plus';
+
 export interface Product {
   id: number;
   sku: string;
@@ -133,6 +135,8 @@ export interface Product {
   brand: string;
   price: number;
   discountPrice: number | null;
+  costPrice?: number | null;
+  profitMarginPercent?: number | null;
   flashSale?: ProductFlashSaleInfo | null;
   stock: number;
   lowStockThreshold: number;

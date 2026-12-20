@@ -446,8 +446,29 @@ export const AdminProductsSection: React.FC<AdminProductsSectionProps> = ({
                   <td className="py-3 px-4 text-xs text-slate-600">
                     {getCategoryLabel(p.category, taxonomyCategories)} · {p.brand}
                   </td>
-                  <td className="py-3 px-4 text-xs font-bold tabular-nums text-slate-900">
-                    {formatPrice(p.discountPrice ?? p.price, locale)}
+                  <td className="py-3 px-4 text-xs tabular-nums text-slate-900">
+                    <div className="font-bold">
+                      {formatPrice(p.discountPrice ?? p.price, locale)}
+                    </div>
+                    {p.discountPrice !== null && p.discountPrice < p.price && (
+                      <div className="text-[11px] text-slate-400 line-through">
+                        {formatPrice(p.price, locale)}
+                      </div>
+                    )}
+                    {p.costPrice !== undefined && p.costPrice !== null && p.costPrice > 0 && (
+                      <div
+                        className={`text-[11px] mt-0.5 ${
+                          (p.discountPrice ?? p.price) < p.costPrice
+                            ? 'text-red-600 font-semibold'
+                            : 'text-emerald-700'
+                        }`}
+                      >
+                        خرید: {formatNumber(p.costPrice, locale)}
+                        {p.profitMarginPercent !== undefined && p.profitMarginPercent !== null
+                          ? ` · سود: ${formatNumber(p.profitMarginPercent, locale)}٪`
+                          : ''}
+                      </div>
+                    )}
                   </td>
                   <td className="py-3 px-4 text-xs font-semibold tabular-nums">
                     <span

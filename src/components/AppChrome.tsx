@@ -7,6 +7,7 @@ import { useAuthUserStore, useToastState, useUiCoreStore } from '../context/Stor
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
 import { CompareDock } from './CompareDock';
+import { ScrollToTopButton } from './ui/ScrollToTopButton';
 
 const AuthModal = dynamic(() => import('./AuthModal').then((m) => m.AuthModal), { ssr: false });
 const CartDrawer = dynamic(() => import('./CartDrawer').then((m) => m.CartDrawer), { ssr: false });
@@ -78,6 +79,7 @@ export const AppChrome: React.FC<{ children: React.ReactNode }> = ({ children })
       </div>
       <AuthModal />
       <CartDrawer />
+      {!isFullscreenPanel && <ScrollToTopButton />}
       <CenterTopToast />
     </>
   );

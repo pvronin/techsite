@@ -86,6 +86,130 @@ export function getProductDiscountPercent(
   return calculateDiscountPercent(product.price, effective < product.price ? effective : null);
 }
 
+export const MAX_PROFIT_MARGIN_PERCENT = 1000;
+
+export function calculateSellingPriceFromCost(
+  costPrice: number,
+  profitMarginPercent: number
+): number {
+  if (
+    !Number.isFinite(costPrice) ||
+    costPrice <= 0 ||
+    !Number.isFinite(profitMarginPercent) ||
+    profitMarginPercent < 0
+  ) {
+    return 0;
+  }
+  return Math.round(costPrice * (1 + profitMarginPercent / 100));
+}
+
+export function calculateMarginPercentFromPrices(costPrice: number, sellingPrice: number): number {
+  if (
+    !Number.isFinite(costPrice) ||
+    costPrice <= 0 ||
+    !Number.isFinite(sellingPrice) ||
+    sellingPrice <= 0
+  ) {
+    return 0;
+  }
+  return Math.round(((sellingPrice - costPrice) / costPrice) * 1000) / 10;
+}
+
+export function calculateDiscountPriceFromPercent(
+  finalPrice: number,
+  discountPercent: number
+): number | null {
+  if (
+    !Number.isFinite(finalPrice) ||
+    finalPrice <= 0 ||
+    !Number.isFinite(discountPercent) ||
+    discountPercent <= 0 ||
+    discountPercent >= 100
+  ) {
+    return null;
+  }
+  const discounted = Math.round(finalPrice * (1 - discountPercent / 100));
+  return discounted > 0 && discounted < finalPrice ? discounted : null;
+}
+
+export function resolveProductPricing(input: {
+  pricingMode?: unknown;
+  price?: unknown;
+  costPrice?: unknown;
+  profitMarginPercent?: unknown;
+}):
+  | {
+      ok: true;
+      price: number;
+      costPrice: number | null;
+      profitMarginPercent: number | null;
+    }
+  | { ok: false; error: string } {
+  const mode = input.pricingMode === 'cost_plus' ? 'cost_plus' : 'direct';
+
+  const parseOptionalNumber = (value: unknown): number | null | 'invalid' => {
+    if (value === undefined || value === null || value === '') return null;
+    const num = Number(value);
+    return Number.isFinite(num) ? num : 'invalid';
+  };
+
+  if (mode === 'cost_plus') {
+    const cost = parseOptionalNumber(input.costPrice);
+    const margin = parseOptionalNumber(input.profitMarginPercent);
+    if (cost === null || cost === 'invalid' || cost <= 0) {
+      return { ok: false, error: 'قیمت خرید محصول باید عددی بزرگ‌تر از صفر باشد' };
+    }
+    if (
+      margin === null ||
+      margin === 'invalid' ||
+      margin < 0 ||
+      margin > MAX_PROFIT_MARGIN_PERCENT
+    ) {
+      return {
+        ok: false,
+        error: `درصد سود باید بین ۰ تا ${MAX_PROFIT_MARGIN_PERCENT} درصد باشد`,
+      };
+    }
+    const roundedCost = Math.round(cost);
+    const roundedMargin = Math.round(margin * 100) / 100;
+    const computedPrice = calculateSellingPriceFromCost(roundedCost, roundedMargin);
+    if (computedPrice <= 0) {
+      return { ok: false, error: 'قیمت نهایی محاسبه‌شده باید بزرگ‌تر از صفر باشد' };
+    }
+    return {
+      ok: true,
+      price: computedPrice,
+      costPrice: roundedCost,
+      profitMarginPercent: roundedMargin,
+    };
+  }
+
+  const directPrice = Number(input.price);
+  if (!Number.isFinite(directPrice) || directPrice <= 0) {
+    return { ok: false, error: 'قیمت محصول باید بزرگ‌تر از صفر باشد' };
+  }
+  const optionalCost = parseOptionalNumber(input.costPrice);
+  const optionalMargin = parseOptionalNumber(input.profitMarginPercent);
+  const cleanPrice = Math.round(directPrice);
+  const cleanCost =
+    optionalCost !== null && optionalCost !== 'invalid' && optionalCost > 0
+      ? Math.round(optionalCost)
+      : null;
+  const cleanMargin =
+    cleanCost !== null
+      ? calculateMarginPercentFromPrices(cleanCost, cleanPrice)
+      : optionalMargin !== null && optionalMargin !== 'invalid' && optionalMargin >= 0
+        ? Math.round(optionalMargin * 100) / 100
+        : null;
+
+  return {
+    ok: true,
+    price: cleanPrice,
+    costPrice: cleanCost,
+    profitMarginPercent: cleanMargin,
+  };
+}
+
 export function formatCountdownParts(
   endsAtIso: string,
   nowMs = Date.now()
