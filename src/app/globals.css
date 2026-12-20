@@ -16,15 +16,11 @@
     --avatech-surface: #ffffff;
     --avatech-surface-subtle: #f5f7fb;
     --avatech-radius-card: 1.125rem;
-    --avatech-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --avatech-shadow-card: 0 1px 2px rgb(15 23 42 / 0.035), 0 8px 24px -20px rgb(15 23 42 / 0.2);
-    --avatech-shadow-card-hover:
-      0 18px 38px -20px rgb(15 23 42 / 0.2), 0 4px 12px -8px rgb(15 23 42 / 0.08);
   }
 
   html {
     font-family: 'Vazirmatn', ui-sans-serif, system-ui, sans-serif;
-    scroll-behavior: smooth;
     background: var(--avatech-surface-subtle);
     color: var(--avatech-text);
     -webkit-font-smoothing: antialiased;
@@ -76,8 +72,6 @@
 
   .avatech-navbar-shell {
     box-shadow: 0 10px 28px -26px rgb(15 23 42 / 0.55);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
   }
 
   .avatech-footer {
@@ -97,16 +91,6 @@
     border: 1px solid rgb(226 232 240 / 0.92);
     border-radius: var(--avatech-radius-card);
     background: var(--avatech-surface);
-    transition:
-      transform 220ms var(--avatech-ease-out),
-      border-color 220ms ease,
-      box-shadow 220ms var(--avatech-ease-out);
-  }
-
-  .avatech-product-card:hover {
-    transform: translateY(-3px);
-    border-color: #cbd5e1;
-    box-shadow: var(--avatech-shadow-card-hover);
   }
 
   .avatech-product-card__media {
@@ -120,11 +104,6 @@
   .avatech-product-card__image {
     object-fit: cover;
     padding: 0;
-    transition: transform 500ms var(--avatech-ease-out);
-  }
-
-  .avatech-product-card:hover .avatech-product-card__image {
-    transform: scale(1.045);
   }
 
   .avatech-product-gallery-main {
@@ -239,16 +218,6 @@
   border-radius: 1rem;
   background: linear-gradient(145deg, #fff 0%, #fbfdff 100%);
   box-shadow: var(--avatech-shadow-card);
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.avatech-kpi-card:hover {
-  transform: translateY(-2px);
-  border-color: #bfdbfe;
-  box-shadow: var(--avatech-shadow-card-hover);
 }
 
 .avatech-admin-shell table {
@@ -267,22 +236,6 @@
   color: #475569;
   font-weight: 700;
   white-space: nowrap;
-}
-
-.avatech-admin-shell tbody tr {
-  transition: background-color 140ms ease;
-}
-
-.avatech-admin-shell tbody tr:hover {
-  background-color: #f8fafc;
-}
-
-.avatech-app-shell
-  :where(input:not([type='checkbox']):not([type='radio']):not([type='file']), select, textarea) {
-  transition:
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    background-color 160ms ease;
 }
 
 .avatech-app-shell
@@ -326,8 +279,6 @@
   padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom));
   border-top: 1px solid #e2e8f0;
   background: rgb(255 255 255 / 0.96);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
 }
 
 @media (max-width: 640px) {
@@ -389,134 +340,19 @@
   background-color: rgb(148 163 184);
 }
 
-@keyframes avatech-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
 .avatech-shimmer {
   background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
-  background-size: 400% 100%;
-  animation: avatech-shimmer 1.5s ease-in-out infinite;
-}
-
-/* Progressive Scroll-Reveal tokens (synchronized with src/shared/motion.ts) */
-:root {
-  --avatech-reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --avatech-reveal-duration-section: 720ms;
-  --avatech-reveal-duration-card: 680ms;
-  --avatech-reveal-duration-subtle: 640ms;
-  --avatech-reveal-stagger: 95ms;
-  --avatech-reveal-distance: 26px;
-}
-
-.avatech-reveal {
-  opacity: 0;
-  will-change: opacity, transform;
-  transition-property: opacity, transform;
-  transition-duration: var(--avatech-reveal-duration-section);
-  transition-timing-function: var(--avatech-reveal-ease);
-}
-
-.avatech-reveal--section {
-  --avatech-reveal-distance: 26px;
-  transition-duration: var(--avatech-reveal-duration-section);
-}
-
-.avatech-reveal--card {
-  --avatech-reveal-distance: 20px;
-  transition-duration: var(--avatech-reveal-duration-card);
-}
-
-.avatech-reveal--subtle {
-  --avatech-reveal-distance: 14px;
-  transition-duration: var(--avatech-reveal-duration-subtle);
-}
-
-.avatech-reveal--up {
-  transform: translate3d(0, var(--avatech-reveal-distance), 0);
-}
-
-.avatech-reveal--down {
-  transform: translate3d(0, calc(var(--avatech-reveal-distance) * -1), 0);
-}
-
-.avatech-reveal--left {
-  transform: translate3d(var(--avatech-reveal-distance), 0, 0);
-}
-
-.avatech-reveal--right {
-  transform: translate3d(calc(var(--avatech-reveal-distance) * -1), 0, 0);
-}
-
-.avatech-reveal--scale {
-  transform: scale(0.975) translate3d(0, calc(var(--avatech-reveal-distance) * 0.6), 0);
-}
-
-.avatech-reveal--none {
-  transform: none;
-}
-
-.avatech-reveal-delay-1 {
-  transition-delay: var(--avatech-reveal-stagger);
-}
-
-.avatech-reveal-delay-2 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 2);
-}
-
-.avatech-reveal-delay-3 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 3);
-}
-
-.avatech-reveal-delay-4 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 4);
-}
-
-.avatech-reveal--visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.avatech-reveal--settled {
-  will-change: auto;
+  background-size: 100% 100%;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto !important;
-  }
-  .avatech-kpi-card {
-    transition: none;
-  }
-  .avatech-shimmer {
-    animation: none !important;
-  }
-  .avatech-reveal,
-  .avatech-reveal--section,
-  .avatech-reveal--card,
-  .avatech-reveal--subtle,
-  .avatech-reveal--up,
-  .avatech-reveal--down,
-  .avatech-reveal--left,
-  .avatech-reveal--right,
-  .avatech-reveal--scale,
-  .avatech-reveal--none {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    will-change: auto !important;
-  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
