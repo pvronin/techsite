@@ -1,13 +1,11 @@
-'use client';
-
-import React from 'react';
+import type { ReactNode } from 'react';
 
 export type ScrollRevealDirection = 'up' | 'down' | 'left' | 'right' | 'scale' | 'none';
 export type ScrollRevealVariant = 'section' | 'card' | 'subtle';
 export type ScrollRevealDelayStep = 0 | 1 | 2 | 3 | 4;
 
 interface ScrollRevealProps {
-  children: React.ReactNode;
+  children: ReactNode;
   className?: string;
   variant?: ScrollRevealVariant;
   direction?: ScrollRevealDirection;
@@ -22,4 +20,6 @@ interface ScrollRevealProps {
  * Content is rendered immediately in the normal document flow: no opacity hiding,
  * IntersectionObserver, timers, transforms, or animation-related runtime work.
  */
-export const ScrollReveal: React.FC<ScrollRevealProps> = ({ children }) => <>{children}</>;
+export function ScrollReveal({ children }: ScrollRevealProps) {
+  return <>{children}</>;
+}
