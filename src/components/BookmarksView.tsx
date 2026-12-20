@@ -5,7 +5,9 @@ import { ArrowRight, Bookmark } from 'lucide-react';
 import { useAuthStore, useUiStore } from '../context/StoreContext';
 import { api } from '../services/api';
 import type { Product } from '../shared/types';
+import { getStaggerDelayStep } from '../shared/motion';
 import { ProductCard } from './ProductCard';
+import { ScrollReveal } from './ui/ScrollReveal';
 
 export const BookmarksView: React.FC = () => {
   const { bookmarkIds, user } = useAuthStore();
@@ -92,8 +94,16 @@ export const BookmarksView: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {bookmarkedProducts.map((product) => (
-            <ProductCard key={product.id} product={product} />
+          {bookmarkedProducts.map((product, idx) => (
+            <ScrollReveal
+              key={product.id}
+              variant="card"
+              eager={idx < 3}
+              delayStep={getStaggerDelayStep(idx, 3)}
+              className="h-full"
+            >
+              <ProductCard product={product} />
+            </ScrollReveal>
           ))}
         </div>
       )}

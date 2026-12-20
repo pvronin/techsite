@@ -15,7 +15,9 @@ import { useTaxonomyStore, useUiActions, useUiCoreStore } from '../context/Store
 import { STOREFRONT_PAGE_SIZE, buildPaginationPages } from '../shared/catalog';
 import { api } from '../services/api';
 import { formatNumber, formatPrice, getCategoryLabel } from '../shared/i18n';
+import { getStaggerDelayStep } from '../shared/motion';
 import { routeToPath } from '../shared/routing';
+import { ScrollReveal } from './ui/ScrollReveal';
 import {
   DEFAULT_STOREFRONT_FILTERS,
   parseStorefrontSearchParams,
@@ -960,86 +962,96 @@ export const StorefrontView: React.FC<StorefrontViewProps> = ({
                   className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6"
                 >
                   {pagedProducts.items.map((product, idx) => (
-                    <ProductCard key={product.id} product={product} priority={idx < 2} />
+                    <ScrollReveal
+                      key={product.id}
+                      variant="card"
+                      eager={idx < 3}
+                      delayStep={getStaggerDelayStep(idx, 3)}
+                      className="h-full"
+                    >
+                      <ProductCard product={product} priority={idx < 2} />
+                    </ScrollReveal>
                   ))}
                 </div>
 
                 {pagedProducts.totalPages > 1 && (
-                  <nav
-                    aria-label={isEn ? 'Product pagination' : 'صفحه‌بندی محصولات'}
-                    className="bg-white border border-slate-200 rounded-xl px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3"
-                  >
-                    <p className="text-xs text-slate-500 tabular-nums">
-                      {isEn
-                        ? `Page ${pagedProducts.page} of ${pagedProducts.totalPages} · ${pagedProducts.total} items`
-                        : `صفحه ${formatNumber(pagedProducts.page, locale)} از ${formatNumber(
-                            pagedProducts.totalPages,
-                            locale
-                          )} · ${formatNumber(pagedProducts.total, locale)} کالا`}
-                    </p>
+                  <ScrollReveal variant="subtle">
+                    <nav
+                      aria-label={isEn ? 'Product pagination' : 'صفحه‌بندی محصولات'}
+                      className="bg-white border border-slate-200 rounded-xl px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3"
+                    >
+                      <p className="text-xs text-slate-500 tabular-nums">
+                        {isEn
+                          ? `Page ${pagedProducts.page} of ${pagedProducts.totalPages} · ${pagedProducts.total} items`
+                          : `صفحه ${formatNumber(pagedProducts.page, locale)} از ${formatNumber(
+                              pagedProducts.totalPages,
+                              locale
+                            )} · ${formatNumber(pagedProducts.total, locale)} کالا`}
+                      </p>
 
-                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={pagedProducts.page <= 1}
-                        onClick={() => handlePageChange(pagedProducts.page - 1)}
-                        aria-label={isEn ? 'Previous page' : 'صفحه قبلی'}
-                        className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
-                      >
-                        {isEn ? (
-                          <ChevronLeft className="w-4 h-4 shrink-0" />
-                        ) : (
-                          <ChevronRight className="w-4 h-4 shrink-0" />
-                        )}
-                        <span>{isEn ? 'Prev' : 'قبلی'}</span>
-                      </button>
-
-                      {buildPaginationPages(pagedProducts.page, pagedProducts.totalPages).map(
-                        (entry, idx) =>
-                          entry === 'ellipsis' ? (
-                            <span
-                              key={`ell-${idx}`}
-                              className="px-2 text-xs text-slate-400 select-none"
-                              aria-hidden="true"
-                            >
-                              …
-                            </span>
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={pagedProducts.page <= 1}
+                          onClick={() => handlePageChange(pagedProducts.page - 1)}
+                          aria-label={isEn ? 'Previous page' : 'صفحه قبلی'}
+                          className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        >
+                          {isEn ? (
+                            <ChevronLeft className="w-4 h-4 shrink-0" />
                           ) : (
-                            <button
-                              key={entry}
-                              type="button"
-                              onClick={() => handlePageChange(entry)}
-                              aria-current={entry === pagedProducts.page ? 'page' : undefined}
-                              aria-label={
-                                isEn ? `Page ${entry}` : `صفحه ${formatNumber(entry, locale)}`
-                              }
-                              className={`min-w-[40px] min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold tabular-nums transition-colors border ${
-                                entry === pagedProducts.page
-                                  ? 'bg-slate-900 text-white border-slate-900'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-                              }`}
-                            >
-                              {formatNumber(entry, locale)}
-                            </button>
-                          )
-                      )}
+                            <ChevronRight className="w-4 h-4 shrink-0" />
+                          )}
+                          <span>{isEn ? 'Prev' : 'قبلی'}</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={pagedProducts.page >= pagedProducts.totalPages}
-                        onClick={() => handlePageChange(pagedProducts.page + 1)}
-                        aria-label={isEn ? 'Next page' : 'صفحه بعدی'}
-                        className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
-                      >
-                        <span>{isEn ? 'Next' : 'بعدی'}</span>
-                        {isEn ? (
-                          <ChevronRight className="w-4 h-4 shrink-0" />
-                        ) : (
-                          <ChevronLeft className="w-4 h-4 shrink-0" />
+                        {buildPaginationPages(pagedProducts.page, pagedProducts.totalPages).map(
+                          (entry, idx) =>
+                            entry === 'ellipsis' ? (
+                              <span
+                                key={`ell-${idx}`}
+                                className="px-2 text-xs text-slate-400 select-none"
+                                aria-hidden="true"
+                              >
+                                …
+                              </span>
+                            ) : (
+                              <button
+                                key={entry}
+                                type="button"
+                                onClick={() => handlePageChange(entry)}
+                                aria-current={entry === pagedProducts.page ? 'page' : undefined}
+                                aria-label={
+                                  isEn ? `Page ${entry}` : `صفحه ${formatNumber(entry, locale)}`
+                                }
+                                className={`min-w-[40px] min-h-[40px] px-3 py-2 rounded-lg text-xs font-bold tabular-nums transition-colors border ${
+                                  entry === pagedProducts.page
+                                    ? 'bg-slate-900 text-white border-slate-900'
+                                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                                }`}
+                              >
+                                {formatNumber(entry, locale)}
+                              </button>
+                            )
                         )}
-                      </button>
-                    </div>
-                  </nav>
+
+                        <button
+                          type="button"
+                          disabled={pagedProducts.page >= pagedProducts.totalPages}
+                          onClick={() => handlePageChange(pagedProducts.page + 1)}
+                          aria-label={isEn ? 'Next page' : 'صفحه بعدی'}
+                          className="min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                        >
+                          <span>{isEn ? 'Next' : 'بعدی'}</span>
+                          {isEn ? (
+                            <ChevronRight className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <ChevronLeft className="w-4 h-4 shrink-0" />
+                          )}
+                        </button>
+                      </div>
+                    </nav>
+                  </ScrollReveal>
                 )}
               </div>
             )}

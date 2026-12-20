@@ -12,6 +12,7 @@ import { routeToPath } from '../shared/routing';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCard } from './ProductCard';
 import type { FlashCampaign } from '../shared/types';
+import { getStaggerDelayStep } from '../shared/motion';
 import { ScrollReveal } from './ui/ScrollReveal';
 
 interface DealsViewProps {
@@ -174,45 +175,49 @@ export const DealsView: React.FC<DealsViewProps> = ({
 
             if (campaignProducts.length === 0) return null;
 
-            const sectionContent = (
-              <section key={campaign.id} className="space-y-5">
-                <div className="bg-red-50/70 border border-red-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 text-red-700 font-extrabold text-lg sm:text-xl">
-                      <Flame className="w-5 h-5 shrink-0" />
-                      <h2>{campaign.title}</h2>
-                    </div>
-                    {campaign.description && (
-                      <p className="text-xs sm:text-sm text-slate-600">{campaign.description}</p>
-                    )}
+            const headerBanner = (
+              <div className="bg-red-50/70 border border-red-200 rounded-2xl p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2 text-red-700 font-extrabold text-lg sm:text-xl">
+                    <Flame className="w-5 h-5 shrink-0" />
+                    <h2>{campaign.title}</h2>
                   </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-xs font-semibold text-slate-600">
-                      {isEn ? 'Ends in:' : 'زمان باقی‌مانده:'}
-                    </span>
-                    <CountdownTimer endsAt={campaign.endsAt} locale={locale} variant="light" />
-                  </div>
+                  {campaign.description && (
+                    <p className="text-xs sm:text-sm text-slate-600">{campaign.description}</p>
+                  )}
                 </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs font-semibold text-slate-600">
+                    {isEn ? 'Ends in:' : 'زمان باقی‌مانده:'}
+                  </span>
+                  <CountdownTimer endsAt={campaign.endsAt} locale={locale} variant="light" />
+                </div>
+              </div>
+            );
+
+            return (
+              <section key={campaign.id} className="space-y-5">
+                {campIdx === 0 ? (
+                  headerBanner
+                ) : (
+                  <ScrollReveal variant="section">{headerBanner}</ScrollReveal>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
                   {campaignProducts.map((product, idx) => (
-                    <ProductCard
+                    <ScrollReveal
                       key={`${campaign.id}-${product.id}`}
-                      product={product}
-                      priority={campIdx === 0 && idx < 2}
-                    />
+                      variant="card"
+                      eager={campIdx === 0 && idx < 4}
+                      delayStep={getStaggerDelayStep(idx, 4)}
+                      className="h-full"
+                    >
+                      <ProductCard product={product} priority={campIdx === 0 && idx < 2} />
+                    </ScrollReveal>
                   ))}
                 </div>
               </section>
-            );
-
-            return campIdx === 0 ? (
-              sectionContent
-            ) : (
-              <ScrollReveal key={campaign.id} direction="up">
-                {sectionContent}
-              </ScrollReveal>
             );
           })}
         </div>
@@ -220,8 +225,8 @@ export const DealsView: React.FC<DealsViewProps> = ({
 
       {/* Additional Discounted Products */}
       {otherDiscountedProducts.length > 0 && (
-        <ScrollReveal direction="up">
-          <section className="space-y-5 pt-4 border-t border-slate-200">
+        <section className="space-y-5 pt-4 border-t border-slate-200">
+          <ScrollReveal variant="section">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-extrabold text-slate-900">
@@ -233,18 +238,22 @@ export const DealsView: React.FC<DealsViewProps> = ({
                 </p>
               </div>
             </div>
+          </ScrollReveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-              {otherDiscountedProducts.map((product, idx) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  priority={liveCampaigns.length === 0 && idx < 2}
-                />
-              ))}
-            </div>
-          </section>
-        </ScrollReveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+            {otherDiscountedProducts.map((product, idx) => (
+              <ScrollReveal
+                key={product.id}
+                variant="card"
+                eager={liveCampaigns.length === 0 && idx < 4}
+                delayStep={getStaggerDelayStep(idx, 4)}
+                className="h-full"
+              >
+                <ProductCard product={product} priority={liveCampaigns.length === 0 && idx < 2} />
+              </ScrollReveal>
+            ))}
+          </div>
+        </section>
       )}
     </main>
   );

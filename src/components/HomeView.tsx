@@ -24,7 +24,8 @@ import type { Product } from '../shared/types';
 import { CountdownTimer } from './CountdownTimer';
 import { ProductCarousel } from './ProductCarousel';
 import { type FullWidthHeroSlide, HomeHeroSlider } from './home/HomeHeroSlider';
-import { ScrollReveal, type ScrollRevealDelayStep } from './ui/ScrollReveal';
+import { getStaggerDelayStep } from '../shared/motion';
+import { ScrollReveal } from './ui/ScrollReveal';
 
 const CATEGORY_PREVIEW_IMAGE: Record<string, string> = {
   laptop: '/assets/images/product_laptop_pro_1796758619144.jpg',
@@ -395,11 +396,12 @@ export const HomeView: React.FC<{
               const Icon =
                 cat.slug === 'laptop' ? Laptop : cat.slug === 'mobile' ? Smartphone : Headphones;
               const catLabel = getCategoryLabel(cat.slug, categories, locale);
-              const delayStep = Math.min(idx, 4) as ScrollRevealDelayStep;
+              const delayStep = getStaggerDelayStep(idx, 3);
 
               return (
                 <ScrollReveal
                   key={cat.slug}
+                  variant="card"
                   direction="up"
                   delayStep={delayStep}
                   className="h-full"

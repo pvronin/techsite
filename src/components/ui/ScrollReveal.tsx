@@ -1,18 +1,34 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  type ScrollRevealDelayStep,
+  type ScrollRevealDirection,
+  type ScrollRevealVariant,
+  getRevealSettleDurationMs,
+  parseRootMarginBottomInsetPx,
+  resolveScrollRevealPreset,
+  shouldRevealImmediately,
+} from '../../shared/motion';
 
-export type ScrollRevealDirection = 'up' | 'down' | 'left' | 'right' | 'scale' | 'none';
-export type ScrollRevealDelayStep = 0 | 1 | 2 | 3 | 4;
+export type { ScrollRevealDelayStep, ScrollRevealDirection, ScrollRevealVariant };
 
 interface ScrollRevealProps {
   children: React.ReactNode;
   className?: string;
+  variant?: ScrollRevealVariant;
   direction?: ScrollRevealDirection;
   delayStep?: ScrollRevealDelayStep;
+  eager?: boolean;
   threshold?: number;
   rootMargin?: string;
 }
+
+const VARIANT_CLASS: Record<ScrollRevealVariant, string> = {
+  section: 'avatech-reveal--section',
+  card: 'avatech-reveal--card',
+  subtle: 'avatech-reveal--subtle',
+};
 
 const DIRECTION_CLASS: Record<ScrollRevealDirection, string> = {
   up: 'avatech-reveal--up',
@@ -31,28 +47,84 @@ const DELAY_CLASS: Record<ScrollRevealDelayStep, string> = {
   4: 'avatech-reveal-delay-4',
 };
 
+interface SharedObserverEntry {
+  observer: IntersectionObserver;
+  listeners: Map<Element, () => void>;
+}
+
+const sharedObservers = new Map<string, SharedObserverEntry>();
+
+function observeWithSharedPool(
+  element: Element,
+  options: { threshold: number; rootMargin: string },
+  onReveal: () => void
+): () => void {
+  const key = `${options.threshold}|${options.rootMargin}`;
+  let entry = sharedObservers.get(key);
+
+  if (!entry) {
+    const listeners = new Map<Element, () => void>();
+    const observer = new window.IntersectionObserver((entries) => {
+      for (const item of entries) {
+        if (item.isIntersecting || item.boundingClientRect.top < 0) {
+          const callback = listeners.get(item.target);
+          observer.unobserve(item.target);
+          listeners.delete(item.target);
+          callback?.();
+        }
+      }
+      if (listeners.size === 0) {
+        observer.disconnect();
+        sharedObservers.delete(key);
+      }
+    }, options);
+    entry = { observer, listeners };
+    sharedObservers.set(key, entry);
+  }
+
+  entry.listeners.set(element, onReveal);
+  entry.observer.observe(element);
+
+  return () => {
+    const current = sharedObservers.get(key);
+    if (!current) return;
+    current.observer.unobserve(element);
+    current.listeners.delete(element);
+    if (current.listeners.size === 0) {
+      current.observer.disconnect();
+      sharedObservers.delete(key);
+    }
+  };
+}
+
 /**
- * Zero-dependency progressive scroll-reveal wrapper inspired by MotionWrapper.
- * Uses native IntersectionObserver (once: true) + GPU-composited CSS transitions
- * so below-the-fold sections glide into view smoothly without shipping framer-motion.
+ * Zero-dependency progressive scroll-reveal wrapper using a shared IntersectionObserver pool
+ * and GPU-composited CSS transitions driven by centralized tokens in src/shared/motion.ts.
  */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
+  variant = 'section',
   direction = 'up',
   delayStep = 0,
-  threshold = 0.06,
-  rootMargin = '0px 0px -40px 0px',
+  eager = false,
+  threshold,
+  rootMargin,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  const [settled, setSettled] = useState(false);
+  const [visible, setVisible] = useState(eager);
+  const [settled, setSettled] = useState(eager);
 
   useEffect(() => {
+    if (eager) {
+      setVisible(true);
+      setSettled(true);
+      return;
+    }
+
     const el = ref.current;
     if (!el) return;
 
-    // Immediately show if user prefers reduced motion or IntersectionObserver is unavailable
     if (
       typeof window === 'undefined' ||
       typeof window.IntersectionObserver === 'undefined' ||
@@ -63,40 +135,39 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
       return;
     }
 
-    // Immediately reveal elements already in view or already scrolled past (e.g. anchor jumps)
+    const preset = resolveScrollRevealPreset(variant, { threshold, rootMargin });
     const rect = el.getBoundingClientRect();
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    if (rect.top < viewportHeight - 16) {
+    const bottomInsetPx = parseRootMarginBottomInsetPx(preset.rootMargin);
+
+    if (shouldRevealImmediately({ top: rect.top, viewportHeight, bottomInsetPx })) {
       setVisible(true);
       return;
     }
 
-    const observer = new window.IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top < 0) {
-            setVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold, rootMargin }
+    return observeWithSharedPool(
+      el,
+      { threshold: preset.threshold, rootMargin: preset.rootMargin },
+      () => setVisible(true)
     );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [threshold, rootMargin]);
+  }, [eager, variant, threshold, rootMargin]);
 
   useEffect(() => {
-    if (!visible || settled) return;
-    // Release will-change after the transition settles to keep GPU memory lean
-    const timer = window.setTimeout(() => setSettled(true), 680 + delayStep * 90);
+    if (eager || !visible || settled) return;
+    const timer = window.setTimeout(
+      () => setSettled(true),
+      getRevealSettleDurationMs(variant, delayStep)
+    );
     return () => window.clearTimeout(timer);
-  }, [visible, settled, delayStep]);
+  }, [eager, visible, settled, variant, delayStep]);
+
+  if (eager) {
+    return className ? <div className={className}>{children}</div> : <>{children}</>;
+  }
 
   const classes = [
     'avatech-reveal',
+    VARIANT_CLASS[variant],
     DIRECTION_CLASS[direction],
     DELAY_CLASS[delayStep],
     visible ? 'avatech-reveal--visible' : '',

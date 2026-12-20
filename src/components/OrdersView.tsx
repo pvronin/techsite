@@ -8,6 +8,7 @@ import { api } from '../services/api';
 import { formatDate, formatNumber, formatPrice, getOrderStatusLabel } from '../shared/i18n';
 import type { Order, OrderItem, PaginatedResult, ReturnRequest } from '../shared/types';
 import { ReturnTimelineCard } from './returns/ReturnTimelineCard';
+import { ScrollReveal } from './ui/ScrollReveal';
 
 const InvoiceModal = dynamic(() => import('./InvoiceModal').then((mod) => mod.InvoiceModal), {
   ssr: false,
@@ -132,114 +133,113 @@ export const OrdersView: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          {orders.map((order) => {
+          {orders.map((order, idx) => {
             const isDelivered = order.status === 'delivered';
             return (
-              <article
-                key={order.id}
-                className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div className="space-y-1">
-                    <div className="text-sm font-bold text-slate-900 font-mono">
-                      {order.orderNumber}
-                    </div>
-                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
-                      <span>{formatDate(order.createdAt, locale)}</span>
-                      <span>·</span>
-                      <span>
-                        {order.deliveryMethod === 'in_person'
-                          ? t.shippingMethodPickup
-                          : order.shippingCity}
-                      </span>
-                      <span>·</span>
-                      <span>
-                        {isEn ? 'Shipping:' : 'ارسال:'}{' '}
-                        {order.shippingCost === 0
-                          ? t.freeShipping
-                          : formatPrice(order.shippingCost, locale)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4">
-                    {order.trackingCode && (
-                      <div className="text-xs">
-                        <span className="text-slate-500">
-                          {isEn ? 'Tracking: ' : 'کد رهگیری: '}
+              <ScrollReveal key={order.id} variant="subtle" eager={idx < 2}>
+                <article className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div className="space-y-1">
+                      <div className="text-sm font-bold text-slate-900 font-mono">
+                        {order.orderNumber}
+                      </div>
+                      <div className="text-xs text-slate-500 flex flex-wrap items-center gap-2">
+                        <span>{formatDate(order.createdAt, locale)}</span>
+                        <span>·</span>
+                        <span>
+                          {order.deliveryMethod === 'in_person'
+                            ? t.shippingMethodPickup
+                            : order.shippingCity}
                         </span>
-                        <span className="font-mono font-semibold text-slate-900">
-                          {order.trackingCode}
+                        <span>·</span>
+                        <span>
+                          {isEn ? 'Shipping:' : 'ارسال:'}{' '}
+                          {order.shippingCost === 0
+                            ? t.freeShipping
+                            : formatPrice(order.shippingCost, locale)}
                         </span>
                       </div>
-                    )}
-                    <span className="text-xs font-bold text-blue-700">
-                      {getOrderStatusLabel(order.status, locale)}
-                    </span>
-                    <span className="text-base font-extrabold text-slate-900 tabular-nums">
-                      {formatPrice(order.totalAmount, locale)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setInvoiceOrder(order)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{t.printInvoice}</span>
-                    </button>
-                  </div>
-                </div>
+                    </div>
 
-                <div className="divide-y divide-slate-100">
-                  {order.items.map((item) => {
-                    const claimedQty = claimedQtyByOrderItem.get(item.id) || 0;
-                    const remainingQty = Math.max(0, item.quantity - claimedQty);
-                    return (
-                      <div
-                        key={item.id}
-                        className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
-                      >
-                        <div className="text-slate-800">
-                          <span className="font-medium">{item.productTitle}</span>
-                          <span className="text-xs text-slate-400 ms-2 font-mono">
-                            ({item.productSku})
+                    <div className="flex flex-wrap items-center gap-4">
+                      {order.trackingCode && (
+                        <div className="text-xs">
+                          <span className="text-slate-500">
+                            {isEn ? 'Tracking: ' : 'کد رهگیری: '}
+                          </span>
+                          <span className="font-mono font-semibold text-slate-900">
+                            {order.trackingCode}
                           </span>
                         </div>
+                      )}
+                      <span className="text-xs font-bold text-blue-700">
+                        {getOrderStatusLabel(order.status, locale)}
+                      </span>
+                      <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                        {formatPrice(order.totalAmount, locale)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInvoiceOrder(order)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{t.printInvoice}</span>
+                      </button>
+                    </div>
+                  </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                          <div className="text-slate-700 tabular-nums">
-                            {formatNumber(item.quantity, locale)} ×{' '}
-                            {formatPrice(item.unitPrice, locale)}
-                          </div>
-                          {isDelivered && remainingQty > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setClaimTarget({
-                                  order,
-                                  item,
-                                  maxQuantity: remainingQty,
-                                })
-                              }
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-xs font-semibold text-blue-800 hover:bg-blue-100 transition-colors"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                              <span>{isEn ? 'Return / Warranty' : 'ثبت مرجوعی / گارانتی'}</span>
-                            </button>
-                          )}
-                          {isDelivered && remainingQty === 0 && claimedQty > 0 && (
-                            <span className="text-[11px] font-semibold text-slate-500">
-                              {isEn
-                                ? 'Active return/warranty request exists'
-                                : 'درخواست مرجوعی / گارانتی ثبت شده'}
+                  <div className="divide-y divide-slate-100">
+                    {order.items.map((item) => {
+                      const claimedQty = claimedQtyByOrderItem.get(item.id) || 0;
+                      const remainingQty = Math.max(0, item.quantity - claimedQty);
+                      return (
+                        <div
+                          key={item.id}
+                          className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm"
+                        >
+                          <div className="text-slate-800">
+                            <span className="font-medium">{item.productTitle}</span>
+                            <span className="text-xs text-slate-400 ms-2 font-mono">
+                              ({item.productSku})
                             </span>
-                          )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-3">
+                            <div className="text-slate-700 tabular-nums">
+                              {formatNumber(item.quantity, locale)} ×{' '}
+                              {formatPrice(item.unitPrice, locale)}
+                            </div>
+                            {isDelivered && remainingQty > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setClaimTarget({
+                                    order,
+                                    item,
+                                    maxQuantity: remainingQty,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50/70 text-xs font-semibold text-blue-800 hover:bg-blue-100 transition-colors"
+                              >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                <span>{isEn ? 'Return / Warranty' : 'ثبت مرجوعی / گارانتی'}</span>
+                              </button>
+                            )}
+                            {isDelivered && remainingQty === 0 && claimedQty > 0 && (
+                              <span className="text-[11px] font-semibold text-slate-500">
+                                {isEn
+                                  ? 'Active return/warranty request exists'
+                                  : 'درخواست مرجوعی / گارانتی ثبت شده'}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </article>
+                      );
+                    })}
+                  </div>
+                </article>
+              </ScrollReveal>
             );
           })}
 
@@ -280,52 +280,54 @@ export const OrdersView: React.FC = () => {
       )}
 
       {/* After-Sales Returns & Warranty Tracking Section */}
-      <section id="returns-warranty" className="space-y-4 pt-4 border-t border-slate-200">
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-blue-700" />
-              <span>
+      <ScrollReveal variant="section">
+        <section id="returns-warranty" className="space-y-4 pt-4 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-blue-700" />
+                <span>
+                  {isEn
+                    ? 'Returns, Warranty & After-Sales History'
+                    : 'سوابق مرجوعی، گارانتی و خدمات پس از فروش'}
+                </span>
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
                 {isEn
-                  ? 'Returns, Warranty & After-Sales History'
-                  : 'سوابق مرجوعی، گارانتی و خدمات پس از فروش'}
+                  ? 'Live warranty coverage inspection, technical notes, and full service timeline.'
+                  : 'پیگیری وضعیت کارشناسی فنی، بررسی پوشش گارانتی رسمی و تاریخچه کامل خدمات پس از فروش.'}
+              </p>
+            </div>
+            {returnsList.length > 0 && (
+              <span className="text-xs font-semibold text-slate-500 tabular-nums">
+                {isEn
+                  ? `${returnsList.length} requests`
+                  : `${formatNumber(returnsList.length, locale)} پرونده`}
               </span>
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              {isEn
-                ? 'Live warranty coverage inspection, technical notes, and full service timeline.'
-                : 'پیگیری وضعیت کارشناسی فنی، بررسی پوشش گارانتی رسمی و تاریخچه کامل خدمات پس از فروش.'}
-            </p>
+            )}
           </div>
-          {returnsList.length > 0 && (
-            <span className="text-xs font-semibold text-slate-500 tabular-nums">
-              {isEn
-                ? `${returnsList.length} requests`
-                : `${formatNumber(returnsList.length, locale)} پرونده`}
-            </span>
-          )}
-        </div>
 
-        {returnsList.length === 0 ? (
-          <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
-            {isEn
-              ? 'No return or warranty claims have been submitted yet. Delivered items include a Return / Warranty button.'
-              : 'هنوز درخواست مرجوعی یا گارانتی ثبت نکرده‌اید. پس از تحویل سفارش، دکمه «ثبت مرجوعی / گارانتی» کنار هر کالا فعال می‌شود.'}
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {returnsList.map((req) => (
-              <ReturnTimelineCard
-                key={req.id}
-                request={req}
-                locale={locale}
-                onCancel={handleCancelReturn}
-                cancelling={cancellingId === req.id}
-              />
-            ))}
-          </div>
-        )}
-      </section>
+          {returnsList.length === 0 ? (
+            <div className="bg-white border border-slate-200 rounded-xl p-8 text-center text-xs text-slate-500">
+              {isEn
+                ? 'No return or warranty claims have been submitted yet. Delivered items include a Return / Warranty button.'
+                : 'هنوز درخواست مرجوعی یا گارانتی ثبت نکرده‌اید. پس از تحویل سفارش، دکمه «ثبت مرجوعی / گارانتی» کنار هر کالا فعال می‌شود.'}
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {returnsList.map((req) => (
+                <ReturnTimelineCard
+                  key={req.id}
+                  request={req}
+                  locale={locale}
+                  onCancel={handleCancelReturn}
+                  cancelling={cancellingId === req.id}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </ScrollReveal>
 
       {invoiceOrder && <InvoiceModal order={invoiceOrder} onClose={() => setInvoiceOrder(null)} />}
 
