@@ -404,88 +404,6 @@
   animation: avatech-shimmer 1.5s ease-in-out infinite;
 }
 
-/* Progressive Scroll-Reveal tokens (synchronized with src/shared/motion.ts) */
-:root {
-  --avatech-reveal-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --avatech-reveal-duration-section: 720ms;
-  --avatech-reveal-duration-card: 680ms;
-  --avatech-reveal-duration-subtle: 640ms;
-  --avatech-reveal-stagger: 95ms;
-  --avatech-reveal-distance: 26px;
-}
-
-.avatech-reveal {
-  opacity: 0;
-  will-change: opacity, transform;
-  transition-property: opacity, transform;
-  transition-duration: var(--avatech-reveal-duration-section);
-  transition-timing-function: var(--avatech-reveal-ease);
-}
-
-.avatech-reveal--section {
-  --avatech-reveal-distance: 26px;
-  transition-duration: var(--avatech-reveal-duration-section);
-}
-
-.avatech-reveal--card {
-  --avatech-reveal-distance: 20px;
-  transition-duration: var(--avatech-reveal-duration-card);
-}
-
-.avatech-reveal--subtle {
-  --avatech-reveal-distance: 14px;
-  transition-duration: var(--avatech-reveal-duration-subtle);
-}
-
-.avatech-reveal--up {
-  transform: translate3d(0, var(--avatech-reveal-distance), 0);
-}
-
-.avatech-reveal--down {
-  transform: translate3d(0, calc(var(--avatech-reveal-distance) * -1), 0);
-}
-
-.avatech-reveal--left {
-  transform: translate3d(var(--avatech-reveal-distance), 0, 0);
-}
-
-.avatech-reveal--right {
-  transform: translate3d(calc(var(--avatech-reveal-distance) * -1), 0, 0);
-}
-
-.avatech-reveal--scale {
-  transform: scale(0.975) translate3d(0, calc(var(--avatech-reveal-distance) * 0.6), 0);
-}
-
-.avatech-reveal--none {
-  transform: none;
-}
-
-.avatech-reveal-delay-1 {
-  transition-delay: var(--avatech-reveal-stagger);
-}
-
-.avatech-reveal-delay-2 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 2);
-}
-
-.avatech-reveal-delay-3 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 3);
-}
-
-.avatech-reveal-delay-4 {
-  transition-delay: calc(var(--avatech-reveal-stagger) * 4);
-}
-
-.avatech-reveal--visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.avatech-reveal--settled {
-  will-change: auto;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto !important;
@@ -495,21 +413,6 @@
   }
   .avatech-shimmer {
     animation: none !important;
-  }
-  .avatech-reveal,
-  .avatech-reveal--section,
-  .avatech-reveal--card,
-  .avatech-reveal--subtle,
-  .avatech-reveal--up,
-  .avatech-reveal--down,
-  .avatech-reveal--left,
-  .avatech-reveal--right,
-  .avatech-reveal--scale,
-  .avatech-reveal--none {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    will-change: auto !important;
   }
   *,
   *::before,
